@@ -1,0 +1,66 @@
+import { guidePreamble, loadPrompt } from "./brain";
+
+export function parseJsonObject(text: string): Record<string, unknown> | null {
+  const trimmed = text.trim();
+  try {
+    const value = JSON.parse(trimmed) as unknown;
+    if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
+  } catch {
+    /* try a slice */
+  }
+  const start = trimmed.indexOf("{");
+  const end = trimmed.lastIndexOf("}");
+  if (start >= 0 && end > start) {
+    try {
+      const value = JSON.parse(trimmed.slice(start, end + 1)) as unknown;
+      if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function asStrings(value: unknown, max = 6): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, max);
+}
+
+export async function completeJson(task: string, user: string): Promise<Record<string, unknown> | null> {
+  const key = process.env.TFF_API_KEY?.trim();
+  if (!key) return null;
+  const model = process.env.LLM_MODEL?.trim() || "glm-5.3";
+  const base = (process.env.LLM_BASE_URL?.trim() || "https://gateway.trytokenfactory.dev/v1").replace(/\/$/, "");
+  const system = `${guidePreamble()}\n\n${loadPrompt(task)}`;
+  try {
+    const response = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        max_tokens: 800,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    const content = data.choices?.[0]?.message?.content ?? "";
+    return parseJsonObject(content);
+  } catch {
+    return null;
+  }
+}
