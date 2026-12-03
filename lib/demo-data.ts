@@ -300,12 +300,12 @@ export function buildDemoBucket(churchId: string, now = Date.now()): ChurchBucke
       },
     ],
     signups: [
-      { id: "s1", campaignId: "camp-clinic-letter", nickname: "Mai Tendai", action: "Pray with the church", createdAt: now - 20 * 3600000 },
-      { id: "s2", campaignId: "camp-clinic-letter", nickname: "A neighbour", action: "Help record dates", createdAt: now - 16 * 3600000 },
-      { id: "s3", campaignId: "camp-clinic-letter", nickname: "Rudo", action: "Come to the meeting", createdAt: now - 12 * 3600000 },
-      { id: "s4", campaignId: "camp-clinic-letter", nickname: "Uncle Joe", action: "Walk with the pastor", createdAt: now - 8 * 3600000 },
-      { id: "s5", campaignId: "camp-clinic-letter", nickname: "A neighbour", action: "Pass the update on", createdAt: now - 5 * 3600000 },
-      { id: "s6", campaignId: "camp-clinic-letter", nickname: "Tariro", action: "Help record dates", createdAt: now - 3 * 3600000 },
+      { id: "s1", campaignId: "camp-clinic-letter", nickname: "Mai Tendai", action: "Sit in at the clinic", showedUp: true, createdAt: now - 20 * 3600000 },
+      { id: "s2", campaignId: "camp-clinic-letter", nickname: "A neighbour", action: "Attend the meeting", createdAt: now - 16 * 3600000 },
+      { id: "s3", campaignId: "camp-clinic-letter", nickname: "Rudo", action: "Visit the official", showedUp: true, createdAt: now - 12 * 3600000 },
+      { id: "s4", campaignId: "camp-clinic-letter", nickname: "Uncle Joe", action: "Come to the town hall", createdAt: now - 8 * 3600000 },
+      { id: "s5", campaignId: "camp-clinic-letter", nickname: "A neighbour", action: "Join the debate", showedUp: true, createdAt: now - 5 * 3600000 },
+      { id: "s6", campaignId: "camp-clinic-letter", nickname: "Tariro", action: "Attend the meeting", createdAt: now - 3 * 3600000 },
     ],
     updates: [
       {

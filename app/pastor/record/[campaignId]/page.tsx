@@ -3,7 +3,8 @@
 import { Button, Card, Loading, Shell, Stepper, fieldClass } from "@/components/ui";
 import { postJson } from "@/lib/client";
 import { outcomeLabel } from "@/lib/format";
-import { churchOf, saveLesson, useSeedwork } from "@/lib/store";
+import { slightlyBigger } from "@/lib/next-step";
+import { chooseTactic, churchOf, saveLesson, setFocusStep, useSeedwork } from "@/lib/store";
 import type { Outcome, Tactic } from "@/lib/types";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -50,6 +51,7 @@ export default function RecordPage() {
 
   const tactic = tactics.find((item) => item.id === campaign.tacticId);
   const others = tactics.filter((item) => item.id !== campaign.tacticId);
+  const churchId = app.profile.churchId;
 
   async function ask(next: Outcome) {
     setOutcome(next);
@@ -146,17 +148,19 @@ export default function RecordPage() {
           ) : null}
         </div>
       ) : (
-        <Card className="mt-4">
-          <h2 className="font-serif text-2xl">Remembered</h2>
-          <p className="mt-2 leading-relaxed">{summary}</p>
-          <p className="mt-2 text-sm text-ink/70">It will show beside this response the next time you weigh it.</p>
-          <Button className="mt-4" onClick={() => router.push(`/pastor/problem/${node.id}/campaign`)}>
-            See it on the menu
-          </Button>
-        </Card>
+        <Remembered
+          summary={summary}
+          tacticId={campaign.tacticId}
+          onChoose={(tacticId) => {
+            chooseTactic(churchId, node.id, tacticId);
+            setFocusStep(churchId, tacticId);
+            router.push(`/pastor/problem/${node.id}/campaign`);
+          }}
+          onMenu={() => router.push(`/pastor/problem/${node.id}/campaign`)}
+        />
       )}
 
-      {(outcome === "didnt" || outcome === "partly" || summary) && (
+      {outcome === "didnt" && (
         <div className="mt-6">
           <h2 className="font-serif text-2xl">If this has not moved</h2>
           <p className="mt-1 text-sm text-ink/75">Other ways churches have responded. They are options, not a sequence. You choose.</p>
@@ -173,5 +177,42 @@ export default function RecordPage() {
         </div>
       )}
     </Shell>
+  );
+}
+
+function Remembered({
+  summary,
+  tacticId,
+  onChoose,
+  onMenu,
+}: {
+  summary: string;
+  tacticId: string;
+  onChoose: (tacticId: string) => void;
+  onMenu: () => void;
+}) {
+  const next = slightlyBigger(tacticId, "");
+  return (
+    <div className="mt-4 space-y-4">
+      <Card>
+        <h2 className="font-serif text-2xl">Remembered</h2>
+        <p className="mt-2 leading-relaxed">{summary}</p>
+        <p className="mt-2 text-sm text-ink/70">It will show beside this response the next time you weigh it.</p>
+        <Button className="mt-4" variant="quiet" onClick={onMenu}>
+          See it on the menu
+        </Button>
+      </Card>
+      <Card className="border-moss/30 bg-[#eef5ee]">
+        <p className="text-sm font-semibold uppercase tracking-wide text-moss">A slightly bigger step</p>
+        <h2 className="mt-1 font-serif text-3xl leading-tight">{next.now.title}</h2>
+        <p className="mt-2 leading-relaxed">{next.now.why}</p>
+        <Button className="mt-4" onClick={() => next.now.tacticId && onChoose(next.now.tacticId)}>
+          Choose this for now
+        </Button>
+        <button type="button" className="mt-3 block text-left text-sm font-semibold text-moss underline" onClick={() => next.smaller.tacticId && onChoose(next.smaller.tacticId)}>
+          Or stay smaller: {next.smaller.title}
+        </button>
+      </Card>
+    </div>
   );
 }

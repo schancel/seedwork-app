@@ -389,7 +389,7 @@ export function addUpdate(churchId: string, campaignId: string, text: string) {
   })();
 }
 
-export async function addSignup(churchId: string, campaignId: string, nickname: string, action: string) {
+export async function addSignup(churchId: string, campaignId: string, nickname: string, action: string): Promise<string> {
   const signup: Signup = {
     id: uid("sign"),
     campaignId,
@@ -400,14 +400,29 @@ export async function addSignup(churchId: string, campaignId: string, nickname: 
   mutate(churchId, (bucket) => {
     bucket.signups.unshift(signup);
   });
-  if (mode === "demo") return;
-  try {
-    const tools = await nostr();
-    await tools.publishSignup(churchId, signup);
-  } catch {
-    relayNote = "Your offer is saved on this phone. The shared network is quiet.";
-    emit();
+  if (mode !== "demo") {
+    try {
+      const tools = await nostr();
+      await tools.publishSignup(churchId, signup);
+    } catch {
+      relayNote = "Your offer is saved on this phone. The shared network is quiet.";
+      emit();
+    }
   }
+  return signup.id;
+}
+
+export function markShowedUp(churchId: string, signupId: string, showedUp = true) {
+  mutate(churchId, (bucket) => {
+    const signup = bucket.signups.find((item) => item.id === signupId);
+    if (signup) signup.showedUp = showedUp;
+  });
+}
+
+export function setFocusStep(churchId: string, stepId: string) {
+  mutate(churchId, (bucket) => {
+    bucket.focusStepId = stepId;
+  });
 }
 
 export function saveLesson(input: {

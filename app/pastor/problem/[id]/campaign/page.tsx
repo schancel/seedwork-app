@@ -3,6 +3,7 @@
 import { Banner, Button, Card, Loading, Shell, Stepper, fieldClass } from "@/components/ui";
 import { postJson } from "@/lib/client";
 import { peopleLabel, riskLabel, stageLabel, tacticStats, visibilityLabel } from "@/lib/format";
+import { effortRank } from "@/lib/next-step";
 import { addChat, chooseTactic, churchOf, useSeedwork } from "@/lib/store";
 import type { Tactic } from "@/lib/types";
 import Link from "next/link";
@@ -64,7 +65,8 @@ export default function CampaignBuilder() {
       <p className="mt-2 max-w-2xl">Pick one respectful way to respond. The others stay on the table. Nothing here is an order.</p>
 
       <div className="mt-4 grid gap-3">
-        {tactics.map((tactic) => {
+        <p className="text-sm text-ink/70">Small, low-effort ways are listed first, so people can taste their own power before anything larger.</p>
+        {[...tactics].sort((a, b) => effortRank(a.id) - effortRank(b.id)).map((tactic) => {
           const selected = campaign?.tacticId === tactic.id;
           const stats = tacticStats(bucket.lessons, tactic.id);
           const latest = bucket.lessons.find((lesson) => lesson.tacticId === tactic.id);

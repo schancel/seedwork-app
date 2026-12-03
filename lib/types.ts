@@ -64,6 +64,7 @@ export type Signup = {
   nickname: string;
   action: string;
   createdAt: number;
+  showedUp?: boolean;
 };
 
 export type Lesson = {
@@ -94,6 +95,7 @@ export type ChurchBucket = {
   signups: Signup[];
   lessons: Lesson[];
   updates: PastorUpdate[];
+  focusStepId?: string;
 };
 
 export type Persisted = {
@@ -122,11 +124,11 @@ export type GapSheet = {
 };
 
 export const HELP_ACTIONS = [
-  "Pray with the church",
-  "Help record dates",
-  "Come to the meeting",
-  "Walk with the pastor",
-  "Pass the update on",
+  "Attend the meeting",
+  "Visit the official",
+  "Sit in at the clinic",
+  "Join the debate",
+  "Come to the town hall",
 ] as const;
 
 export const STEPS = [

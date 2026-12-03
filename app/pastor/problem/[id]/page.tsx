@@ -3,6 +3,7 @@
 import { Banner, Button, Card, Loading, PhotoNote, Shell, Stepper, fieldClass } from "@/components/ui";
 import { postJson } from "@/lib/client";
 import { ago } from "@/lib/format";
+import { framingFit } from "@/lib/next-step";
 import { churchOf, setPastorWords, useSeedwork } from "@/lib/store";
 import type { GapSheet, Post } from "@/lib/types";
 import Link from "next/link";
@@ -67,6 +68,18 @@ export default function GapPage() {
         The message is yours. These are facts and questions, not a script. Seedwork does not tell you what to say or what you must do.
         {source === "cached" ? " The companion is using the saved guide." : ""}
       </Banner>
+      <Framing
+        line={
+          framingFit({
+            node,
+            nodes: bucket.nodes,
+            posts: bucket.posts,
+            pastorWords: words || campaign?.pastorWords || "",
+          }).line
+        }
+        onNode={bucket.posts.filter((post) => post.nodeId === node.id).length}
+        total={bucket.posts.length}
+      />
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="space-y-3">
@@ -118,6 +131,19 @@ export default function GapPage() {
         </div>
       </Card>
     </Shell>
+  );
+}
+
+function Framing({ line, onNode, total }: { line: string; onNode: number; total: number }) {
+  const width = total === 0 ? 0 : Math.round((onNode / total) * 100);
+  return (
+    <Card className="mt-4">
+      <p className="text-sm font-semibold uppercase tracking-wide text-moss">Are you in sync?</p>
+      <p className="mt-1 font-serif text-2xl leading-snug">{line}</p>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+        <div className="h-full rounded-full bg-moss" style={{ width: `${width}%` }} />
+      </div>
+    </Card>
   );
 }
 

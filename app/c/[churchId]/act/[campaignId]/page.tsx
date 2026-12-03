@@ -2,8 +2,8 @@
 
 import { Banner, Button, Card, Field, Loading, Shell, Stepper, fieldClass } from "@/components/ui";
 import { ago, whatsAppLink } from "@/lib/format";
-import { addSignup, addUpdate, churchOf, openChurchLink, setPastorWords, syncChurch, toggleMilestone, useSeedwork } from "@/lib/store";
-import { HELP_ACTIONS, type Tactic } from "@/lib/types";
+import { addSignup, addUpdate, churchOf, markShowedUp, openChurchLink, setPastorWords, syncChurch, toggleMilestone, useSeedwork } from "@/lib/store";
+import { HELP_ACTIONS, type Signup, type Tactic } from "@/lib/types";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,7 +18,7 @@ export default function PublicCampaignPage() {
   const [tactics, setTactics] = useState<Tactic[]>([]);
   const [nickname, setNickname] = useState("");
   const [action, setAction] = useState<string>(HELP_ACTIONS[0]);
-  const [joined, setJoined] = useState(false);
+  const [joined, setJoined] = useState<string | null>(null);
   const [update, setUpdate] = useState("");
   const [origin, setOrigin] = useState("");
   const [opened, setOpened] = useState(false);
@@ -88,6 +88,8 @@ export default function PublicCampaignPage() {
         )}
         <p className="mt-3 text-sm text-ink/60">These words belong to the pastor, not to the companion.</p>
       </Card>
+
+      <ShowedUp signups={signups} isPastor={isPastor} churchId={churchId} />
 
       <Card className="mt-4">
         <div className="flex items-end justify-between">
@@ -167,13 +169,24 @@ export default function PublicCampaignPage() {
       </Card>
 
       <Card className="mt-4">
-        <h2 className="font-serif text-2xl">I can help</h2>
-        <p className="mt-1 text-sm text-ink/70">{signups.length} people have put a hand up. A nickname is optional.</p>
+        <h2 className="font-serif text-2xl">I will show up</h2>
+        <p className="mt-1 text-sm text-ink/70">
+          {signups.length} said they would come in person. A nickname is optional. The count that matters is who was actually there.
+        </p>
         {joined ? (
-          <p className="mt-3 font-semibold">Thank you. Your name is only what you typed, or nothing at all.</p>
+          <div className="mt-3 space-y-3">
+            <p className="font-semibold">You are on the list. Your name is only what you typed.</p>
+            <Button
+              onClick={() => {
+                markShowedUp(churchId, joined, true);
+              }}
+            >
+              I showed up
+            </Button>
+          </div>
         ) : (
           <div className="mt-3 space-y-3">
-            <Field label="What you can do">
+            <Field label="Where will you be, in person?">
               <select className={fieldClass} value={action} onChange={(event) => setAction(event.target.value)}>
                 {HELP_ACTIONS.map((item) => (
                   <option key={item}>{item}</option>
@@ -185,21 +198,19 @@ export default function PublicCampaignPage() {
             </Field>
             <Button
               onClick={() => {
-                void addSignup(churchId, campaign.id, nickname, action).then(() => setJoined(true));
+                void addSignup(churchId, campaign.id, nickname, action).then((id) => setJoined(id));
               }}
             >
-              Count me in
+              I will be there
             </Button>
           </div>
         )}
-        <ul className="mt-4 space-y-1 text-sm">
-          {signups.map((item) => (
-            <li key={item.id}>
-              {item.nickname} · {item.action}
-            </li>
-          ))}
-        </ul>
       </Card>
+
+      <blockquote className="mt-8 border-l-2 border-moss/40 pl-4">
+        <p className="font-serif text-2xl leading-snug">The story of your community will be told one day, whether you&apos;re there or not.</p>
+        <footer className="mt-2 text-sm text-ink/70">Evan Mawarire</footer>
+      </blockquote>
 
       {isPastor ? (
         <div className="mt-6">
@@ -221,5 +232,46 @@ export default function PublicCampaignPage() {
         </div>
       ) : null}
     </Shell>
+  );
+}
+
+function ShowedUp({ signups, isPastor, churchId }: { signups: Signup[]; isPastor: boolean; churchId: string }) {
+  const present = signups.filter((item) => item.showedUp);
+  const waiting = signups.filter((item) => !item.showedUp);
+  return (
+    <Card className="mt-4 bg-[#eef5ee]">
+      <p className="text-sm font-semibold uppercase tracking-wide text-moss">Who showed up</p>
+      <p className="mt-1 font-serif text-5xl leading-none">{present.length}</p>
+      <p className="mt-1">{present.length === 1 ? "person was in the room." : "people were in the room."}</p>
+      <p className="mt-1 text-sm text-ink/70">{waiting.length} said they would come and have not been seen yet.</p>
+      <ul className="mt-4 space-y-2">
+        {present.map((item) => (
+          <li key={item.id} className="rounded-2xl border border-moss/20 bg-paper px-3 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-moss">A win</p>
+            <p className="font-serif text-xl leading-snug">
+              {item.nickname} showed up — {item.action}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {isPastor && waiting.length > 0 ? (
+        <div className="mt-4 space-y-2">
+          <p className="text-sm font-semibold">Mark who was actually there</p>
+          {waiting.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="flex min-h-12 w-full items-center justify-between rounded-2xl border border-line bg-paper px-3 py-2 text-left"
+              onClick={() => markShowedUp(churchId, item.id, true)}
+            >
+              <span>
+                {item.nickname} · {item.action}
+              </span>
+              <span className="text-sm font-semibold text-moss">They showed up</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </Card>
   );
 }

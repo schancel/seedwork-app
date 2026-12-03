@@ -52,6 +52,10 @@ export default function HomePage() {
           </li>
         ))}
       </ol>
+      <blockquote className="mt-8 border-l-2 border-gold pl-4">
+        <p className="font-serif text-2xl leading-snug">The story of your community will be told one day, whether you&apos;re there or not.</p>
+        <footer className="mt-2 text-sm text-ink/70">Evan Mawarire</footer>
+      </blockquote>
       <p className="mt-6 text-sm leading-relaxed text-ink/70">
         Community care for a clinic, a tap, a school, a road. One neighbourhood. No account for the people who write in.
       </p>

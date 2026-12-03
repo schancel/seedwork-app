@@ -4,7 +4,8 @@ import { Banner, Button, Card, Field, Loading, PastorBar, PhotoNote, Shell, Step
 import { ago, issueColor, whatsAppLink } from "@/lib/format";
 import { postJson } from "@/lib/client";
 import type { ClassGuess } from "@/lib/fallback";
-import { addPost, applyClassification, broadcastPost, churchOf, exitDemo, syncChurch, useSeedwork } from "@/lib/store";
+import { yourNextStep, type Offer } from "@/lib/next-step";
+import { addPost, applyClassification, broadcastPost, chooseTactic, churchOf, exitDemo, setFocusStep, syncChurch, useSeedwork } from "@/lib/store";
 import type { Post } from "@/lib/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -92,6 +93,27 @@ export default function PastorHome() {
           <h1 className="font-serif text-4xl leading-tight">{bucket.churchName}</h1>
           <p className="text-ink/70">{bucket.pastorName}</p>
         </div>
+        <NextStepCard
+          churchId={profile.churchId}
+          bucket={bucket}
+          onPick={(offer) => {
+            setFocusStep(profile.churchId, offer.id);
+            if (offer.tacticId) {
+              const nodeId = bucket.campaigns.find((item) => item.status === "active")?.nodeId ?? ranked[0]?.node.id;
+              if (nodeId) chooseTactic(profile.churchId, nodeId, offer.tacticId);
+            }
+            if (offer.href === "#share") {
+              document.getElementById("share")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              return;
+            }
+            if (offer.href === "#name") {
+              setOpenForm(true);
+              document.getElementById("name")?.scrollIntoView({ behavior: "smooth", block: "center" });
+              return;
+            }
+            router.push(offer.href);
+          }}
+        />
 
         <div className="grid gap-4 md:grid-cols-[1.4fr_0.8fr]">
           <div className="space-y-3">
@@ -124,7 +146,7 @@ export default function PastorHome() {
                 );
               })
             )}
-            <Button variant="quiet" onClick={() => setOpenForm((value) => !value)}>
+            <Button id="name" variant="quiet" onClick={() => setOpenForm((value) => !value)}>
               Name a problem myself
             </Button>
             {openForm ? (
@@ -137,7 +159,7 @@ export default function PastorHome() {
             ) : null}
           </div>
 
-          <Card>
+          <Card id="share">
             <p className="text-sm font-semibold uppercase tracking-wide text-moss">Share with your people</p>
             <h2 className="mt-1 font-serif text-2xl">A link they can open in a minute</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink/75">No download. No account. They can send a photo, a thought, or a private note.</p>
@@ -171,6 +193,43 @@ export default function PastorHome() {
         <PastorBar current="home" />
       </div>
     </Shell>
+  );
+}
+
+function NextStepCard({
+  churchId,
+  bucket,
+  onPick,
+}: {
+  churchId: string;
+  bucket: NonNullable<ReturnType<typeof churchOf>>;
+  onPick: (offer: Offer) => void;
+}) {
+  const suggestion = yourNextStep(bucket, churchId);
+  const picked = bucket.focusStepId;
+  return (
+    <Card className="border-moss/30 bg-[#eef5ee]">
+      <p className="text-sm font-semibold uppercase tracking-wide text-moss">Your next step</p>
+      <h2 className="mt-1 font-serif text-3xl leading-tight">{suggestion.now.title}</h2>
+      <p className="mt-2 leading-relaxed">{suggestion.now.why}</p>
+      <Button className="mt-4" onClick={() => onPick(suggestion.now)}>
+        {picked === suggestion.now.id ? "This is the one" : "I'll do this"}
+      </Button>
+      <p className="mt-4 text-sm font-semibold">Two other ways to use this week. Not a plan. You pick one.</p>
+      <div className="mt-2 grid gap-2">
+        {suggestion.alternatives.map((offer) => (
+          <button
+            key={offer.id}
+            type="button"
+            onClick={() => onPick(offer)}
+            className={`rounded-2xl border bg-paper px-3 py-3 text-left ${picked === offer.id ? "border-moss" : "border-line"}`}
+          >
+            <span className="block font-semibold">{offer.title}</span>
+            <span className="mt-1 block text-sm text-ink/70">{offer.why}</span>
+          </button>
+        ))}
+      </div>
+    </Card>
   );
 }
 
