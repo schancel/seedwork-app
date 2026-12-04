@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { pastor, signInThroughForm, stewardRequest } from "./steward";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -12,9 +13,19 @@ test.beforeAll(() => {
   fs.writeFileSync(PHOTO, PNG);
 });
 
-test.beforeEach(async ({ request }) => {
-  const response = await request.post("/api/church/hills", { data: { reset: true } });
-  expect(response.ok()).toBeTruthy();
+let steward: APIRequestContext;
+
+test.beforeAll(async ({ baseURL }) => {
+  steward = await stewardRequest(baseURL!);
+});
+
+test.afterAll(async () => {
+  await steward?.dispose();
+});
+
+test.beforeEach(async () => {
+  const response = await steward.post("/api/church/hills", { data: { reset: true } });
+  expect(response.ok(), `reset failed: ${response.status()}`).toBeTruthy();
 });
 
 for (const viewport of [
@@ -79,15 +90,11 @@ for (const viewport of [
     test("C first-time pastor", async ({ page }) => {
       const log = watch(page);
       const shot = shooter(`c-pastor-first-${viewport.name}`, viewport.height);
-      await page.addInitScript(() => {
-        if (sessionStorage.getItem("seedwork.gate")) return;
-        sessionStorage.setItem("seedwork.gate", "1");
-        localStorage.removeItem("seedwork.church");
-      });
+      await page.context().clearCookies();
       await page.goto("/pastor");
-      await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Steward sign in." })).toBeVisible();
       await shot(page, "gate");
-      await page.getByRole("button", { name: "Try the demo" }).click();
+      await signInThroughForm(page);
       await expect(page.getByText("Your next step")).toBeVisible();
       await shot(page, "home");
       await page.getByRole("link", { name: "Take this step" }).click();
@@ -231,7 +238,7 @@ for (const viewport of [
       await page.goto("/c/hills/seed/not-a-real-seed");
       await expect(page.getByRole("heading", { name: "That seed isn't here." })).toBeVisible();
       await shot(page, "missing-congregant");
-      await request.post("/api/seed", {
+      await steward.post("/api/seed", {
         data: { churchId: "hills", op: "fallow", seedId: "hcc-2026-40-electricity", until: Date.now() - 60_000, note: "The date passed." },
       });
       await page.goto("/pastor/seed/hcc-2026-40-electricity");
@@ -469,10 +476,6 @@ function shooter(journey: string, fold: number) {
     }
     if (trail.at(-1) !== pathname) trail.push(pathname);
   };
-}
-
-async function pastor(page: Page) {
-  await page.addInitScript(() => localStorage.setItem("seedwork.church", "hills"));
 }
 
 async function postPhoto(page: Page) {

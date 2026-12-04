@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { pastor, stewardRequest } from "./steward";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -13,15 +14,25 @@ const ANDROID = {
 
 const DIR = path.join("ux-screens", "android");
 
-test.beforeEach(async ({ request }) => {
-  const response = await request.post("/api/church/hills", { data: { reset: true } });
-  expect(response.ok()).toBeTruthy();
+let steward: APIRequestContext;
+
+test.beforeAll(async ({ baseURL }) => {
+  steward = await stewardRequest(baseURL!);
+});
+
+test.afterAll(async () => {
+  await steward?.dispose();
+});
+
+test.beforeEach(async () => {
+  const response = await steward.post("/api/church/hills", { data: { reset: true } });
+  expect(response.ok(), `reset failed: ${response.status()}`).toBeTruthy();
 });
 
 test.describe("android deck", () => {
   test.use(ANDROID);
 
-  test("phone screens", async ({ page, request }) => {
+  test("phone screens", async ({ page }) => {
     fs.mkdirSync(DIR, { recursive: true });
     const shot = async (name: string) => {
       await page.evaluate(() => {
@@ -48,12 +59,12 @@ test.describe("android deck", () => {
     await expect(page.getByRole("list", { name: "Milestones" })).toBeVisible();
     await shot("seed-story");
 
-    await request.post("/api/seed", { data: { churchId: "hills", op: "approve", seedId: "hcc-2026-38-refuse" } });
+    await steward.post("/api/seed", { data: { churchId: "hills", op: "approve", seedId: "hcc-2026-38-refuse" } });
     await page.goto("/c/hills/seed/hcc-2026-38-refuse");
     await expect(page.getByRole("button", { name: "I'm in" }).first()).toBeVisible();
     await shot("im-in");
 
-    await page.addInitScript(() => localStorage.setItem("seedwork.church", "hills"));
+    await pastor(page);
     await page.goto("/pastor");
     await expect(page.getByText("This week at Hills")).toBeVisible();
     await expect(page.getByText(/Neighbours did \d+ tasks · Steward did \d+/)).toBeVisible();
@@ -94,7 +105,7 @@ test.describe("desk deck", () => {
 
   test("pastor desk and brain", async ({ page }) => {
     fs.mkdirSync(DIR, { recursive: true });
-    await page.addInitScript(() => localStorage.setItem("seedwork.church", "hills"));
+    await pastor(page);
     await page.goto("/pastor");
     await expect(page.getByText("This week at Hills")).toBeVisible();
     await page.evaluate(() => {

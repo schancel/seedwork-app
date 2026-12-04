@@ -1,6 +1,7 @@
 /**
- * Records real pitch-deck clips from the production server.
- * Run after `npm run build && npx next start --port 4173`.
+ * Records real pitch-deck clips from the Worker preview.
+ * Run after `npx opennextjs-cloudflare build && npx opennextjs-cloudflare preview --port 4173 --ip 127.0.0.1`,
+ * with SEEDWORK_DEMO_PASSPHRASE set to the server's DEMO_STEWARD_PASSPHRASE.
  */
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
@@ -35,7 +36,35 @@ fs.mkdirSync(CLIPS, { recursive: true });
 fs.mkdirSync(STILLS, { recursive: true });
 fs.mkdirSync(RAW, { recursive: true });
 
+const PASSPHRASE = process.env.SEEDWORK_DEMO_PASSPHRASE?.trim();
+if (!PASSPHRASE) {
+  console.error("SEEDWORK_DEMO_PASSPHRASE is not set. Set it to the DEMO_STEWARD_PASSPHRASE the server was seeded with.");
+  process.exit(1);
+}
+
 const browser = await chromium.launch({ headless: true });
+
+/** Sign in once through the /pastor form; every clip's context reuses the session. */
+async function stewardState() {
+  const context = await browser.newContext({ baseURL: BASE });
+  const page = await context.newPage();
+  await page.goto("/pastor");
+  await page.getByRole("heading", { name: "Steward sign in." }).waitFor();
+  await page.getByLabel("Church code").fill("hills");
+  await page.getByLabel("Passphrase").fill(PASSPHRASE);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const signedIn = page.getByRole("link", { name: "Settings" }).waitFor({ timeout: 30_000 }).then(() => true);
+  const refused = page.locator("form [role=alert]").waitFor({ timeout: 30_000 }).then(() => false);
+  if (!(await Promise.race([signedIn, refused]))) {
+    await context.close();
+    throw new Error("Steward sign-in failed: check SEEDWORK_DEMO_PASSPHRASE");
+  }
+  const state = await context.storageState();
+  await context.close();
+  return state;
+}
+
+const STEWARD = await stewardState();
 
 function pause(page, ms) {
   return page.waitForTimeout(ms);
@@ -69,11 +98,10 @@ async function record(name, options, run) {
     baseURL: BASE,
     recordVideo: { dir, size: options.videoSize },
     reducedMotion: "no-preference",
+    storageState: STEWARD,
   });
-  await context.addInitScript(() => {
-    localStorage.setItem("seedwork.church", "hills");
-  });
-  await context.request.post(`${BASE}/api/church/hills`, { data: { reset: true } });
+  const reset = await context.request.post(`${BASE}/api/church/hills`, { data: { reset: true } });
+  if (!reset.ok()) throw new Error(`${name}: demo reset failed (${reset.status()})`);
   const page = await context.newPage();
   const started = Date.now();
   try {

@@ -16,3 +16,8 @@ brain/.pull-source
 .dev.vars
 .open-next
 .wrangler
+
+# Playwright steward session
+ux/.auth
+test-results/
+ux/dot.png
