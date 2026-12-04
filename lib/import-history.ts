@@ -64,7 +64,7 @@ export function historyStamp(): string {
   try {
     if (fs.existsSync(VENDORED)) {
       const stat = fs.statSync(VENDORED);
-      return `vendored:v6:${stat.size}:${stat.mtimeMs}`;
+      return `vendored:v7:${stat.size}:${stat.mtimeMs}`;
     }
   } catch {
     /* fall through */

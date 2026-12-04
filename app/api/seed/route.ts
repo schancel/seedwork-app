@@ -1,5 +1,6 @@
 import { getChurch, saveChurch } from "@/lib/cache";
 import { outcomeCopy, type Outcome } from "@/lib/domain";
+import { goalFromLine } from "@/lib/harvest-goal";
 import { completeJson } from "@/lib/llm";
 import { publishNote } from "@/lib/sign";
 import { NextResponse } from "next/server";
@@ -40,10 +41,11 @@ export async function POST(request: Request) {
   if (body.op === "plant") {
     const topic = church.topics.find((item) => item.id === body.topicId) ?? church.topics[0];
     const winLine = (body.winLine || body.goal?.line || "").trim();
+    const shaped = goalFromLine(topic.id, winLine || topic.title);
     const goal = {
-      who: body.goal?.who?.trim() || "the office in charge",
-      what: body.goal?.what?.trim() || topic.title,
-      measure: body.goal?.measure?.trim() || winLine || topic.title,
+      who: body.goal?.who?.trim() || shaped.who,
+      what: body.goal?.what?.trim() || shaped.what,
+      measure: body.goal?.measure?.trim() || winLine || shaped.measure,
       byWhen: body.goal?.byWhen?.trim() || undefined,
       line: winLine || topic.title,
     };

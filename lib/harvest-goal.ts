@@ -1,6 +1,5 @@
 import type { Church, HarvestGoal, Seed } from "./domain";
 import { harvestAt } from "./domain";
-import { toolboxFor } from "./facts";
 import { topicById } from "./topics";
 
 export type GoalSuggestion = HarvestGoal & { evidence: string };
@@ -65,15 +64,14 @@ export function goalFromLine(topicId: string, line: string): HarvestGoal {
 
 export function backfillGoal(seed: Seed): HarvestGoal {
   if (seed.goal?.who && seed.goal.what && seed.goal.measure) return seed.goal;
-  const topic = topicById(seed.topicId);
-  const office = toolboxFor(topic.issueId).who[0] ?? "the office in charge";
   const sample = (LINES[seed.topicId] ?? LINES.water)[0];
+  const line = seed.winLine || sample.line;
   return {
-    who: office,
+    who: sample.who,
     what: sample.what,
     measure: seed.winLine || sample.measure,
-    byWhen: sample.byWhen,
-    line: seed.winLine || sample.line,
+    byWhen: line === sample.line ? sample.byWhen : undefined,
+    line,
   };
 }
 

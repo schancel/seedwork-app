@@ -90,7 +90,10 @@ function Plant({ id }: { id: string }) {
         name,
         need,
         winLine,
-        goal: goal ? { ...goal, line: winLine } : { line: winLine, measure: winLine },
+        goal:
+          goal && goal.line === winLine
+            ? goal
+            : { who: goal?.who, what: goal?.what, byWhen: goal?.byWhen, measure: winLine, line: winLine },
       }),
     });
     const data = (await response.json()) as { seedId: string };

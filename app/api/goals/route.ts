@@ -1,7 +1,9 @@
 import { getChurch } from "@/lib/cache";
-import type { HarvestGoal } from "@/lib/domain";
+import { spoken, type HarvestGoal } from "@/lib/domain";
+import { toolboxFor } from "@/lib/facts";
 import { suggestGoals, type GoalSuggestion } from "@/lib/harvest-goal";
 import { completeJson } from "@/lib/llm";
+import { topicById } from "@/lib/topics";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +14,26 @@ export async function POST(request: Request) {
   const topicId = body?.topicId || "";
   if (!church || !topicId) return NextResponse.json({ error: "missing" }, { status: 400 });
   const fallback = suggestGoals(church, topicId);
+  const topic = topicById(topicId);
+  const box = toolboxFor(topic.issueId);
+  const voices = church.voices
+    .filter((voice) => voice.topicId === topic.id)
+    .slice(-4)
+    .map((voice) => spoken(voice.text));
+  const similar = church.seeds
+    .filter((seed) => seed.topicId === topic.id && seed.stage === "harvest")
+    .slice(0, 2)
+    .map((seed) => seed.goal?.line || seed.winLine);
   const live = await completeJson(
     "chat",
     JSON.stringify({
       instruction:
-        "Suggest 2 concrete harvest goals for one church seed. Each needs who delivers, what, a check anyone can verify, and one line in the future tense. Community care only. Never oppose the government. Return JSON {\"goals\":[{\"who\":\"\",\"what\":\"\",\"measure\":\"\",\"byWhen\":\"\",\"line\":\"\"}]}",
+        "Suggest 2 concrete harvest goals for one church seed. Use the voices, the law, the responsible office, and similar past harvests. Each needs who delivers, what, a check anyone can verify, and one line. Community care only. Never oppose the government. Return JSON {\"goals\":[{\"who\":\"\",\"what\":\"\",\"measure\":\"\",\"byWhen\":\"\",\"line\":\"\"}]}",
       topicId,
+      law: box.law[0] ?? "",
+      office: box.who[0] ?? "",
+      voices,
+      similar,
       examples: fallback.map((goal) => goal.line),
     }),
   );
