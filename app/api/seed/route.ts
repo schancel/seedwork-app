@@ -1,4 +1,4 @@
-import { publicView, requireSteward, stewardOf, validChurchId } from "@/lib/auth";
+import { requireSteward, stewardOf, validChurchId } from "@/lib/auth";
 import type { Church } from "@/lib/domain";
 import { completeJson } from "@/lib/llm";
 import { publish } from "@/lib/nostr";
@@ -47,5 +47,6 @@ export async function POST(request: Request) {
 
   const { church, result } = saved;
   if (result.note) publish(church.id, result.note.tag, result.note.text);
-  return NextResponse.json({ church: steward ? church : publicView(church), ...result.fields });
+  /* Only the steward gets the church back; a neighbour gets the op fields alone. */
+  return NextResponse.json(steward ? { church, ...result.fields } : result.fields);
 }

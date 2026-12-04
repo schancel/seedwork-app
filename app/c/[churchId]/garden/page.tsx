@@ -3,20 +3,21 @@
 import { ParishTabs } from "@/components/ParishTabs";
 import { Contribution } from "@/components/Progress";
 import { Seedling, stageLabel } from "@/components/Seedling";
-import { handsOn, harvestAt, isClosed, isResting, voiceCount } from "@/lib/domain";
+import { harvestAt } from "@/lib/domain";
 import { jumpTask, progressLine } from "@/lib/milestones";
-import { useChurch } from "@/lib/use-church";
+import { neighbourWins } from "@/lib/neighbour";
+import { useNeighbourView } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
 export default function GardenPage() {
   const params = useParams<{ churchId: string }>();
   const churchId = decodeURIComponent(params.churchId);
-  const { church, ready } = useChurch(churchId);
+  const { church, ready } = useNeighbourView(churchId);
   if (!ready || !church) return <main className="min-h-dvh bg-sand" />;
   const year = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
-  const growing = church.seeds.filter((seed) => seed.stage !== "harvest" && !isClosed(seed));
-  const wins = church.seeds.filter((seed) => seed.stage === "harvest").sort((a, b) => harvestAt(b) - harvestAt(a));
+  const growing = church.seeds.filter((seed) => seed.stage !== "harvest" && !seed.closed);
+  const wins = neighbourWins(church);
   return (
     <main className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-6">
       <h1 className="text-3xl font-semibold">Garden</h1>
@@ -27,7 +28,7 @@ export default function GardenPage() {
       </div>
       <div className="mt-4 grid gap-3">
         {growing.map((seed) => (
-          <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className={`flex items-center gap-3 rounded-3xl p-4 shadow-card ${isResting(seed) ? "bg-white/60 text-ink/50" : "bg-white"}`}>
+          <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className={`flex items-center gap-3 rounded-3xl p-4 shadow-card ${seed.resting ? "bg-white/60 text-ink/50" : "bg-white"}`}>
             <span className="flex w-24 shrink-0 justify-center">
               <Seedling stage={seed.stage} size={84} />
             </span>
@@ -35,10 +36,10 @@ export default function GardenPage() {
               <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{stageLabel(seed.stage)}</span>
               <span className="block font-semibold">{seed.name}</span>
               <span className="mt-1 block text-sm text-leaf">
-                {isResting(seed) ? `Resting until ${new Date(seed.fallowUntil || 0).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : jumpTask(seed) ? `Jump in · ${jumpTask(seed)?.title}` : progressLine(seed)}
+                {seed.resting ? `Resting until ${new Date(seed.restingUntil || 0).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : jumpTask(seed) ? `Jump in · ${jumpTask(seed)?.title}` : progressLine(seed)}
               </span>
               <span className="block text-sm text-ink/70">
-                {voiceCount(church, seed.topicId)} voices · {handsOn(seed)} {handsOn(seed) === 1 ? "hand" : "hands"}
+                {seed.voices} voices · {seed.hands} {seed.hands === 1 ? "hand" : "hands"}
               </span>
             </span>
           </Link>

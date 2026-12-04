@@ -3,18 +3,22 @@
 import { ParishTabs } from "@/components/ParishTabs";
 import { SeedStory } from "@/components/SeedStory";
 import { Seedling } from "@/components/Seedling";
-import { handsOn, stewardName } from "@/lib/domain";
-import { currentMilestone, effortLabel, jumpTask, progressLine, taskProgress, tasksByEase, workSplit } from "@/lib/milestones";
+import { currentMilestone, effortLabel, jumpTask, progressLine, taskProgress, tasksByEase } from "@/lib/milestones";
 import { WorkStrip } from "@/components/WorkStrip";
-import { useChurch } from "@/lib/use-church";
+import { useNeighbourView } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+/** The server's plain message (full, too many tries), or a general one. */
+function refused(error?: string): string {
+  return typeof error === "string" && error.length > 8 ? error : "That didn't go through. Try again.";
+}
+
 export default function ParishSeedPage() {
   const params = useParams<{ churchId: string; id: string }>();
   const churchId = decodeURIComponent(params.churchId);
-  const { church, ready } = useChurch(churchId);
+  const { church, ready } = useNeighbourView(churchId);
   const [nickname, setNickname] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [level, setLevel] = useState<"posted" | "help" | null>(null);
@@ -43,20 +47,26 @@ export default function ParishSeedPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "task", seedId: seed!.id, taskId, nickname }),
     });
-    const data = (await response.json()) as { done?: number; title?: string };
-    setJoined(typeof data.done === "number" ? `${data.done} signed up` : "You're in.");
+    const data = (await response.json().catch(() => ({}))) as { done?: number; error?: string };
+    if (!response.ok) setJoined(refused(data.error));
+    else setJoined(typeof data.done === "number" ? `${data.done} signed up. You're in.` : "You're in.");
     setJoining(null);
   }
 
   async function join(kind: "posted" | "help" | "voice") {
     if (kind !== "voice") {
-      await fetch("/api/seed", {
+      const response = await fetch("/api/seed", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ churchId, op: "join", seedId: seed!.id, nickname, whatsapp, kind: kind === "help" ? "help" : "posted" }),
       });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setDone(refused(data.error));
+        return;
+      }
     }
-    const hands = handsOn(seed!) + (kind === "help" ? 1 : 0);
+    const hands = seed!.hands + (kind === "help" ? 1 : 0);
     setDone(kind === "help" ? `You're one of ${hands} hands.` : kind === "posted" ? "We'll keep you posted." : "Your voice is with this seed.");
   }
 
@@ -70,7 +80,7 @@ export default function ParishSeedPage() {
         <p className="mt-2 text-lg font-semibold">{progressLine(seed)}</p>
         <p className="mt-1 text-sm font-semibold tracking-[0.14em] text-leaf">WE ARE DOING IT</p>
         <div className="mt-2">
-          <WorkStrip {...workSplit(seed)} />
+          <WorkStrip {...seed.work} />
         </div>
       </div>
       {(() => {
@@ -84,7 +94,7 @@ export default function ParishSeedPage() {
               <div key={task.id} className="rounded-3xl bg-white p-4 shadow-card">
                 <p className="font-semibold">{task.title}</p>
                 <p className="text-sm text-ink/70">{effortLabel(task.effort)} · {taskProgress(task)}</p>
-                {task.signups.length ? <p className="text-sm">{task.signups.map((person) => stewardName(person.nickname)).join(", ")} {task.signups.length === 1 ? "is" : "are"} in</p> : null}
+                {task.signupCount ? <p className="text-sm">{task.signupCount} {task.signupCount === 1 ? "neighbour is" : "neighbours are"} in</p> : null}
                 {task.finished ? null : joining === task.id ? (
                   <div className="mt-2 grid gap-2">
                     <input className="rounded-2xl border border-line px-3 py-3" placeholder="Nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} />
@@ -99,7 +109,7 @@ export default function ParishSeedPage() {
                 )}
               </div>
             ))}
-            {joined ? <p className="text-center text-lg">{joined}. You're in.</p> : null}
+            {joined ? <p className="text-center text-lg">{joined}</p> : null}
           </div>
         );
       })()}
@@ -140,7 +150,7 @@ export default function ParishSeedPage() {
       <div className="mt-4 flex justify-center">
         <Seedling stage={seed.stage} marks={seed.milestones.filter((item) => item.status === "done").length} size={96} />
       </div>
-      <SeedStory seed={seed} voices={church.voices} next={currentMilestone(seed)?.title} />
+      <SeedStory seed={seed} voices={seed.voices} next={currentMilestone(seed)?.title} />
       <ParishTabs churchId={churchId} tab="garden" />
     </main>
   );

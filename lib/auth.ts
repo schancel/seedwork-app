@@ -1,6 +1,5 @@
 import { cf, secret } from "./cf";
 import { constantTimeEqual, fromB64, fromB64Url, hmacSha256, pbkdf2, PBKDF2_ITERATIONS, randomBytes, toB64, toB64Url } from "./crypto";
-import type { Church } from "./domain";
 
 /**
  * Steward auth. One passphrase per church (PBKDF2-SHA256), one signed session cookie.
@@ -178,30 +177,4 @@ export async function requireSteward(request: Request, churchId: string): Promis
 export async function requireAnySteward(request: Request): Promise<Response | null> {
   if (await stewardOf(request)) return null;
   return Response.json({ error: "sign in" }, { status: 401 });
-}
-
-/**
- * What a cultivator may see. Drops helpers' WhatsApp numbers and the voice
- * place, time and area fields, none of which the cultivator pages render.
- */
-export function publicView(church: Church): Church {
-  return {
-    ...church,
-    voices: church.voices.map((voice) => {
-      const { area: _area, where: _where, when: _when, ...rest } = voice;
-      return rest;
-    }),
-    seeds: church.seeds.map((seed) => ({
-      ...seed,
-      helpers: seed.helpers.map((helper) => {
-        const { whatsapp: _whatsapp, ...rest } = helper;
-        return rest;
-      }),
-    })),
-  };
-}
-
-/** The full church for its own steward, the public view for everyone else. */
-export async function viewFor(request: Request, church: Church): Promise<Church> {
-  return (await stewardOf(request)) === church.id ? church : publicView(church);
 }

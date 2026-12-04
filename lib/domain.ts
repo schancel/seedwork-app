@@ -214,7 +214,7 @@ export function harvestedSeeds(church: Church): Seed[] {
     .sort((a, b) => harvestAt(b) - harvestAt(a));
 }
 
-export function harvestAt(seed: Seed): number {
+export function harvestAt(seed: { history: { kind: HistoryKind; at: number }[]; createdAt: number }): number {
   return seed.history.find((entry) => entry.kind === "harvest")?.at ?? seed.createdAt;
 }
 

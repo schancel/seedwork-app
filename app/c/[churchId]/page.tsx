@@ -5,9 +5,9 @@ import { ParishTabs } from "@/components/ParishTabs";
 import { Seedling } from "@/components/Seedling";
 import type { RoughArea } from "@/lib/area";
 import { roughAreaOnce, shrinkImage, submitVoice, type ShrunkPhoto } from "@/lib/client";
-import { growingSeeds, harvestedSeeds } from "@/lib/domain";
 import { jumpTask } from "@/lib/milestones";
-import { useChurch } from "@/lib/use-church";
+import { neighbourGrowing, neighbourWins } from "@/lib/neighbour";
+import { useNeighbourView } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +17,7 @@ type Memory = { text: string; seedId: string | null; seedName: string | null; ot
 export default function MyVoicePage() {
   const params = useParams<{ churchId: string }>();
   const churchId = decodeURIComponent(params.churchId);
-  const { church, ready, reload } = useChurch(churchId);
+  const { church, ready, reload } = useNeighbourView(churchId);
   const [mode, setMode] = useState<"write" | "photo" | null>(null);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<ShrunkPhoto | undefined>();
@@ -79,8 +79,8 @@ export default function MyVoicePage() {
     );
   }
 
-  const growing = growingSeeds(church);
-  const wins = harvestedSeeds(church).slice(0, 4);
+  const growing = neighbourGrowing(church);
+  const wins = neighbourWins(church).slice(0, 4);
 
   function clearPhoto() {
     setPhoto(undefined);
@@ -191,7 +191,7 @@ export default function MyVoicePage() {
           <p className="mt-4 text-xl font-semibold leading-snug">Together we turn our concerns into change.</p>
           <p className="mt-1 text-base text-ink/70">Raise what's wrong, see it grow, and help fix it.</p>
           <p className="mt-2 text-sm text-ink/60">Your voice is anonymous, and the Steward listens.</p>
-          <p className="mt-2 text-base">{church.voices.length} neighbours have spoken.</p>
+          <p className="mt-2 text-base">{church.voiceTotal} neighbours have spoken.</p>
         </>
       ) : null}
       {!result && !composing && !dropping ? (

@@ -410,7 +410,7 @@ for (const viewport of [
     test("Q who did the work", async ({ page, request }) => {
       const log = watch(page);
       const shot = shooter(`q-work-strip-${viewport.name}`, viewport.height);
-      const church = (await (await request.get("/api/church/hills")).json()) as {
+      const church = (await (await steward.get("/api/church/hills")).json()) as {
         seeds: { milestones: { status: string; tasks: { finished?: boolean; signups: unknown[] }[] }[] }[];
       };
       let neighbours = 0;
@@ -491,6 +491,6 @@ async function postPhoto(page: Page) {
 }
 
 async function voiceCount(request: APIRequestContext) {
-  const body = (await (await request.get("/api/church/hills")).json()) as { voices: unknown[] };
-  return body.voices.length;
+  const body = (await (await request.get("/api/church/hills")).json()) as { voiceTotal: number };
+  return body.voiceTotal;
 }
