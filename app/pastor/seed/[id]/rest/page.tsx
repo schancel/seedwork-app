@@ -1,6 +1,9 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
+import { Scripture } from "@/components/Scripture";
+import { calendarDay, DAY_ZONE, daysFromToday } from "@/lib/calendar";
 import { touchChurch, useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -27,7 +30,7 @@ function Rest({ churchId }: { churchId: string }) {
   const [until, setUntil] = useState<number | null>(null);
   const { t, date } = useI18n();
 
-  if (!ready || !church) return <main className="min-h-[40vh]" />;
+  if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
   if (!seed) return <main className="px-8 py-10 text-3xl">{t("pastor.happened.missing")}</main>;
 
@@ -44,7 +47,7 @@ function Rest({ churchId }: { churchId: string }) {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-6 text-center">
         <h1 className="text-5xl font-semibold">{t("pastor.rest.resting")}</h1>
-        <p className="mt-4 text-xl">{t("pastor.rest.until", { date: date(until, "dayMonthLong") })}</p>
+        <p className="mt-4 text-xl">{t("pastor.rest.until", { date: date(until, "dayMonthLong", DAY_ZONE) })}</p>
         <button
           type="button"
           className="mt-8 min-h-16 rounded-full bg-leaf px-8 text-lg font-semibold text-white"
@@ -77,7 +80,7 @@ function Rest({ churchId }: { churchId: string }) {
       <p className="mt-3 text-xl">{t("pastor.rest.waits", { seed: seed.name })}</p>
       <div className="mt-8 grid gap-3">
         {CHOICES.map((choice) => (
-          <button key={choice.label} type="button" className="min-h-14 rounded-3xl bg-white text-lg font-semibold shadow-card" onClick={() => void rest(Date.now() + choice.days * 86400000)}>
+          <button key={choice.label} type="button" className="min-h-14 rounded-3xl bg-white text-lg font-semibold shadow-card" onClick={() => void rest(daysFromToday(choice.days))}>
             {t(choice.label)}
           </button>
         ))}
@@ -86,14 +89,15 @@ function Rest({ churchId }: { churchId: string }) {
           type="button"
           className="min-h-14 rounded-full bg-leaf font-semibold text-white"
           onClick={() => {
-            if (!custom) return;
-            void rest(new Date(custom).getTime());
+            const day = calendarDay(custom);
+            if (day) void rest(day);
           }}
         >
           {t("pastor.rest.useDate")}
         </button>
       </div>
       <textarea className="mt-4 w-full rounded-3xl border border-line bg-white px-4 py-3" placeholder={t("pastor.rest.note")} value={note} onChange={(event) => setNote(event.target.value)} />
+      <Scripture id="rest" />
     </main>
   );
 }

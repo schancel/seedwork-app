@@ -1,9 +1,11 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { Seedling, stageLabel } from "@/components/Seedling";
 import { harvestAt, isClosed, isResting } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
+import { DAY_ZONE } from "@/lib/calendar";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -15,7 +17,7 @@ function Seeds({ id }: { id: string }) {
   const { church, ready } = useChurch(id);
   const { t, date } = useI18n();
   const when = (at: number) => date(at, "dayMonthYear");
-  if (!ready || !church) return <main className="min-h-[40vh]" />;
+  if (!ready || !church) return <Loading />;
   const active = church.seeds.filter((seed) => seed.stage !== "harvest" && !isClosed(seed) && !isResting(seed));
   const fallow = church.seeds.filter((seed) => isResting(seed));
   const wins = church.seeds.filter((seed) => seed.stage === "harvest").sort((a, b) => harvestAt(b) - harvestAt(a));
@@ -24,6 +26,9 @@ function Seeds({ id }: { id: string }) {
     <main className="mx-auto max-w-[45rem] px-5 pb-16 md:px-8">
       <h1 className="text-5xl font-semibold tracking-tight">{t("pastor.nav.garden")}</h1>
       <p className="mt-3 text-xl text-ink/80">{t("pastor.seeds.line")}</p>
+      <Link href="/pastor/plant?topic=other" className="tap mt-2 inline-block text-sm font-semibold text-leaf">
+        {t("pastor.plant.other")}
+      </Link>
 
       <h2 className="mt-10 text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.seeds.active")}</h2>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -35,7 +40,7 @@ function Seeds({ id }: { id: string }) {
             <span>
               <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{stageLabel(seed.stage, t)}</span>
               <span className="mt-1 block text-2xl font-semibold">{seed.name}</span>
-              <span className="mt-1 block text-sm text-ink/70">{seed.summary}</span>
+              <span className="mt-1 block text-sm text-ink/70">{seed.goal?.line || seed.winLine}</span>
             </span>
           </Link>
         ))}
@@ -47,7 +52,7 @@ function Seeds({ id }: { id: string }) {
         {fallow.map((seed) => (
           <Link key={seed.id} href={`/pastor/seed/${seed.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-3xl bg-white/50 px-5 py-4 text-ink/60 shadow-card">
             <span className="text-lg font-semibold">{seed.name}</span>
-            <span className="text-sm">{t("pastor.seeds.restingUntil", { date: when(seed.fallowUntil || 0) })}</span>
+            <span className="text-sm">{t("pastor.seeds.restingUntil", { date: date(seed.fallowUntil || 0, "dayMonthYear", DAY_ZONE) })}</span>
           </Link>
         ))}
       </div>

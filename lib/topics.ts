@@ -5,7 +5,7 @@ export const TOPICS: Topic[] = [
   { id: "sewage", title: "Sewage in the streets", summary: "sewage in the streets and rivers", issueId: "sewage" },
   { id: "ambulance", title: "No ambulance", summary: "no working ambulance at the local hospital", issueId: "ambulance" },
   { id: "medicine", title: "Clinic medicine", summary: "missing medicine at the clinic", issueId: "medicine" },
-  { id: "wetlands", title: "Monavale wetlands", summary: "wetlands being sold to developers", issueId: "wetlands" },
+  { id: "wetlands", title: "Monavale wetlands", summary: "new building on the wetland edge", issueId: "wetlands" },
   { id: "power", title: "Electricity cuts", summary: "long electricity cuts", issueId: "power" },
   { id: "refuse", title: "Refuse", summary: "rubbish left in the lanes", issueId: "refuse" },
   { id: "roads", title: "Potholes", summary: "potholes blocking the way to care", issueId: "roads" },
@@ -56,7 +56,11 @@ export function matchTopic(text: string): string {
   return best;
 }
 
+/** A seed the pastor planted outside the built-in list. Seed-only: no voice is ever matched to it. */
+export const OTHER_TOPIC: Topic = { id: "other", title: "Something else", summary: "", issueId: "other" };
+
 export function topicById(id: string): Topic {
+  if (id === OTHER_TOPIC.id) return OTHER_TOPIC;
   return TOPICS.find((topic) => topic.id === id) ?? TOPICS[0];
 }
 

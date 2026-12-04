@@ -1,8 +1,11 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
+import { Scripture } from "@/components/Scripture";
 import { Seedling } from "@/components/Seedling";
-import { outcomeCopy, type Outcome, type Stage } from "@/lib/domain";
+import { outcomeCopy, type Church, type Outcome, type Stage } from "@/lib/domain";
+import { currentMilestone } from "@/lib/milestones";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -22,15 +25,26 @@ export default function HappenedPage() {
 
 function Happened({ churchId }: { churchId: string }) {
   const params = useParams<{ id: string }>();
-  const { church, ready } = useChurch(churchId);
+  const { church, ready, setChurch } = useChurch(churchId);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [note, setNote] = useState("");
   const [grown, setGrown] = useState<Stage | null>(null);
   const t = useT();
 
-  if (!ready || !church) return <main className="min-h-[50vh]" />;
+  if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
   if (!seed) return <main className="px-8 py-10 text-3xl">{t("pastor.happened.missing")}</main>;
+  const current = currentMilestone(seed);
+  if (!current && !grown) {
+    return (
+      <main className="mx-auto max-w-3xl px-6 py-8">
+        <Link href={`/pastor/seed/${seed.id}`} className="tap text-sm font-semibold text-leaf">
+          {t("common.back")}
+        </Link>
+        <p className="mt-6 text-2xl">{t("pastor.happened.approveFirst")}</p>
+      </main>
+    );
+  }
 
   async function save(written: string) {
     const response = await fetch("/api/seed", {
@@ -38,7 +52,9 @@ function Happened({ churchId }: { churchId: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "happened", seedId: seed!.id, outcome, note: written }),
     });
-    const data = (await response.json()) as { stage: Stage };
+    const data = (await response.json().catch(() => ({}))) as { stage?: Stage; church?: Church };
+    if (!response.ok || !data.stage) return;
+    if (data.church) setChurch(data.church);
     setGrown(data.stage);
   }
 
@@ -46,7 +62,7 @@ function Happened({ churchId }: { churchId: string }) {
     const copy = outcomeCopy(outcome, t);
     return (
       <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-6 text-center">
-        <Seedling stage={grown} pulse size={240} />
+        <Seedling stage={grown} pulse={outcome === "worked"} size={240} />
         <p className="mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-leaf">{copy.title}</p>
         <h1 className="mt-3 break-words text-5xl font-semibold">{copy.sentence}</h1>
         {outcome === "worked" ? (
@@ -54,13 +70,16 @@ function Happened({ churchId }: { churchId: string }) {
             <p className="mt-4 text-sm font-semibold tracking-[0.18em] text-leaf">{t("pastor.happened.doingIt")}</p>
             <p className="mt-2 text-xl">{t("pastor.happened.grew")}</p>
           </>
-        ) : null}
+        ) : (
+          <p className="mt-4 max-w-xl text-xl">{t("pastor.happened.stillOpen")}</p>
+        )}
         <Link href={`/pastor/seed/${params.id}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
           {t("pastor.happened.chooseNext")}
         </Link>
         <Link href={`/pastor/seed/${params.id}/rest`} className="tap mt-4 text-sm font-semibold text-ink/50">
           {t("pastor.seed.rest")}
         </Link>
+        {outcome === "worked" ? <Scripture id="increase" className="mt-8" /> : null}
       </main>
     );
   }
@@ -70,7 +89,7 @@ function Happened({ churchId }: { churchId: string }) {
       <Link href={`/pastor/seed/${seed.id}`} className="tap text-sm font-semibold text-leaf">
         {t("common.back")}
       </Link>
-      <h1 className="mt-4 break-words text-5xl font-semibold tracking-tight">{t("pastor.seed.whatHappened")}</h1>
+      <h1 className="mt-4 break-words text-3xl font-semibold tracking-tight md:text-5xl">{t("pastor.happened.with", { milestone: current?.title ?? "" })}</h1>
       <p className="mt-3 text-xl">{t("pastor.happened.line")}</p>
       <div className="mt-4 grid gap-2">
         {CHOICES.map((choice) => {

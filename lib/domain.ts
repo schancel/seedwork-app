@@ -129,6 +129,8 @@ export type Seed = {
   signups?: number;
   story?: string;
   history: HistoryEntry[];
+  /** Every change to the harvest goal after planting, oldest first. The pastor and a mentor see it. */
+  goalChanges?: { at: number; from: string; to: string }[];
   createdAt: number;
 };
 
@@ -163,6 +165,8 @@ export type Church = {
   /** When this church's record begins. Hills starts in January 2024. */
   since?: number;
   handover?: Handover;
+  /** Public keys this church used before a handover. Restore refuses them. */
+  retiredKeys?: string[];
   topics: Topic[];
   voices: Voice[];
   seeds: Seed[];

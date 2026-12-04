@@ -1,7 +1,8 @@
-import { outcomeCopy, type Church, type Outcome, type Seed } from "./domain";
+import { isClosed, outcomeCopy, type Church, type Outcome, type Seed } from "./domain";
 import { goalFromLine } from "./harvest-goal";
 import { newId } from "./ids";
-import { approveMilestone, completeMilestone, freshPlan, joinTask } from "./milestones";
+import { OTHER_TOPIC } from "./topics";
+import { approveMilestone, currentMilestone, dropProposals, freshPlan, joinTask, recordOutcome } from "./milestones";
 
 /**
  * The /api/seed operations. Each handler changes the church in place and
@@ -72,7 +73,7 @@ function outcomeOf(value: unknown): Outcome {
 }
 
 const plant: Handler = (church, body) => {
-  const topic = church.topics.find((item) => item.id === body.topicId) ?? church.topics[0];
+  const topic = body.topicId === OTHER_TOPIC.id ? OTHER_TOPIC : (church.topics.find((item) => item.id === body.topicId) ?? church.topics[0]);
   if (!topic) throw new OpError(400, "topic");
   const winLine = clip(body.winLine || body.goal?.line, 400);
   const shaped = goalFromLine(topic.id, winLine || topic.title);
@@ -89,7 +90,7 @@ const plant: Handler = (church, body) => {
     id,
     topicId: topic.id,
     name: clip(body.name, 200) || topic.title,
-    summary: topic.summary,
+    summary: goal.line,
     winLine: goal.line,
     goal,
     stage: "seed",
@@ -161,6 +162,7 @@ const harvest: Handler = (church, body) => {
   const story = clip(body.story || body.note) || seed.winLine;
   seed.stage = "harvest";
   seed.story = story;
+  dropProposals(seed);
   seed.fallowUntil = null;
   seed.history.push({ id: newId("harvest"), at: Date.now(), kind: "harvest", text: story });
   return { fields: {}, note: { tag: "harvest", text: `${seed.name}: ${story}` } };
@@ -187,15 +189,21 @@ const join: Handler = (church, body) => {
   return { fields: {} };
 };
 
+/**
+ * What happened with the milestone in progress. Only Worked finishes it and grows the seed one
+ * stage (never to harvest). Partly and Didn't are kept in the history and the lesson record;
+ * the milestone stays in progress and the stage does not move, so a failure never looks like growth.
+ */
 const happened: Handler = (church, body) => {
   const seed = findSeed(church, body);
+  if (!currentMilestone(seed)) throw new OpError(400, "Approve a milestone first.", "approveFirst");
   const outcome = outcomeOf(body.outcome);
   const note = clip(body.note);
   const copy = outcomeCopy(outcome);
   const summary = note || copy.sentence;
   const previous = seed.stage;
-  completeMilestone(seed, outcome, note);
-  seed.stage = seed.stage === "harvest" ? "harvest" : seed.stage === "seed" ? "sprout" : "plant";
+  const milestone = recordOutcome(seed, outcome, note);
+  if (outcome === "worked" && seed.stage !== "harvest") seed.stage = seed.stage === "seed" ? "sprout" : "plant";
   const now = Date.now();
   seed.history.push({ id: newId("step"), at: now, kind: "step", text: summary, outcome });
   church.lessons.unshift({
@@ -208,13 +216,39 @@ const happened: Handler = (church, body) => {
     createdAt: now,
   });
   return {
-    fields: { summary, stage: seed.stage, previous },
+    fields: { summary, stage: seed.stage, previous, milestone: milestone?.title ?? "", done: milestone?.status === "done" },
     note: { tag: "step", text: note ? `${seed.name}: ${copy.sentence}\n${note}` : `${seed.name}: ${copy.sentence}` },
   };
 };
 
+/** Change the harvest goal after planting. The old goal is never lost: each change is kept with its date. */
+const goal: Handler = (church, body) => {
+  const seed = findSeed(church, body);
+  if (seed.stage === "harvest" || isClosed(seed)) throw new OpError(400, "goal");
+  const line = clip(body.winLine || body.goal?.line, 400);
+  if (!line) throw new OpError(400, "goal");
+  const before = seed.goal?.line || seed.winLine;
+  if (line === before) return { fields: { goal: seed.goal } };
+  const shaped = goalFromLine(seed.topicId, line);
+  seed.goalChanges = [...(seed.goalChanges ?? []), { at: Date.now(), from: before, to: line }];
+  seed.goal = { ...shaped, who: seed.goal?.who || shaped.who, what: seed.goal?.what || shaped.what, measure: line, line };
+  seed.winLine = line;
+  return { fields: { goal: seed.goal }, note: { tag: "step", text: `${seed.name}: harvest goal now ${line}` } };
+};
+
+/** Rename the milestone in progress (a step that cannot work can be reshaped instead of marked done). */
+const rename: Handler = (church, body) => {
+  const seed = findSeed(church, body);
+  const current = currentMilestone(seed);
+  const title = clip(body.text, 200);
+  if (!current || !title) throw new OpError(400, "milestone");
+  current.title = title;
+  current.origin = "steward_edited";
+  return { fields: { milestone: current } };
+};
+
 /** Ops that change the church. `question` is read-only and handled in the route. */
-export const SEED_OPS: Record<string, Handler> = { plant, approve, task, action, fallow, wake, harvest, replant, join, happened };
+export const SEED_OPS: Record<string, Handler> = { plant, approve, task, action, fallow, wake, harvest, replant, join, happened, goal, rename };
 
 export function followUp(outcome: Outcome): string {
   if (outcome === "worked") return "What changed that you could point to?";

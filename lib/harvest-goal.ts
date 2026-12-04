@@ -58,8 +58,9 @@ export function suggestGoals(church: Church, topicId: string): GoalSuggestion[] 
 }
 
 export function goalFromLine(topicId: string, line: string): HarvestGoal {
-  const sample = (LINES[topicId] ?? LINES.water)[0];
-  return { who: sample.who, what: sample.what, measure: line, byWhen: sample.byWhen, line };
+  /* A seed outside the list ("other") names no office: the pastor's line is the whole goal. */
+  const sample: Partial<HarvestGoal> = LINES[topicId]?.[0] ?? (topicId === "other" ? {} : LINES.water[0]);
+  return { who: sample.who ?? "", what: sample.what ?? "", measure: line, byWhen: sample.byWhen, line };
 }
 
 export function backfillGoal(seed: Seed): HarvestGoal {
@@ -77,4 +78,19 @@ export function backfillGoal(seed: Seed): HarvestGoal {
 
 export function goalSentence(goal: HarvestGoal | undefined, winLine: string): string {
   return goal?.line || winLine;
+}
+
+const ACTIVITY_START = /^(meet|meeting|write|send|hand|deliver|submit|visit|ask|talk|call|hold|attend|petition|report|discuss|go|march|invite|organise|organize|collect|gather)\b/i;
+const ACTIVITY_WORD = /\b(meeting|meet with|letter|petition|promise[sd]?|appointment|delegation|report to|hear us|listen to us|agree to meet)\b/i;
+const OUTCOME_WORD = /\b(fixed|repaired|mended|working|works|runs?|running|cleared|collected|stays?|kept|restored|back|open|lit|on the shelf|in class|clean|clear|dry|passable)\b/i;
+
+/**
+ * True when a harvest goal reads like an activity (a meeting, a letter, a promise) rather than the
+ * problem fixed. It is advice only: a word list misses and misfires, so the pastor always decides.
+ */
+export function looksLikeActivity(line: string): boolean {
+  const text = line.trim();
+  if (!text) return false;
+  if (ACTIVITY_START.test(text)) return true;
+  return ACTIVITY_WORD.test(text) && !OUTCOME_WORD.test(text);
 }
