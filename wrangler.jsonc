@@ -1,6 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "seedwork",
+  // Chancellor.dev account. D1 and R2 are both located in Western Europe (closest region to Harare).
+  "account_id": "38ea10cb76d7218ff8934ccd17b7a2c5",
+  "workers_dev": true,
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -12,15 +15,14 @@
     {
       "binding": "DB",
       "database_name": "seedwork",
-      // The lead creates the database and pastes its id here.
-      "database_id": "REPLACE_WITH_D1_ID",
+      "database_id": "16da0bab-3627-4b30-bd1e-a74fb4e25ec4",
       "migrations_dir": "migrations"
     }
   ],
   "r2_buckets": [
     {
       "binding": "PHOTOS",
-      "bucket_name": "seedwork-photos"
+      "bucket_name": "seedwork-media"
     }
   ],
   "images": {

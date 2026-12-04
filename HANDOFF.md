@@ -89,7 +89,7 @@ npm run test:ux      # Playwright, 36 tests; needs the build; unset TFF_API_KEY 
 
 ### Deploy on Cloudflare Workers
 
-The app runs on Cloudflare Workers through `@opennextjs/cloudflare`. `wrangler.jsonc` names the bindings: `DB` (D1 `seedwork`), `PHOTOS` (R2 `seedwork-photos`) and `IMAGES`. The D1 `database_id` is a placeholder until the database is created.
+The app runs on Cloudflare Workers through `@opennextjs/cloudflare`. `wrangler.jsonc` names the bindings: `DB` (D1 `seedwork`), `PHOTOS` (R2 `seedwork-media`) and `IMAGES`, in the Chancellor.dev Cloudflare account. D1 and R2 are located in Western Europe, the closest region to Harare.
 
 ```bash
 npx wrangler d1 create seedwork            # paste the id into wrangler.jsonc
