@@ -395,16 +395,19 @@ for (const viewport of [
       await expect(page.getByRole("heading", { name: /Mabvuku feeder faults/ })).toBeVisible();
       await expect(page.getByText("Suggested next milestone.")).toBeVisible();
       const title = page.locator("input").first();
-      await title.fill("Plant the seed and tell the street");
+      /* Round 3 (M4): a voice joined this seed, so "Start the work and tell those who raised it" finished
+         itself; the milestone the pastor acts on is "Gather the facts". */
+      await expect(title).toHaveValue("Gather evidence");
+      await title.fill("Gather the facts on the feeder");
       await shot(page, "proposed");
       await page.getByRole("button", { name: "Approve" }).click();
-      await expect(page.getByRole("button", { name: /Tell each person the harvest goal/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Send a dated photo/ })).toBeVisible();
       await shot(page, "approved");
       await page.goto("/c/hills/seed/hcc-2026-40-electricity");
       await page.getByRole("button", { name: "I'm in" }).first().click();
       await page.getByRole("textbox", { name: /^Nickname/ }).fill("Rudo");
       await page.getByRole("button", { name: "Confirm" }).click();
-      await expect(page.getByText("2 signed up")).toBeVisible();
+      await expect(page.getByText("1 signed up")).toBeVisible();
       await shot(page, "joined");
       await page.goto("/pastor/seed/hcc-2026-40-electricity/happened");
       await page.getByRole("button", { name: "Worked" }).click();
@@ -415,8 +418,8 @@ for (const viewport of [
       await expect(page.getByText("The plant grew.")).toBeVisible();
       await shot(page, "grew");
       await page.getByRole("link", { name: "Choose the next step" }).click();
-      /* One name for the milestone on every screen (lib/seed-facts): "Gather evidence" reads "Gather the facts". */
-      await expect(page.getByText("Gather the facts").first()).toBeVisible();
+      /* The next milestone on the path, under its one shared label (lib/seed-facts). */
+      await expect(page.getByText("First meeting in the church hall").first()).toBeVisible();
       await shot(page, "next");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
@@ -620,7 +623,9 @@ for (const viewport of [
       /* The demo is simulated history: the card says so, and nothing is confirmed until the pastor does it. */
       await expect(card.getByText("Simulated", { exact: true })).toBeVisible();
       await expect(card.getByText("No likely causes yet. When you confirm one, it shows here.")).toBeVisible();
-      const possible = card.locator("li", { has: page.getByText("Water pump station without power in Kambuzuma", { exact: true }) });
+      /* Round 3 (M1): every count is the last 30 days, so the possible causes are the recent ones. */
+      const possible = card.locator("li", { has: page.getByText("Refuse not collected in Waterfalls", { exact: true }) });
+      await expect(possible.getByText(/^2 in the last 30 days/)).toBeVisible();
       await expect(possible).toBeVisible();
       await shot(page, "listening");
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -631,31 +636,31 @@ for (const viewport of [
       /* The brain can look at a place; with no model key it uses the catalogue keywords and never invents news. */
       const look = card.getByRole("button", { name: /^Look for a shared cause in / }).first();
       await look.click();
-      await expect(card.getByRole("status").filter({ hasText: /No clear physical cause found\.|Found a possible shared cause\./ })).toBeVisible();
+      await expect(card.getByRole("status").filter({ hasText: /No clear physical cause found\.|Found a possible shared cause: |Already listed: / })).toBeVisible();
       await card.getByRole("link", { name: "Start the work" }).first().click();
-      await expect(page.getByText("Starting the work from: Water pump station without power in Kambuzuma")).toBeVisible();
-      await expect(page.getByLabel("Name it in your words")).toHaveValue("Water pump station without power in Kambuzuma");
+      await expect(page.getByText("Starting the work from: Refuse not collected in Waterfalls")).toBeVisible();
+      await expect(page.getByLabel("Name it in your words")).toHaveValue("Refuse not collected in Waterfalls");
       /* The pastor may rename it; the work page still names the likely cause. */
-      await page.getByLabel("Name it in your words").fill("Kambuzuma taps and pump");
+      await page.getByLabel("Name it in your words").fill("Waterfalls refuse corner");
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByRole("heading", { name: "Set the harvest goal" })).toBeVisible();
-      await expect(page.locator("input")).toHaveValue(/pump station powered/);
+      await expect(page.locator("input")).toHaveValue(/truck collects on its day/);
       await page.getByRole("button", { name: "Continue" }).click();
       await page.getByRole("button", { name: "Gather helpers" }).click();
       await page.getByRole("button", { name: "Plant" }).click();
       await expect(page.getByRole("heading", { name: "Planted." })).toBeVisible();
       await page.getByRole("link", { name: "Continue" }).click();
-      await expect(page.getByText("Likely cause: Water pump station without power in Kambuzuma")).toBeVisible();
+      await expect(page.getByText("Likely cause: Refuse not collected in Waterfalls")).toBeVisible();
       await expect(page.getByRole("heading", { name: "Reports joined" })).toBeVisible();
       await shot(page, "work");
 
-      /* A neighbour's water report naming the suburb joins the power-cause work through the confirmed cause. */
+      /* A neighbour's sewage report naming the suburb joins the refuse-cause work through the confirmed cause. */
       await page.goto("/c/hills");
       await page.getByRole("button", { name: "What needs fixing?" }).click();
-      await page.locator("textarea").fill("The taps have no pressure again tonight.");
-      await page.getByRole("textbox", { name: /^Where\?/ }).fill("Kambuzuma");
+      await page.locator("textarea").fill("Bags are piled by the drain and it smells of sewage.");
+      await page.getByRole("textbox", { name: /^Where\?/ }).fill("Waterfalls");
       await page.getByRole("button", { name: "Send" }).click();
-      await expect(page.getByText("Your voice was added to Kambuzuma taps and pump")).toBeVisible();
+      await expect(page.getByText("Your voice was added to Waterfalls refuse corner")).toBeVisible();
       await expect(page.getByText(/^You and \d+ others raised this\.$/)).toBeVisible();
       await expect(page.getByText(/same cause as/)).toHaveCount(0);
       await shot(page, "receipt");
