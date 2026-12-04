@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     outcome?: Outcome;
     note?: string;
     answer?: string;
+    draft?: string;
     nickname?: string;
     whatsapp?: string;
     kind?: "posted" | "help";
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
     seed.action = {
       tacticId: body.tacticId || "community-meeting",
       text,
-      draft: `You’re invited. ${text} ${church.name}.`,
+      draft: body.draft?.trim() || `You’re invited. ${text} ${church.name}.`,
     };
     saveChurch(church);
     void publishNote(church.id, "step", `${seed.name}: ${text}`);

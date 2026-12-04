@@ -23,7 +23,9 @@ function SeedView({ churchId }: { churchId: string }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
+  const [stepTitle, setStepTitle] = useState("");
   const [tacticId, setTacticId] = useState("");
+  const [drafting, setDrafting] = useState(false);
   const [awake, setAwake] = useState(false);
 
   if (!ready || !church) return <main className="min-h-[60vh]" />;
@@ -67,14 +69,39 @@ function SeedView({ churchId }: { churchId: string }) {
     await reload();
   }
 
-  async function save(nextText: string, nextTactic: string) {
+  async function choose(offer: { tacticId: string; text: string }) {
+    setStepTitle(offer.text);
+    setTacticId(offer.tacticId);
+    setEditing(true);
+    setDrafting(true);
+    setText("");
+    const response = await fetch("/api/draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ churchId, seedId: seed!.id, tacticId: offer.tacticId, step: offer.text }),
+    });
+    const data = (await response.json()) as { draft?: string };
+    setText(data.draft || offer.text);
+    setDrafting(false);
+  }
+
+  async function save(step: string, draft: string, nextTactic: string) {
     await fetch("/api/seed", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "action", seedId: seed!.id, text: nextText, tacticId: nextTactic }),
+      body: JSON.stringify({ churchId, op: "action", seedId: seed!.id, text: step, draft, tacticId: nextTactic }),
     });
     setEditing(false);
+    touchChurch();
     await reload();
+  }
+
+  async function copyDraft() {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      /* The share link still carries the draft. */
+    }
   }
 
   return (
@@ -161,47 +188,41 @@ function SeedView({ churchId }: { churchId: string }) {
       ) : null}
       <section className="mt-10">
         <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">Next step</h2>
-        <button
-          type="button"
-          className="mt-3 w-full rounded-3xl bg-sage px-5 py-5 text-left"
-          onClick={() => {
-            setText(offers.now.text);
-            setTacticId(offers.now.tacticId);
-            setEditing(true);
-          }}
-        >
+        <button type="button" className="mt-3 w-full rounded-3xl bg-sage px-5 py-5 text-left" onClick={() => void choose(offers.now)}>
           <span className="block text-2xl font-semibold">{offers.now.text}</span>
           {record ? <span className="mt-1 block text-sm">{record}</span> : null}
         </button>
         <div className="mt-3 grid gap-2">
-          {offers.alternatives.map((offer) => (
-            <button
-              key={offer.tacticId}
-              type="button"
-              className="min-h-12 rounded-2xl border border-line bg-white px-4 py-3 text-left font-semibold"
-              onClick={() => {
-                setText(offer.text);
-                setTacticId(offer.tacticId);
-                setEditing(true);
-              }}
-            >
-              {offer.text}
-              {tacticRecord(church, offer.tacticId) ? <span className="mt-1 block text-xs font-normal">{tacticRecord(church, offer.tacticId)}</span> : null}
-            </button>
-          ))}
+          {offers.alternatives
+            .filter((offer) => offer.text !== offers.now.text && offer.text !== stepTitle)
+            .map((offer) => (
+              <button
+                key={offer.tacticId}
+                type="button"
+                className="min-h-12 rounded-2xl border border-line bg-white px-4 py-3 text-left font-semibold"
+                onClick={() => void choose(offer)}
+              >
+                {offer.text}
+                {tacticRecord(church, offer.tacticId) ? <span className="mt-1 block text-xs font-normal pb-1">{tacticRecord(church, offer.tacticId)}</span> : null}
+              </button>
+            ))}
         </div>
         {editing ? (
           <div className="mt-4">
-            <textarea className="w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={text} onChange={(event) => setText(event.target.value)} />
-            <button type="button" className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void save(text, tacticId || offers.now.tacticId)}>
+            <p className="text-sm font-semibold text-ink/70">{stepTitle}</p>
+            <textarea className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={text} placeholder={drafting ? "Writing a draft…" : ""} onChange={(event) => setText(event.target.value)} />
+            <button type="button" disabled={drafting || !text.trim()} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => void save(stepTitle, text, tacticId || offers.now.tacticId)}>
               Use this step
             </button>
+            <div className="mt-3 flex gap-4">
+              <button type="button" className="text-sm font-semibold text-leaf" onClick={() => void copyDraft()}>
+                Copy
+              </button>
+              <a href={waLink(text)} className="text-sm font-semibold text-leaf">
+                Share to WhatsApp
+              </a>
+            </div>
           </div>
-        ) : null}
-        {seed.action ? (
-          <a href={waLink(seed.action.draft)} className="mt-4 inline-flex text-sm font-semibold text-leaf">
-            WhatsApp the helpers
-          </a>
         ) : null}
       </section>
       <section className="mt-8">

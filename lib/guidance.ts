@@ -50,11 +50,14 @@ export function openStep(seed: Seed): Offer {
 
 export function suggestions(seed: Seed): { now: Offer; alternatives: Offer[] } {
   const now = openStep(seed);
-  const alternatives = LADDER.filter((offer) => offer.text !== now.text && !alreadyLogged(seed, offer.text)).slice(0, 2);
-  while (alternatives.length < 2) {
-    const extra = LADDER.find((offer) => offer.text !== now.text && !alternatives.some((item) => item.text === offer.text));
-    if (!extra) break;
-    alternatives.push(extra);
+  const seen = new Set<string>([norm(now.text)]);
+  const alternatives: Offer[] = [];
+  for (const offer of LADDER) {
+    const key = norm(offer.text);
+    if (seen.has(key) || alreadyLogged(seed, offer.text)) continue;
+    seen.add(key);
+    alternatives.push(offer);
+    if (alternatives.length === 2) break;
   }
   return { now, alternatives };
 }

@@ -301,6 +301,23 @@ for (const viewport of [
       await shot(page, "harvested");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
+
+    test("M step draft", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`m-step-draft-${viewport.name}`, viewport.height);
+      await pastor(page);
+      await page.goto("/pastor/seed/hcc-2026-33-refuse");
+      await expect(page.getByRole("heading", { name: /Mbare refuse day/ })).toBeVisible();
+      await page.getByRole("button", { name: /Write down what people are living with/ }).click();
+      const draft = page.locator("textarea");
+      await expect(draft).toBeVisible();
+      await expect(draft).toHaveValue(/Hills Community Church/);
+      await shot(page, "draft");
+      await page.getByRole("button", { name: "Use this step" }).click();
+      await expect(page.getByText("Write down what people are living with, and the dates.")).toBeVisible();
+      await shot(page, "used");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
   });
 }
 
