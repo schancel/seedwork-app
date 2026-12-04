@@ -5,22 +5,21 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        cream: "#F4EFE4",
-        paper: "#FFFBF4",
-        ink: "#1A2E24",
-        moss: "#1E6B45",
-        leaf: "#3E8F62",
-        sprout: "#7DAB6E",
-        clay: "#B8613A",
+        sand: "#F6F1E8",
+        paper: "#FFFFFF",
+        sage: "#E7F0E4",
+        ink: "#17241C",
+        leaf: "#146C38",
+        moss: "#146C38",
+        line: "#E4DCCE",
+        clay: "#8C4A32",
         gold: "#C4A35A",
-        line: "#E4D9C6",
-      },
-      fontFamily: {
-        serif: ["Iowan Old Style", "Palatino Linotype", "Palatino", "Georgia", "serif"],
-        sans: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
       },
       boxShadow: {
-        card: "0 10px 30px rgba(26, 46, 36, 0.06)",
+        card: "0 12px 40px rgba(23, 36, 28, 0.06)",
+      },
+      fontFamily: {
+        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
     },
   },

@@ -1,71 +1,30 @@
 "use client";
 
-import { Button, Flow, Loading } from "@/components/ui";
-import { yourNextStep, type Offer } from "@/lib/next-step";
-import { chooseTactic, churchOf, setFocusStep, useSeedwork } from "@/lib/store";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-
-function stepFor(id: string): number {
-  if (id === "share-link" || id === "name-it") return 0;
-  if (id === "speak-gap") return 2;
-  if (id === "record") return 5;
-  return 4;
-}
+import { PastorFrame } from "@/components/PastorFrame";
+import { pastorNext } from "@/lib/guidance";
+import { useChurch } from "@/lib/use-church";
+import Link from "next/link";
 
 export default function PastorHome() {
-  const router = useRouter();
-  const app = useSeedwork();
-  const profile = app.profile;
-  const bucket = churchOf(app.churches, profile?.churchId);
-  const [open, setOpen] = useState(false);
+  return <PastorFrame>{(id) => <Home id={id} />}</PastorFrame>;
+}
 
-  if (!app.ready) return <Loading />;
-  if (!profile || !bucket) {
-    return (
-      <Flow step={0} back="/">
-        <h1 className="font-serif text-4xl">Start with your church.</h1>
-        <div className="mt-auto">
-          <Button className="w-full" onClick={() => router.push("/start")}>
-            Start my church
-          </Button>
-        </div>
-      </Flow>
-    );
-  }
-
-  const suggestion = yourNextStep(bucket, profile.churchId);
-  const nodeId = bucket.campaigns.find((item) => item.status === "active")?.nodeId ?? bucket.nodes[0]?.id;
-
-  function pick(offer: Offer) {
-    if (!profile) return;
-    setFocusStep(profile.churchId, offer.id);
-    if (offer.tacticId && nodeId) chooseTactic(profile.churchId, nodeId, offer.tacticId);
-    router.push(offer.href);
-  }
-
+function Home({ id }: { id: string }) {
+  const { church, ready } = useChurch(id);
+  if (!ready || !church) return <main className="min-h-[70vh]" />;
+  const step = pastorNext(church);
   return (
-    <Flow step={stepFor(suggestion.now.id)} back="/pastor/map">
-      <h1 className="font-serif text-4xl leading-tight">{suggestion.now.title}</h1>
-      <p className="mt-4 text-lg">{suggestion.now.why}</p>
-      <div className="mt-auto space-y-3 pt-10">
-        {open ? (
-          <div className="grid gap-2">
-            {suggestion.alternatives.map((offer) => (
-              <button key={offer.id} type="button" onClick={() => pick(offer)} className="min-h-14 rounded-2xl border border-line bg-paper px-4 py-3 text-left font-semibold">
-                {offer.title}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <button type="button" className="text-sm font-semibold text-moss" onClick={() => setOpen(true)}>
-            Other options
-          </button>
-        )}
-        <Button className="w-full" onClick={() => pick(suggestion.now)}>
-          I&apos;ll do this
-        </Button>
+    <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-6 text-center">
+      <p className="text-sm font-semibold uppercase tracking-[0.18em] text-leaf">Your next step</p>
+      <h1 className="rise mt-4 max-w-2xl text-5xl font-semibold leading-tight tracking-tight md:text-6xl">{step.title}</h1>
+      <p className="mt-5 max-w-xl text-xl text-ink/80">{step.sentence}</p>
+      <Link href={step.href} className="mt-10 inline-flex min-h-16 min-w-64 items-center justify-center rounded-full bg-leaf px-10 text-lg font-semibold text-white shadow-card">
+        Take this step
+      </Link>
+      <div className="mt-8 flex gap-8 text-sm font-semibold text-leaf">
+        <Link href="/pastor/voices">See voices</Link>
+        <Link href="/pastor/seeds">See seeds</Link>
       </div>
-    </Flow>
+    </main>
   );
 }

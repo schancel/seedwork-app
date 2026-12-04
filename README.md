@@ -1,12 +1,6 @@
 # Seedwork
 
-Converting moral authority into people power.
-
-Seedwork helps one trusted pastor lead one congregation from a shared problem to a practical change. It is community care — a clinic cupboard, a dry tap, a school levy, a road — not a campaign against the government.
-
-The companion gives facts and options. The pastor owns the moral judgment and every decision. It will not hand anyone a sequence of “do this, then that.”
-
-Built for a small team that will keep iterating, including a noon demo on Friday 4 December 2026.
+A pastor stewards one church. The congregation cultivates it. They pass a seed of care back and forth. The companion offers facts and options. The pastor decides.
 
 ## Setup
 
@@ -15,49 +9,27 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The app is mobile-first and works in a phone browser. No download. Congregants do not make accounts.
+Open http://localhost:3000/pastor and choose **Try the demo**. No API key is required.
 
-`npm run build` runs `scripts/pull-brain.mjs` first. That script clones [seedwork-brain](https://github.com/tylerkstevens/seedwork-brain) and copies markdown from `playbook/`, `tactics/`, `issues/`, `civics/`, `prompts/`, and `lessons/` into `/brain`. If the repo is empty or unreachable, the script copies `/brain-seed` instead, so the demo still has a guide.
+Copy `.env.example` to `.env.local` only if you want live model calls. `TFF_API_KEY` stays on the server. `LLM_MODEL` defaults to `glm-5.3`. If the key is missing or the call fails, the app uses the saved guide.
 
-## Environment
-
-Copy `.env.example` to `.env.local`. Never commit a real key.
-
-| Variable | Purpose |
-| --- | --- |
-| `TFF_API_KEY` | Server-only key for the OpenAI-compatible API. Leave empty for the cached demo. |
-| `LLM_MODEL` | Defaults to `glm-5.3`. |
-| `LLM_BASE_URL` | Defaults to `https://gateway.trytokenfactory.dev/v1`. |
-
-The model is called only from route handlers under `app/api/`. If the key is missing or the call fails, those routes return deterministic answers from the brain files. The demo does not depend on the key.
+`npm run build` copies the brain. If `github.com/tylerkstevens/seedwork-brain` is empty, `/brain-seed` is used.
 
 ## Two-minute demo
 
-Use **Try the demo**. It loads Hope Chapel, Glen View: Pastor Rutendo Moyo, about 30 voices, mostly about Glen View Clinic having no medicine, plus water, school fees, and the road. Nothing in the demo is published to the public network.
+Use a laptop, full screen, on `/pastor`.
 
-1. **Map.** Try the demo. Voices cluster into problems. One button: see what people are saying.
-2. **List.** The top three hurts. Open the clinic.
-3. **Gap.** One line says how many voices match. Choose a response.
-4. **Choose.** Three small ways, more if you ask. Open the public page.
-5. **Act.** How many people showed up. Share to WhatsApp.
-6. **Record.** Worked, partly, or not. Save. One slightly bigger step.
+1. **Try the demo.** The home card is one next step: invite helpers to Thursday’s meeting. Point at **See voices**.
+2. **Voices.** Topics are grouped, with counts. Clean water is the loudest. Tap **Plant a seed**.
+3. **Plant.** Tap **Help me choose**, name the seed, choose **Gather helpers**, then **Plant**. Share the drafted WhatsApp line or open the seed.
+4. **Seed.** The seedling shows the stage. Open **Toolbox** for the law, who is responsible, and the sourced numbers. Pick the suggested step or one of the two alternatives, edit the sentence if you want, and use it.
+5. **What happened?** Choose Worked, Partly, or Didn’t, add a note, answer the one question, and save. The plant grows a stage. Only this check-in grows it.
+6. **Your next step** returns you to the home card.
 
-Leave the demo from the banner when you want a real church key.
+Congregation, on a phone: open `/c/hills`. **What needs fixing?** Write or add a photo, then Send. A matching voice joins the seed. **Garden** shows seedlings, including one past win.
 
-## Real church
+**Settings** holds the church key, the handover line, and **Reset demo**.
 
-**Start my church** asks for a church name and the pastor’s display name, then creates a key on the phone and a 12-word backup (or a downloaded file). **Bring a church back** restores from those words or the file. The interface never uses protocol jargon.
+## Notes
 
-Congregant notes are signed in the browser and, outside the demo, sent to `wss://relay.damus.io`, `wss://nos.lol`, and `wss://relay.primal.net`, tagged for that church. Photos are uploaded to a Blossom host (`blossom.primal.net`, then `nostr.build`) and the link is attached. A private testimony is encrypted to the pastor. If the network is quiet, the note stays on the phone and the screen says so.
-
-The demo church link can be opened on another phone: the seeded story is in the app. Notes added during a demo stay on the phone that wrote them.
-
-## For the team
-
-- Screens live in `app/`. Shared visuals are in `components/`.
-- Phone state is in `lib/store.tsx` (`localStorage`, with an in-memory copy if storage is blocked).
-- Brain files are read on the server in `lib/brain.ts` and passed into `lib/llm.ts`.
-- Tactics use YAML frontmatter: `id`, `name`, `visibility`, `risk`, `people_needed`, `time_needed`, `good_outcome`, `stage`.
-- Add issue or tactic markdown to the brain repo. The next build picks it up. Until that repo has content, edit `brain-seed/`.
-
-Deploy on Vercel as a Next.js app. Set `TFF_API_KEY` in the project environment, not in the repo.
+Cultivators never create an account. Their posts are counter-signed on the server with a church sub-key. A later version should use a steward-approved delegation instead of a server-held secret. Relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are the record; the server cache is what the demo reads so a slow relay never blocks the room.

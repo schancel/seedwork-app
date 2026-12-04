@@ -1,0 +1,39 @@
+import type { Topic } from "./domain";
+
+export const TOPICS: Topic[] = [
+  { id: "water", title: "Clean water", summary: "dirty, untreated water reaching homes", issueId: "water" },
+  { id: "sewage", title: "Sewage in the streets", summary: "sewage in the streets and rivers", issueId: "sewage" },
+  { id: "ambulance", title: "No ambulance", summary: "no working ambulance at the local hospital", issueId: "ambulance" },
+  { id: "medicine", title: "No medicine", summary: "missing medicine at the clinic", issueId: "medicine" },
+  { id: "wetlands", title: "Wetlands sold", summary: "wetlands being sold to developers", issueId: "wetlands" },
+  { id: "power", title: "Electricity cuts", summary: "long electricity cuts", issueId: "power" },
+  { id: "roads", title: "Potholes", summary: "potholes blocking the way to care", issueId: "roads" },
+];
+
+const WORDS: Record<string, string[]> = {
+  water: ["water", "tap", "boil", "chlorine", "mud", "brown", "potable", "drink"],
+  sewage: ["sewage", "sewer", "smell", "drain", "mukuvisi", "waste", "manhole"],
+  ambulance: ["ambulance", "hospital", "emergency", "labour", "lift"],
+  medicine: ["medicine", "clinic", "tablet", "pharmacy", "antibiotic", "nurse", "natpharm"],
+  wetlands: ["wetland", "vlei", "monavale", "ramsar", "frog", "developer"],
+  power: ["power", "electric", "outage", "zesa", "dark"],
+  roads: ["pothole", "road", "kombi", "wheel"],
+};
+
+export function matchTopic(text: string): string {
+  const hay = text.toLowerCase();
+  let best = "water";
+  let score = 0;
+  for (const [id, words] of Object.entries(WORDS)) {
+    const n = words.reduce((sum, word) => sum + (hay.includes(word) ? 1 : 0), 0);
+    if (n > score) {
+      score = n;
+      best = id;
+    }
+  }
+  return best;
+}
+
+export function topicById(id: string): Topic {
+  return TOPICS.find((topic) => topic.id === id) ?? TOPICS[0];
+}

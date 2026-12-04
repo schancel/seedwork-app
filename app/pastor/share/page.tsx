@@ -1,56 +1,36 @@
 "use client";
 
-import { Button, Flow, Loading } from "@/components/ui";
-import { whatsAppLink } from "@/lib/format";
-import { churchOf, useSeedwork } from "@/lib/store";
+import { PastorFrame } from "@/components/PastorFrame";
+import { useChurch, waLink } from "@/lib/use-church";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 
 export default function SharePage() {
-  const app = useSeedwork();
-  const profile = app.profile;
-  const bucket = churchOf(app.churches, profile?.churchId);
-  const [url, setUrl] = useState("");
+  return <PastorFrame>{(id) => <Share id={id} />}</PastorFrame>;
+}
+
+function Share({ id }: { id: string }) {
+  const { church, ready } = useChurch(id);
   const [qr, setQr] = useState("");
-
+  const [url, setUrl] = useState("");
   useEffect(() => {
-    if (!profile) return;
-    const link = `${window.location.origin}/c/${profile.churchId}`;
+    const link = `${window.location.origin}/c/${id}`;
     setUrl(link);
-    void QRCode.toDataURL(link, { margin: 1, width: 280, color: { dark: "#1A2E24", light: "#FFFBF4" } }).then(setQr);
-  }, [profile]);
-
-  if (!app.ready) return <Loading />;
-  if (!profile || !bucket) {
-    return (
-      <Flow step={0} back="/pastor">
-        <h1 className="font-serif text-4xl">No church yet.</h1>
-      </Flow>
-    );
-  }
-
+    void QRCode.toDataURL(link, { margin: 1, width: 280, color: { dark: "#17241C", light: "#FFFFFF" } }).then(setQr);
+  }, [id]);
+  if (!ready || !church) return <main className="min-h-[40vh]" />;
+  const message = `${church.name} is listening. Say what needs fixing, without your name: ${url}`;
   return (
-    <Flow step={0} back="/pastor">
-      <h1 className="font-serif text-4xl leading-tight">Share the link</h1>
-      <p className="mt-4 text-lg">They can write without giving a name.</p>
+    <main className="mx-auto flex min-h-[78vh] max-w-xl flex-col items-center px-6 text-center">
+      <h1 className="text-5xl font-semibold tracking-tight">Share your church link</h1>
+      <p className="mt-4 text-xl">People open it and speak without an account.</p>
       {qr ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={qr} alt="QR code for the listening page" className="mx-auto mt-8 w-48 rounded-2xl border border-line" />
+        <img src={qr} alt="QR code for this church" className="mt-8 w-56 rounded-3xl border border-line bg-white p-3" />
       ) : null}
-      <div className="mt-auto pt-8">
-        <a className="inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-moss font-semibold text-paper" href={whatsAppLink(`${bucket.churchName} is listening: ${url}`)}>
-          Share to WhatsApp
-        </a>
-        <Button
-          variant="ghost"
-          className="mt-3 w-full"
-          onClick={() => {
-            void navigator.clipboard.writeText(url);
-          }}
-        >
-          Copy link
-        </Button>
-      </div>
-    </Flow>
+      <a href={waLink(message)} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
+        Share to WhatsApp
+      </a>
+    </main>
   );
 }

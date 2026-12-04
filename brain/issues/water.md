@@ -1,31 +1,16 @@
-# Water is not coming
+# Clean water
 
 id: water
 
-## What people are living
+## The law
 
-Taps stay dry for days. People queue at a borehole before work, buy water they cannot easily afford, or send children with containers. Clinics and schools feel it too.
+- The Constitution, section 77, promises safe, clean, potable water.
 
-## What the service is meant to provide
+## Who is responsible
 
-- Urban and local authorities are the offices that handle municipal water for a neighbourhood.
-- Residents may report a dry area, ask which fault is known, and ask when supply is expected back.
-- A ward councillor is a normal local person to inform when a whole street is dry.
+- The City of Harare treats and supplies municipal water.
+- The Ministry of Health and Child Care is the office for whether drinking water is safe.
 
-## Facts worth checking this week
+## Key numbers
 
-- Which streets are dry, and since when.
-- Whether the borehole is the only working source, and its hours.
-- Whether the clinic has water today.
-- Any notice already given by the local authority.
-
-## Questions that stay respectful
-
-- Which fault is already known in this area?
-- Is this a scheduled cut or a break?
-- What date should households plan around?
-- Where is the nearest safe public source while the taps are dry?
-
-## Care in the wording
-
-Stick to streets, dates, and what households are doing to cope. Ask for the known fault and a time. Do not invent causes.
+- Harare needs about US$2.3–2.7 million a month for water-treatment chemicals. Source: reported 29 Oct 2026.
