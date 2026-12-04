@@ -100,12 +100,12 @@ function Settings({ id }: { id: string }) {
 
   return (
     <main className="mx-auto max-w-xl px-6 py-8">
-      <Link href="/pastor" className="text-sm font-semibold text-leaf">
+      <Link href="/pastor" className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       <h1 className="mt-6 text-5xl font-semibold tracking-tight">Church key</h1>
       <p className="mt-4 text-xl">This key belongs to the community, and the steward can hand it on.</p>
-      <button type="button" className="mt-6 text-sm font-semibold text-leaf" onClick={() => void reveal()}>
+      <button type="button" className="tap mt-6 text-sm font-semibold text-leaf" onClick={() => void reveal()}>
         Show the church key
       </button>
       {keyNote ? <p className="mt-2 text-base text-ink/80">{keyNote}</p> : null}
@@ -113,7 +113,7 @@ function Settings({ id }: { id: string }) {
         <>
           <p className="mt-4 rounded-3xl bg-white p-5 text-2xl leading-snug shadow-card">{mnemonic}</p>
           <p className="mt-2 text-base text-ink/80">Write these 24 words down and keep them somewhere safe. Anyone with them can sign as this church.</p>
-          <button type="button" className="mt-4 block text-sm font-semibold text-leaf" onClick={download}>
+          <button type="button" className="tap mt-4 block text-sm font-semibold text-leaf" onClick={download}>
             Download a backup
           </button>
         </>
@@ -132,8 +132,8 @@ function Settings({ id }: { id: string }) {
 
       <h2 className="mt-10 text-2xl font-semibold">Publish to Nostr</h2>
       <p className="mt-2 text-lg">Public relays keep what they receive for good, and anyone can read it.</p>
-      <label className="mt-4 flex items-center gap-3 text-lg font-semibold">
-        <input type="checkbox" className="h-6 w-6" disabled={nostr === null} checked={nostr === true} onChange={(event) => void toggleNostr(event.target.checked)} />
+      <label className="mt-4 flex min-h-11 items-center gap-3 text-lg font-semibold">
+        <input type="checkbox" className="h-6 w-6 shrink-0 accent-leaf" disabled={nostr === null} checked={nostr === true} onChange={(event) => void toggleNostr(event.target.checked)} />
         {nostr ? "On" : "Off"}
       </label>
 

@@ -50,23 +50,23 @@ export function MentorSettings() {
           <li key={link.id} className="rounded-3xl bg-white p-4 shadow-card">
             <p className="text-lg font-semibold">{link.status === "active" ? link.mentorName : "Invite not used yet"}</p>
             {link.status === "active" ? (
-              <label className="mt-2 flex items-center gap-3 text-base">
-                <input type="checkbox" className="h-5 w-5" checked={link.shareDetail} onChange={(event) => void run({ op: "share", linkId: link.id, shareDetail: event.target.checked })} />
+              <label className="mt-2 flex min-h-11 items-start gap-3 py-2 text-base">
+                <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-leaf" checked={link.shareDetail} onChange={(event) => void run({ op: "share", linkId: link.id, shareDetail: event.target.checked })} />
                 Share the seed list (names, goals, milestones, history)
               </label>
             ) : null}
             {removing === link.id ? (
               <div className="mt-3 flex flex-wrap items-center gap-4">
                 <span className="text-base">{link.status === "active" ? "Remove this mentor? Their questions close." : "Cancel this invite?"}</span>
-                <button type="button" className="min-h-10 rounded-full bg-clay px-4 text-sm font-semibold text-white" onClick={() => void run({ op: "remove", linkId: link.id }, () => setRemoving(null))}>
+                <button type="button" className="min-h-11 rounded-full bg-clay px-4 text-sm font-semibold text-white" onClick={() => void run({ op: "remove", linkId: link.id }, () => setRemoving(null))}>
                   {link.status === "active" ? "Remove" : "Cancel invite"}
                 </button>
-                <button type="button" className="text-sm font-semibold text-leaf" onClick={() => setRemoving(null)}>
+                <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setRemoving(null)}>
                   Keep
                 </button>
               </div>
             ) : (
-              <button type="button" className="mt-2 text-sm font-semibold text-clay" onClick={() => setRemoving(link.id)}>
+              <button type="button" className="tap mt-2 text-sm font-semibold text-clay" onClick={() => setRemoving(link.id)}>
                 {link.status === "active" ? "Remove" : "Cancel invite"}
               </button>
             )}
@@ -78,17 +78,17 @@ export function MentorSettings() {
       </button>
       {code ? (
         <div className="mt-4 rounded-3xl bg-white p-5 shadow-card">
-          <p className="text-3xl font-semibold tracking-widest">{code}</p>
+          <p className="whitespace-nowrap text-2xl font-semibold tracking-widest sm:text-3xl">{code}</p>
           <p className="mt-2 text-base text-ink/80">
             Give this code to your mentor. They sign in at {origin}/mentor and enter it. It works once and is shown only now.
           </p>
-          <button type="button" className="mt-2 text-sm font-semibold text-leaf" onClick={() => setCode("")}>
+          <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => setCode("")}>
             Done
           </button>
         </div>
       ) : null}
       {note ? <p className="mt-2 text-base text-ink/80">{note}</p> : null}
-      <Link href="/mentor/lessons" className="mt-4 block text-sm font-semibold text-leaf">
+      <Link href="/mentor/lessons" className="tap mt-4 block text-sm font-semibold text-leaf">
         Kept answers
       </Link>
     </>
