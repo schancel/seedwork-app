@@ -13,7 +13,7 @@ import { goalClause } from "@/lib/format";
  * says so; a growing one names its next milestone, or that the pastor will choose it.
  */
 export function NeighbourStory({ seed }: { seed: NeighbourSeed }) {
-  const { t, date, locale } = useI18n();
+  const { t, date } = useI18n();
   const when = (at: number) => date(at, "dayMonthYear");
   const goalLine = seed.goal?.line || seed.winLine;
   const planted = seed.history.find((entry) => entry.kind === "planted");
@@ -24,7 +24,7 @@ export function NeighbourStory({ seed }: { seed: NeighbourSeed }) {
   return (
     <ol className="mt-8 space-y-5 border-l-2 border-sage pl-5">
       <li>
-        <p className="text-lg">{t("story.harvestWhen", { goal: locale === "en" ? goalClause(goalLine) : goalLine.trim().replace(/\.+$/, "") })}</p>
+        <p className="text-lg">{t("story.harvestWhen", { goal: goalClause(goalLine) })}</p>
         {seed.goal ? <p className="mt-1 text-sm text-ink/70">{t("story.check", { measure: seed.goal.measure })}</p> : null}
         {fixed ? null : <p className="mt-2 text-lg font-semibold">{progressLine(seed, t)}</p>}
         <MilestoneLadder seed={seed} />

@@ -290,4 +290,6 @@ export const pastor = {
   "pastor.next.approve.sentence": "Suggested: {milestone}.",
   "pastor.mentors.copied": "Copied",
   "pastor.mentors.inviteMessage": "Seedwork mentor invite. Sign in at {url} and enter this code: {code}. It works once, for 7 days.",
+  "pastor.ask.edited": "edited",
+  "pastor.settings.resetLine": "Demo only: puts the shared demo back to its starting year, for everyone using it.",
 };

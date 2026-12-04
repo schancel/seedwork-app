@@ -276,4 +276,6 @@ export const pastor = {
   "pastor.next.approve.sentence": "Zvakurudzirwa: {milestone}.",
   "pastor.mentors.copied": "Zvakopwa",
   "pastor.mentors.inviteMessage": "Kokwa kuva mupi wezano paSeedwork. Pinda pa{url} uise kodhi iyi: {code}. Inoshanda kamwe chete, kwemazuva 7.",
+  "pastor.ask.edited": "yakagadziriswa",
+  "pastor.settings.resetLine": "Demo chete: inodzosera demo inogovaniswa kugore rayakatangira, kune vese vari kuishandisa.",
 } satisfies Partial<Record<keyof typeof en, string>>;

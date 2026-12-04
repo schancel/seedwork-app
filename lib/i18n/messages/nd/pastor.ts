@@ -169,7 +169,7 @@ export const pastor = {
   "pastor.harvest.title": "Bakwenzile yini?",
   "pastor.harvest.notFinished": "Ilizwi elisanda kufika lithi akukalungiswa.",
   "pastor.harvest.followUp": "Landelela",
-  "pastor.harvest.anyway": "Kulungisiwe noma kunjalo",
+  "pastor.harvest.anyway": "Bhala ukuthi kulungisiwe lanxa kunjalo",
   "pastor.harvest.for": "Okusekelayo",
   "pastor.harvest.against": "Okuphikisayo",
   "pastor.settings.keyNotShown": "Isikhiye asikwazanga ukutshengiswa.",
@@ -276,4 +276,6 @@ export const pastor = {
   "pastor.next.approve.sentence": "Okuphakanyisiweyo: {milestone}.",
   "pastor.mentors.copied": "Sekukopishiwe",
   "pastor.mentors.inviteMessage": "Isimemo someluleki ku-Seedwork. Ngena ku-{url} ufake ikhodi le: {code}. Isebenza kanye, okwensuku ezingu-7.",
+  "pastor.ask.edited": "iguqulwe",
+  "pastor.settings.resetLine": "Okwe-demo kuphela: kubuyisela i-demo eyabelwanayo emnyakeni wayo wokuqala, kubo bonke abayisebenzisayo.",
 } satisfies Partial<Record<keyof typeof en, string>>;

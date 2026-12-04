@@ -32,7 +32,7 @@ function Harvest({ churchId }: { churchId: string }) {
   const [story, setStory] = useState("");
   const [done, setDone] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const { t, locale, date } = useI18n();
+  const { t, date } = useI18n();
 
   if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -81,7 +81,7 @@ function Harvest({ churchId }: { churchId: string }) {
         {t("common.back")}
       </Link>
       <h1 className="mt-6 break-words text-4xl font-semibold">{t("pastor.harvest.title")}</h1>
-      <p className="mt-4 text-xl">{t("story.harvestWhen", { goal: locale === "en" ? goalClause(seed.goal?.line || seed.winLine) : (seed.goal?.line || seed.winLine).trim().replace(/\.+$/, "") })}</p>
+      <p className="mt-4 text-xl">{t("story.harvestWhen", { goal: goalClause(seed.goal?.line || seed.winLine) })}</p>
       <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-lg">{t("story.check", { measure: seed.goal?.measure || seed.winLine })}</p>
       <label className="mt-4 block text-sm font-semibold">
         {t("pastor.happened.note")}

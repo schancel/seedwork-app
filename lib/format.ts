@@ -1,5 +1,6 @@
 import type { MessageKey, T } from "./i18n";
 import type { Lesson, Outcome } from "./types";
+import { KNOWN_PLACES } from "./demo-areas";
 
 export function ago(ts: number, now = Date.now()): string {
   const seconds = Math.max(1, Math.floor((now - ts) / 1000));
@@ -80,16 +81,22 @@ export function peopleLabel(value: string): string {
 }
 
 /**
- * A harvest goal as it reads after "harvest when": "The pump runs." -> "the pump runs".
- * Lowercases a leading article (The, A, An) so names like "Glen View" or "ZESA" keep their capitals,
- * and drops trailing full stops so the
- * sentence's own full stop is not doubled.
+ * A harvest goal as it reads after "harvest when": "The pump runs." -> "the pump runs",
+ * "No learner is sent home" -> "no learner is sent home". The first word is lowercased unless it
+ * is a name: a known place ("Budiriro", "Glen View"), an acronym ("ZESA"), or a word followed by
+ * another capitalised word ("Harare City Council"). Trailing full stops are dropped so the
+ * sentence's own full stop is not doubled. Every "harvest when" line uses this, in every language.
  */
 export function goalClause(line: string): string {
   const text = line.trim().replace(/\.+$/, "");
-  const [first = "", ...rest] = text.split(" ");
-  const common = /^(The|A|An)$/.test(first);
-  return [common ? first.toLowerCase() : first, ...rest].join(" ");
+  const [first = "", second = "", ...rest] = text.split(" ");
+  const name =
+    KNOWN_PLACES.some((place) => text.startsWith(place)) ||
+    /^\p{Lu}{2,}\b/u.test(first) ||
+    /\p{Lu}/u.test(first.slice(1)) ||
+    (/^\p{Lu}/u.test(second) && !/^I\b/.test(second));
+  const head = name ? first : first.charAt(0).toLowerCase() + first.slice(1);
+  return [head, second, ...rest].filter((word, index) => index === 0 || word !== "").join(" ");
 }
 
 /** A built-in topic's title in the reader's language; a topic the record added itself keeps its own title. */

@@ -193,11 +193,13 @@ function Settings({ id }: { id: string }) {
         </button>
       </div>
       <p className="mt-2 text-base text-ink/80">{t("pastor.settings.signOutLine")}</p>
-      <div className="mt-8">
-        {church.demo ? (
+      {church.demo ? (
+        /* Apart from Sign out, and quieter: resetting the shared demo is not part of signing out. */
+        <section className="mt-16 border-t border-line pt-6">
+          <p className="text-sm text-ink/70">{t("pastor.settings.resetLine")}</p>
           <button
             type="button"
-            className="tap text-sm font-semibold text-ink/60"
+            className="tap mt-2 text-sm font-semibold text-ink/60 underline"
             onClick={() => {
               void post(`/api/church/${church.id}`, { reset: true }).then(({ ok }) => {
                 setResetNote(ok ? t("pastor.settings.resetDone") : t("pastor.settings.resetFailed"));
@@ -207,9 +209,13 @@ function Settings({ id }: { id: string }) {
           >
             {t("pastor.settings.reset")}
           </button>
-        ) : null}
-      </div>
-      {resetNote ? <p className="mt-2 text-base text-ink/80">{resetNote}</p> : null}
+          {resetNote ? (
+            <p className="mt-2 text-base text-ink/80" role="status">
+              {resetNote}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
     </main>
   );
 }

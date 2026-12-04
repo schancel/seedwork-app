@@ -17,7 +17,11 @@ export function Folded({ text, as: Tag = "p", className = "" }: { text: string; 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const measure = () => setCut(element.scrollHeight > element.clientHeight + 1);
+    /* Cut only when a real line is hidden, not a pixel of rounding at large text sizes. */
+    const measure = () => {
+      const line = parseFloat(getComputedStyle(element).lineHeight) || 16;
+      setCut(element.scrollHeight - element.clientHeight > line / 2);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
