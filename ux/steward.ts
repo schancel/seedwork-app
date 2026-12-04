@@ -42,7 +42,7 @@ function createMentor(): void {
 export async function signInThroughForm(page: Page): Promise<void> {
   const passphrase = demoPassphrase();
   await page.goto("/pastor");
-  await expect(page.getByRole("heading", { name: "Steward sign in." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pastor sign in." })).toBeVisible();
   await page.getByLabel("Church code").fill(DEMO_CHURCH);
   await page.getByLabel("Passphrase").fill(passphrase);
   await page.getByRole("button", { name: "Sign in" }).click();
