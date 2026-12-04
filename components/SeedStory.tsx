@@ -1,0 +1,72 @@
+import { MilestoneLadder } from "@/components/Progress";
+import { entryText, groupedQuotes, outcomeCopy, spoken, type Seed, type Voice } from "@/lib/domain";
+import { progressLine } from "@/lib/milestones";
+import { topicScore } from "@/lib/topics";
+
+function when(at: number): string {
+  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function SeedStory({ seed, voices, next }: { seed: Seed; voices: Voice[]; next?: string }) {
+  const mine = voices.filter((voice) => voice.topicId === seed.topicId);
+  const starters = groupedQuotes(
+    [...mine].sort((a, b) => topicScore(seed.topicId, spoken(b.text)) - topicScore(seed.topicId, spoken(a.text)) || a.createdAt - b.createdAt),
+    3,
+  );
+  const planted = seed.history.find((entry) => entry.kind === "planted");
+  const beats = seed.history.filter((entry) => entry.kind !== "planted");
+  const harvest = seed.history.find((entry) => entry.kind === "harvest");
+  return (
+    <ol className="mt-8 space-y-5 border-l-2 border-sage pl-5">
+      <li>
+        <p className="text-lg">We'll harvest when {seed.goal?.line || seed.winLine}.</p>
+        {seed.goal ? <p className="mt-1 text-sm text-ink/70">Check: {seed.goal.measure}</p> : null}
+        <p className="mt-2 text-lg font-semibold">{progressLine(seed)}</p>
+        <MilestoneLadder seed={seed} />
+      </li>
+      <li>
+        <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Voices</p>
+        <ul className="mt-2 space-y-2">
+          {starters.map(({ voice, extra }) => (
+            <li key={voice.id}>
+              <p className="text-lg">{spoken(voice.text)}</p>
+              {extra > 0 ? <p className="text-sm text-ink/60">+{extra} said the same</p> : null}
+              {voice.photo ? <img src={voice.photo} alt="" className="mt-2 h-16 w-16 rounded-2xl object-cover" /> : null}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-sm text-ink/70">{mine.length} neighbours have spoken.</p>
+      </li>
+      <li>
+        <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Planted</p>
+        <p className="mt-1 text-lg">{planted ? when(planted.at) : when(seed.createdAt)}. Harvest when: {seed.winLine}</p>
+      </li>
+      {beats.filter((entry) => entry.kind !== "harvest").map((entry) => {
+        const photo = mine.find((voice) => voice.photo && Math.abs(voice.createdAt - entry.at) < 21 * 86400000);
+        const label = entry.kind === "replant" ? "Replanted" : entry.kind === "fallow" ? "Resting" : entry.kind === "woke" ? "Awake" : entry.outcome ? outcomeCopy(entry.outcome).title : "Step";
+        return (
+          <li key={entry.id}>
+            <p className="text-xs font-semibold uppercase tracking-widest text-leaf">
+              {when(entry.at)} · {label}
+            </p>
+            <p className="mt-1 text-lg">{entryText(entry)}</p>
+            {photo ? <img src={photo.photo} alt="" className="mt-2 h-16 w-16 rounded-2xl object-cover" /> : null}
+          </li>
+        );
+      })}
+      <li>
+        {seed.stage === "harvest" || harvest ? (
+          <>
+            <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Harvest</p>
+            <p className="mt-1 text-lg">{seed.story || harvest?.text || seed.winLine}</p>
+          </>
+        ) : (
+          <>
+            <p className="text-xs font-semibold uppercase tracking-widest text-leaf">What's next</p>
+            <p className="mt-1 text-lg">{next || "Choose the next step."}</p>
+          </>
+        )}
+      </li>
+    </ol>
+  );
+}

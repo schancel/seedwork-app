@@ -1,0 +1,245 @@
+"use client";
+
+import { Logo } from "@/components/Logo";
+import { ParishTabs } from "@/components/ParishTabs";
+import { Seedling } from "@/components/Seedling";
+import { growingSeeds, harvestedSeeds } from "@/lib/domain";
+import { jumpTask } from "@/lib/milestones";
+import { useChurch } from "@/lib/use-church";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+type Memory = { text: string; seedId: string | null; seedName: string | null; others: number; note: string };
+
+export default function MyVoicePage() {
+  const params = useParams<{ churchId: string }>();
+  const churchId = decodeURIComponent(params.churchId);
+  const { church, ready, reload } = useChurch(churchId);
+  const [mode, setMode] = useState<"write" | "photo" | null>(null);
+  const [text, setText] = useState("");
+  const [photo, setPhoto] = useState<string | undefined>();
+  const [where, setWhere] = useState("");
+  const [when, setWhen] = useState("");
+  const [result, setResult] = useState<{ seedName: string | null; seedId: string | null; others: number; text: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [dropping, setDropping] = useState(false);
+  const [memory, setMemory] = useState<Memory | null>(null);
+  const sendingRef = useRef(false);
+
+  useEffect(() => {
+    const key = `seedwork.spoken.${churchId}`;
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      try {
+        setMemory(JSON.parse(saved) as Memory);
+        return;
+      } catch {
+        /* fall through */
+      }
+    }
+    if (new URLSearchParams(window.location.search).get("returning") === "1") {
+      const demo: Memory = {
+        text: "Sewage is in the lane behind the shops again.",
+        seedId: "hcc-2026-35-sewage",
+        seedName: "Budiriro sewer burst",
+        others: 85,
+        note: "Pastor took it to Harare Water. It's growing.",
+      };
+      localStorage.setItem(key, JSON.stringify(demo));
+      setMemory(demo);
+    }
+  }, [churchId]);
+
+  if (!ready) return <main className="min-h-dvh bg-sand" />;
+  if (!church) {
+    return (
+      <main className="mx-auto max-w-md px-5 py-16">
+        <h1 className="text-3xl font-semibold">That church link is not open.</h1>
+        <Link href="/" className="mt-6 inline-block font-semibold text-leaf">
+          Try another code
+        </Link>
+      </main>
+    );
+  }
+
+  const growing = growingSeeds(church);
+  const wins = harvestedSeeds(church).slice(0, 4);
+
+  async function send() {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    const spoken = text.trim() || "A photo from the neighbourhood.";
+    const response = await fetch("/api/voice", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ churchId, text: spoken, photo, where, when }),
+    });
+    const data = (await response.json()) as { seedName: string | null; seedId: string | null; others: number };
+    const next = { seedName: data.seedName, seedId: data.seedId, others: data.others ?? 0, text: spoken };
+    const remembered: Memory = {
+      text: spoken,
+      seedId: data.seedId,
+      seedName: data.seedName,
+      others: data.others ?? 0,
+      note: data.seedName ? "It's growing." : "Pastor sees it in Listening.",
+    };
+    localStorage.setItem(`seedwork.spoken.${churchId}`, JSON.stringify(remembered));
+    setMemory(remembered);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setResult(next);
+      setDropping(false);
+    } else {
+      setDropping(true);
+      window.setTimeout(() => {
+        setDropping(false);
+        setResult(next);
+      }, 1100);
+    }
+    setSending(false);
+    await reload();
+  }
+
+  return (
+    <main className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-6">
+      <div className="flex items-center gap-3">
+        <Logo size={40} />
+        <div>
+          <h1 className="text-lg font-semibold leading-tight">{church.name}</h1>
+          <p className="text-[11px] text-ink/40">Converting moral authority into people power</p>
+        </div>
+      </div>
+      {!composing && !dropping && !result ? (
+        <>
+          <p className="mt-4 text-xl font-semibold leading-snug">Together we turn our concerns into change.</p>
+          <p className="mt-1 text-base text-ink/70">Raise what's wrong, see it grow, and help fix it.</p>
+          <p className="mt-2 text-sm text-ink/60">Your voice is anonymous, and the Steward listens.</p>
+          <p className="mt-2 text-base">{church.voices.length} neighbours have spoken.</p>
+        </>
+      ) : null}
+      {!result && !composing && !dropping ? (
+        <button type="button" className="mt-4 min-h-16 w-full rounded-full bg-leaf text-lg font-semibold text-white" onClick={() => setComposing(true)}>
+          What needs fixing?
+        </button>
+      ) : null}
+      {memory && !composing && !result ? (
+        <Link href={memory.seedId ? `/c/${churchId}/seed/${memory.seedId}` : `/c/${churchId}/garden`} className="mt-4 block rounded-3xl bg-white p-4 shadow-card">
+          <span className="text-xs font-semibold uppercase tracking-widest text-leaf">Since you spoke</span>
+          <span className="mt-1 block text-lg">The seed you raised just grew.</span>
+          <span className="mt-1 block text-lg">Your voice joined {memory.others} others. {memory.note}</span>
+        </Link>
+      ) : null}
+      {dropping ? (
+        <div className="mt-8 flex flex-col items-center">
+          <span className="drop-voice h-4 w-4 rounded-full bg-leaf" />
+          <p className="mt-4 text-lg">Your voice is joining the garden.</p>
+          <button type="button" className="mt-4 text-sm font-semibold text-leaf" onClick={() => setDropping(false)}>
+            Skip
+          </button>
+        </div>
+      ) : null}
+      {!result && !composing && !dropping ? (
+        <section className="mt-4">
+          <div className="grid grid-cols-3 gap-2">
+            {growing.map((seed) => (
+              <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className="flex flex-col items-center rounded-3xl bg-white p-2 text-center shadow-card">
+                <Seedling stage={seed.stage} size={72} />
+                <span className="mt-1 line-clamp-2 text-xs font-semibold">{seed.name}</span>
+                {jumpTask(seed) ? <span className="mt-1 text-[11px] font-semibold text-leaf">Jump in</span> : null}
+              </Link>
+            ))}
+          </div>
+          <div className="mt-3 flex gap-2 overflow-x-auto">
+            {wins.map((seed) => (
+              <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className="flex w-20 shrink-0 flex-col items-center">
+                <Seedling stage="harvest" size={64} />
+                <span className="mt-1 line-clamp-2 text-center text-[11px]">{seed.name}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {!result && composing && !dropping ? (
+        <section className="mt-4 rounded-3xl bg-white p-5 shadow-card">
+          <h1 className="text-3xl font-semibold tracking-tight">What needs fixing?</h1>
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <button type="button" className={`min-h-12 rounded-full font-semibold ${mode === "write" ? "bg-leaf text-white" : "bg-sage"}`} onClick={() => setMode("write")}>
+              Write
+            </button>
+            <label className={`flex min-h-12 cursor-pointer items-center justify-center rounded-full font-semibold ${mode === "photo" ? "bg-leaf text-white" : "bg-sage"}`}>
+              Photo
+              <input
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  setMode("photo");
+                  const reader = new FileReader();
+                  reader.onload = () => setPhoto(typeof reader.result === "string" ? reader.result : undefined);
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+          </div>
+          {photo ? (
+            <div className="relative mt-4 h-24 w-24">
+              <img src={photo} alt="" className="h-24 w-24 rounded-2xl object-cover" />
+              <button type="button" aria-label="Remove photo" className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-lg shadow-card" onClick={() => setPhoto(undefined)}>
+                ×
+              </button>
+            </div>
+          ) : null}
+          {mode === "write" || text ? (
+            <textarea className="mt-4 w-full rounded-2xl border border-line px-3 py-3 text-lg" value={text} onChange={(event) => setText(event.target.value)} />
+          ) : null}
+          {mode === "photo" ? (
+            <div className="mt-4 grid gap-2">
+              <p className="text-sm">Details help your pastor act.</p>
+              <label className="text-sm font-semibold">
+                Where? <span className="font-normal text-ink/50">(optional)</span>
+                <input className="mt-1 w-full rounded-2xl border border-line px-3 py-3 font-normal" placeholder="Where?" value={where} onChange={(event) => setWhere(event.target.value)} />
+              </label>
+              <label className="text-sm font-semibold">
+                When? <span className="font-normal text-ink/50">(optional)</span>
+                <input className="mt-1 w-full rounded-2xl border border-line px-3 py-3 font-normal" placeholder="When?" value={when} onChange={(event) => setWhen(event.target.value)} />
+              </label>
+            </div>
+          ) : null}
+          <button type="button" disabled={sending || (!text.trim() && !photo)} className="mt-4 min-h-14 w-full rounded-full bg-leaf font-semibold text-white disabled:opacity-40" onClick={() => void send()}>
+            Send
+          </button>
+        </section>
+      ) : null}
+      {result && !dropping ? (
+        <section className="mt-4 rounded-3xl bg-white p-5 shadow-card">
+          <h1 className="text-3xl font-semibold">
+            {result.seedName ? `Your voice was added to ${result.seedName}` : "Your voice was heard."}
+          </h1>
+          <p className="mt-3 text-lg">
+            {result.seedName ? `You and ${result.others} others raised this.` : `${result.others} neighbours raised this too.`}
+          </p>
+          <blockquote className="mt-4 max-h-24 overflow-hidden border-l-2 border-sage pl-3 text-lg">{result.text}</blockquote>
+          {result.seedId ? (
+            <Link href={`/c/${churchId}/seed/${result.seedId}`} className="mt-6 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-leaf font-semibold text-white">
+              Open seed
+            </Link>
+          ) : (
+            <Link href={`/c/${churchId}/garden`} className="mt-6 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-leaf font-semibold text-white">
+              See the garden
+            </Link>
+          )}
+        </section>
+      ) : null}
+      <Link href={`/c/${churchId}/garden`} className="mt-4 flex min-h-14 w-full items-center justify-center rounded-full bg-white text-lg font-semibold shadow-card">
+        Seeds growing ({growing.length})
+      </Link>
+      <ParishTabs churchId={churchId} tab="voice" />
+    </main>
+  );
+}

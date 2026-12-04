@@ -1,0 +1,352 @@
+export type Stage = "seed" | "sprout" | "plant" | "harvest";
+export type Need = "voice" | "hands";
+export type Outcome = "worked" | "partly" | "didnt";
+
+export type Voice = {
+  id: string;
+  text: string;
+  topicId: string;
+  seedId?: string;
+  photo?: string;
+  where?: string;
+  when?: string;
+  createdAt: number;
+};
+
+export type Helper = {
+  id: string;
+  nickname: string;
+  whatsapp?: string;
+  kind: "posted" | "help";
+  createdAt: number;
+};
+
+export type HarvestGoal = {
+  /** Who is meant to deliver. */
+  who: string;
+  /** What they deliver. */
+  what: string;
+  /** How the church will know it happened. */
+  measure: string;
+  byWhen?: string;
+  /** One line, shown as Harvest when. The problem fully fixed, not a process step. */
+  line: string;
+};
+
+export type Effort = "easy" | "medium" | "bigger";
+
+export type TaskSignup = {
+  id: string;
+  nickname: string;
+  at: number;
+};
+
+export type MilestoneTask = {
+  id: string;
+  title: string;
+  effort: Effort;
+  /** How many photos, neighbours, or people complete it. */
+  goal: number;
+  unit: string;
+  done: number;
+  signups: TaskSignup[];
+  tacticId?: string;
+  draft?: string;
+  /** The export marks a task done. Signups can still be listed. */
+  finished?: boolean;
+};
+
+/** done, the one in progress, the one waiting for the steward, or later. */
+export type MilestoneStatus = "done" | "now" | "proposed" | "next";
+
+export type Milestone = {
+  id: string;
+  /** 1-based place on the canonical path. */
+  n: number;
+  title: string;
+  status: MilestoneStatus;
+  tasks: MilestoneTask[];
+  origin?: "ai_proposed" | "steward_edited";
+  at?: number;
+  outcome?: Outcome;
+  note?: string;
+};
+
+export type SeedAction = {
+  tacticId: string;
+  text: string;
+  draft: string;
+};
+
+export type HistoryKind = "planted" | "step" | "fallow" | "woke" | "harvest" | "replant";
+
+export type HistoryEntry = {
+  id: string;
+  at: number;
+  kind: HistoryKind;
+  text: string;
+  outcome?: Outcome;
+};
+
+export type Lesson = {
+  id: string;
+  tacticId: string;
+  seedId: string;
+  outcome: Outcome;
+  note: string;
+  summary: string;
+  createdAt: number;
+};
+
+export type Seed = {
+  id: string;
+  topicId: string;
+  name: string;
+  summary: string;
+  /** What harvest looks like, in the pastor's words. */
+  winLine: string;
+  /** Structured harvest goal. The line matches winLine. */
+  goal?: HarvestGoal;
+  /** Small achievable pieces. Each completed one grows the plant. */
+  milestones: Milestone[];
+  stage: Stage;
+  need: Need;
+  action?: SeedAction;
+  helpers: Helper[];
+  /** When set and still in the future, the seed is resting. */
+  fallowUntil?: number | null;
+  fallowNote?: string;
+  /** A partial, failed, or abandoned seed stays in the record and leaves the active row. */
+  closed?: "partial" | "failed" | "abandoned";
+  /** Signup count from the history bundle, plus any hands added in this session via helpers. */
+  signups?: number;
+  story?: string;
+  history: HistoryEntry[];
+  createdAt: number;
+};
+
+export type Topic = {
+  id: string;
+  title: string;
+  summary: string;
+  issueId: string;
+};
+
+export type Handover = {
+  at: number;
+  from: string;
+  to: string;
+  note: string;
+};
+
+export type Church = {
+  id: string;
+  name: string;
+  pastorName: string;
+  suburb: string;
+  /** Public church key. The signing secret stays on the server. */
+  pubkey: string;
+  demo: boolean;
+  /** Simulated history for the pitch. Never treat these voices as real testimony. */
+  simulated?: boolean;
+  /** Bump when the built-in demo shape changes so a stale cache reseeds. */
+  demoVersion?: number;
+  /** When this church's record begins. Hills starts in January 2024. */
+  since?: number;
+  handover?: Handover;
+  topics: Topic[];
+  voices: Voice[];
+  seeds: Seed[];
+  lessons: Lesson[];
+};
+
+export const STAGES: Stage[] = ["seed", "sprout", "plant", "harvest"];
+
+export function nextStage(stage: Stage): Stage {
+  const index = STAGES.indexOf(stage);
+  return STAGES[Math.min(STAGES.length - 1, index + 1)] ?? "harvest";
+}
+
+export function voiceCount(church: Church, topicId: string): number {
+  return church.voices.filter((voice) => voice.topicId === topicId).length;
+}
+
+export function isResting(seed: Seed, now = Date.now()): boolean {
+  return typeof seed.fallowUntil === "number" && seed.fallowUntil > now && !isClosed(seed);
+}
+
+export function isClosed(seed: Seed): boolean {
+  return seed.closed === "partial" || seed.closed === "failed" || seed.closed === "abandoned";
+}
+
+export function handsOn(seed: Seed): number {
+  const names = new Set<string>();
+  for (const milestone of seed.milestones ?? []) {
+    for (const task of milestone.tasks) {
+      for (const signup of task.signups) names.add(signup.nickname);
+    }
+  }
+  for (const helper of seed.helpers) {
+    if (helper.kind === "help") names.add(helper.nickname);
+  }
+  return names.size;
+}
+
+/** Drop the simulated-demo prefix for display. The stored text keeps it. */
+export function spoken(text: string): string {
+  return text.replace(/^SAMPLE SIMULATED:\s*/i, "");
+}
+
+export function growingSeeds(church: Church, now = Date.now()): Seed[] {
+  return church.seeds.filter((seed) => seed.stage !== "harvest" && !isClosed(seed) && !isResting(seed, now));
+}
+
+export function harvestedSeeds(church: Church): Seed[] {
+  return church.seeds
+    .filter((seed) => seed.stage === "harvest")
+    .sort((a, b) => harvestAt(b) - harvestAt(a));
+}
+
+export function harvestAt(seed: Seed): number {
+  return seed.history.find((entry) => entry.kind === "harvest")?.at ?? seed.createdAt;
+}
+
+export function similarSeeds(church: Church, seed: Seed): { total: number; harvested: number } {
+  const rows = church.seeds.filter((item) => item.topicId === seed.topicId && item.id !== seed.id);
+  return { total: rows.length, harvested: rows.filter((item) => item.stage === "harvest").length };
+}
+
+/** Monthly voice counts from January 2024, thirty-six months, for the tiny topic sparkline. */
+export function monthlySeries(voices: Voice[], topicId: string, fromYear = 2024, months = 36): number[] {
+  const buckets = new Array<number>(months).fill(0);
+  for (const voice of voices) {
+    if (voice.topicId !== topicId) continue;
+    const date = new Date(voice.createdAt);
+    const index = (date.getFullYear() - fromYear) * 12 + date.getMonth();
+    if (index >= 0 && index < months) buckets[index] += 1;
+  }
+  return buckets;
+}
+
+export function winsByYear(church: Church): { year: number; count: number }[] {
+  const counts = new Map<number, number>();
+  for (const seed of harvestedSeeds(church)) {
+    const year = new Date(harvestAt(seed)).getFullYear();
+    counts.set(year, (counts.get(year) ?? 0) + 1);
+  }
+  const start = new Date(church.since ?? Date.UTC(2025, 11, 1)).getUTCFullYear();
+  const end = 2026;
+  const years: number[] = [];
+  for (let year = start; year <= end; year += 1) years.push(year);
+  return years.map((year) => ({ year, count: counts.get(year) ?? 0 }));
+}
+
+export function firstSeed(church: Church): Seed | undefined {
+  return [...church.seeds].sort((a, b) => a.createdAt - b.createdAt)[0];
+}
+
+export const VOICE_GOAL = 10;
+export const WEEK_GOAL = 5;
+
+export function weekKey(at: number): string {
+  const date = new Date(at);
+  const start = new Date(date.getFullYear(), 0, 1);
+  const week = Math.ceil(((date.getTime() - start.getTime()) / 86400000 + start.getDay() + 1) / 7);
+  return `${date.getFullYear()}-${week}`;
+}
+
+export function readiness(church: Church, topicId: string): { count: number; weeks: number; ready: boolean } {
+  const rows = church.voices.filter((voice) => voice.topicId === topicId);
+  const weeks = new Set(rows.map((voice) => weekKey(voice.createdAt))).size;
+  return { count: rows.length, weeks, ready: rows.length >= VOICE_GOAL && weeks >= WEEK_GOAL };
+}
+
+export function meterLabel(topic: { count: number; weeks: number; ready: boolean }): string {
+  if (topic.ready) return "Ready to plant";
+  if (topic.count < VOICE_GOAL) return `${topic.count} of ${VOICE_GOAL} voices`;
+  return `${topic.weeks} of ${WEEK_GOAL} weeks`;
+}
+
+export const PATH = ["Seed", "Sprout", "Plant", "Harvest"] as const;
+
+export function pathIndex(seed: Seed): number {
+  if (seed.stage === "harvest") return 3;
+  if (seed.stage === "plant") return 2;
+  if (seed.stage === "sprout") return 1;
+  return 0;
+}
+
+export type QuoteGroup = { voice: Voice; extra: number };
+
+/** Keep the first of each identical sentence, in the order given. */
+export function groupedQuotes(voices: Voice[], limit: number): QuoteGroup[] {
+  const groups: QuoteGroup[] = [];
+  const seen = new Map<string, number>();
+  for (const voice of voices) {
+    const key = spoken(voice.text).trim().toLowerCase();
+    const index = seen.get(key);
+    if (index !== undefined) {
+      groups[index].extra += 1;
+      continue;
+    }
+    if (groups.length >= limit) continue;
+    seen.set(key, groups.length);
+    groups.push({ voice, extra: 0 });
+  }
+  return groups;
+}
+
+export function handsRaised(church: Church): number {
+  const names = new Set<string>();
+  for (const seed of church.seeds) {
+    for (const milestone of seed.milestones ?? []) {
+      for (const task of milestone.tasks) {
+        for (const signup of task.signups) names.add(signup.nickname);
+      }
+    }
+    for (const helper of seed.helpers) {
+      if (helper.kind === "help") names.add(helper.nickname);
+    }
+  }
+  return names.size;
+}
+
+export function stepsTaken(church: Church): number {
+  return church.seeds.reduce((sum, seed) => sum + seed.history.filter((entry) => entry.kind === "step").length, 0);
+}
+
+export function milestonesReached(church: Church): number {
+  return church.seeds.reduce((sum, seed) => sum + (seed.milestones ?? []).filter((item) => item.status === "done").length, 0);
+}
+
+export function outcomeCopy(outcome: Outcome): { title: string; sentence: string } {
+  if (outcome === "worked") return { title: "Worked", sentence: "This step worked." };
+  if (outcome === "partly") return { title: "Partly", sentence: "It helped, but it's not done." };
+  return { title: "Didn't", sentence: "This step didn't work." };
+}
+
+const BARE_CODE = /^(worked|partly|didnt|didn't|did not)$/i;
+
+export function entryText(entry: HistoryEntry): string {
+  const raw = entry.text.trim().replace(/\s+(worked|partly|didnt|didn't)\.?$/i, "").trim();
+  if (!raw || BARE_CODE.test(raw)) return entry.outcome ? outcomeCopy(entry.outcome).sentence : "";
+  return raw;
+}
+
+export function placeLabel(where?: string): string {
+  if (!where) return "";
+  return where.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+}
+
+export function prettyWhen(when?: string): string {
+  if (!when) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(when)) {
+    const at = Date.parse(when);
+    if (!Number.isNaN(at)) return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+  return when;
+}
+
+export function stewardName(name: string): string {
+  return name.replace(/\s*\(demo\)/gi, "").trim();
+}
