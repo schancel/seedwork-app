@@ -121,18 +121,23 @@ for (const viewport of [
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
       await expect(page.getByRole("heading", { name: "Budiriro sewer burst" })).toBeVisible();
       await shot(page, "timeline");
-      for (const [label, file, headline] of [
-        ["Worked", "worked", "This step worked."],
-        ["Partly", "partly", "It helped, but it's not done."],
-        [/Didn/, "didnt", "This step didn't work."],
+      for (const [label, file, headline, written] of [
+        ["Worked", "worked", "This step worked.", "Councillor promised a crew by Friday."],
+        ["Partly", "partly", "It helped, but it's not done.", ""],
+        [/Didn/, "didnt", "This step didn't work.", "Noted."],
       ] as const) {
         await page.goto("/pastor/seed/hcc-2026-35-sewage/happened");
         await page.getByRole("button", { name: label }).click();
-        await page.locator("textarea").fill(file);
-        await page.getByRole("button", { name: "Continue" }).click();
-        await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
-        await page.locator("textarea").fill("Noted.");
-        await page.getByRole("button", { name: "Save" }).click();
+        await expect(page.getByRole("button", { name: label, pressed: true })).toBeVisible();
+        await expect(page.getByText("A short note helps, but it's optional.")).toBeVisible();
+        await expect(page.getByLabel("Add a note (optional)")).toBeVisible();
+        if (file === "worked") await shot(page, "note");
+        if (written) {
+          await page.getByLabel("Add a note (optional)").fill(written);
+          await page.getByRole("button", { name: "Save" }).click();
+        } else {
+          await page.getByRole("button", { name: "Skip" }).click();
+        }
         await expect(page.getByRole("heading", { name: headline })).toBeVisible();
         await shot(page, file);
       }
@@ -144,7 +149,11 @@ for (const viewport of [
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
       await page.getByRole("button", { name: "Wake now" }).click();
       await expect(page.getByRole("link", { name: "What happened?" })).toBeVisible();
+      await expect(page.getByText("Councillor promised a crew by Friday.").first()).toBeVisible();
       await shot(page, "awake");
+      await page.goto("/c/hills/seed/hcc-2026-35-sewage");
+      await expect(page.getByText("Councillor promised a crew by Friday.").first()).toBeVisible();
+      await page.goto("/pastor/seed/hcc-2026-35-sewage");
       await page.getByRole("link", { name: "Harvest" }).click();
       await expect(page.getByRole("heading", { name: "Did they deliver?" })).toBeVisible();
       await shot(page, "confirm");
@@ -364,10 +373,8 @@ for (const viewport of [
       await shot(page, "joined");
       await page.goto("/pastor/seed/hcc-2026-40-electricity/happened");
       await page.getByRole("button", { name: "Worked" }).click();
-      await page.locator("textarea").fill("worked");
-      await page.getByRole("button", { name: "Continue" }).click();
-      await page.locator("textarea").fill("Noted.");
-      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByRole("button", { name: "Worked", pressed: true })).toBeVisible();
+      await page.getByRole("button", { name: "Skip" }).click();
       await expect(page.getByRole("heading", { name: "This step worked." })).toBeVisible();
       await expect(page.getByText("WE ARE DOING IT")).toBeVisible();
       await expect(page.getByText("The plant grew.")).toBeVisible();

@@ -194,13 +194,14 @@ export function joinTask(seed: Seed, taskId: string, nickname: string): Mileston
   return undefined;
 }
 
-export function completeMilestone(seed: Seed, outcome: Outcome, note: string): Milestone | undefined {
+export function completeMilestone(seed: Seed, outcome: Outcome, note?: string): Milestone | undefined {
   const current = currentMilestone(seed) ?? proposedMilestone(seed);
   if (!current) return undefined;
   current.status = "done";
   current.at = Date.now();
   current.outcome = outcome;
-  current.note = note || current.title;
+  const written = note?.trim();
+  current.note = written || undefined;
   for (const task of current.tasks) task.finished = true;
   proposeNext(seed);
   return current;

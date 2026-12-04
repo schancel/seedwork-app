@@ -23,31 +23,17 @@ function Happened({ churchId }: { churchId: string }) {
   const { church, ready } = useChurch(churchId);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [note, setNote] = useState("");
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [asked, setAsked] = useState(false);
   const [grown, setGrown] = useState<Stage | null>(null);
 
   if (!ready || !church) return <main className="min-h-[50vh]" />;
   const seed = church.seeds.find((item) => item.id === params.id);
   if (!seed) return <main className="px-8 py-10 text-3xl">Missing seed.</main>;
 
-  async function ask() {
+  async function save(written: string) {
     const response = await fetch("/api/seed", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "question", seedId: seed!.id, outcome, note }),
-    });
-    const data = (await response.json()) as { question: string };
-    setQuestion(data.question);
-    setAsked(true);
-  }
-
-  async function save() {
-    const response = await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "happened", seedId: seed!.id, outcome, note, answer }),
+      body: JSON.stringify({ churchId, op: "happened", seedId: seed!.id, outcome, note: written }),
     });
     const data = (await response.json()) as { stage: Stage };
     setGrown(data.stage);
@@ -81,31 +67,44 @@ function Happened({ churchId }: { churchId: string }) {
       <Link href={`/pastor/seed/${seed.id}`} className="text-sm font-semibold text-leaf">
         Back
       </Link>
-      <h1 className="mt-6 text-5xl font-semibold tracking-tight">What happened?</h1>
-      <p className="mt-3 text-xl">{asked ? question : "One note is enough."}</p>
-      {!outcome ? (
-        <div className="mt-8 grid gap-3">
-          {CHOICES.map((choice) => (
-            <button key={choice.id} type="button" className="min-h-16 rounded-3xl bg-white text-2xl font-semibold shadow-card" onClick={() => setOutcome(choice.id)}>
+      <h1 className="mt-4 text-5xl font-semibold tracking-tight">What happened?</h1>
+      <p className="mt-3 text-xl">A short note helps, but it's optional.</p>
+      <div className="mt-4 grid gap-2">
+        {CHOICES.map((choice) => {
+          const selected = outcome === choice.id;
+          return (
+            <button
+              key={choice.id}
+              type="button"
+              aria-pressed={selected}
+              className={`min-h-14 rounded-3xl text-2xl font-semibold shadow-card ${selected ? "bg-sage ring-2 ring-leaf" : "bg-white"}`}
+              onClick={() => setOutcome(choice.id)}
+            >
               {choice.label}
             </button>
-          ))}
-        </div>
-      ) : !asked ? (
-        <div className="mt-8">
-          <textarea className="w-full rounded-3xl border border-line bg-white px-4 py-4 text-lg" value={note} onChange={(event) => setNote(event.target.value)} />
-          <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void ask()}>
-            Continue
-          </button>
-        </div>
-      ) : (
-        <div className="mt-8">
-          <textarea className="w-full rounded-3xl border border-line bg-white px-4 py-4 text-lg" value={answer} onChange={(event) => setAnswer(event.target.value)} />
-          <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void save()}>
+          );
+        })}
+      </div>
+      {outcome ? (
+        <div className="mt-4">
+          <label className="block text-sm font-semibold">
+            Add a note (optional)
+            <textarea
+              className="mt-2 w-full rounded-3xl border border-line bg-white px-4 py-3 text-lg font-normal"
+              rows={2}
+              placeholder="What happened? e.g. Councillor promised a crew by Friday."
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          <button type="button" className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void save(note.trim())}>
             Save
           </button>
+          <button type="button" className="mt-3 block text-sm font-semibold text-ink/50" onClick={() => void save("")}>
+            Skip
+          </button>
         </div>
-      )}
+      ) : null}
     </main>
   );
 }

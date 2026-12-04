@@ -71,7 +71,10 @@ function Harvest({ churchId }: { churchId: string }) {
       <h1 className="mt-6 text-4xl font-semibold">Did they deliver?</h1>
       <p className="mt-4 text-xl">We'll harvest when {seed.goal?.line || seed.winLine}.</p>
       <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-lg">Check: {seed.goal?.measure || seed.winLine}</p>
-      <textarea className="mt-4 w-full rounded-3xl border border-line bg-white px-4 py-3 text-lg" rows={2} placeholder="The short story" value={story} onChange={(event) => setStory(event.target.value)} />
+      <label className="mt-4 block text-sm font-semibold">
+        Add a note (optional)
+        <textarea className="mt-2 w-full rounded-3xl border border-line bg-white px-4 py-3 text-lg font-normal" rows={2} placeholder="What happened? e.g. Councillor promised a crew by Friday." value={story} onChange={(event) => setStory(event.target.value)} />
+      </label>
       {recent.some((voice) => voice.tone === "Sounds done") && !recent.some((voice) => voice.tone === "Not yet") ? (
         <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void confirm()}>
           Harvest

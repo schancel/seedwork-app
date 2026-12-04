@@ -40,6 +40,7 @@ export function MilestoneLadder({ seed }: { seed: Seed }) {
             <span>
               <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{label}</span>
               <span className={`block text-lg ${milestone.status === "next" ? "text-ink/50" : "font-semibold"}`}>{milestone.title}</span>
+              {milestone.note ? <span className="mt-1 block text-sm text-ink/70">{milestone.note}</span> : null}
             </span>
           </li>
         );

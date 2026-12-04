@@ -186,15 +186,10 @@ export async function POST(request: Request) {
   if (body.op === "happened") {
     const outcome = body.outcome ?? "partly";
     const note = body.note?.trim() ?? "";
-    const live = await completeJson(
-      "reflect",
-      JSON.stringify({ phase: "lesson", outcome, note, answer: body.answer, problem: seed.name }),
-    );
     const copy = outcomeCopy(outcome);
-    const bare = /^(worked|partly|didnt|didn't|did not)$/i.test(note);
-    const summary = bare || !note ? copy.sentence : note;
+    const summary = note || copy.sentence;
     const previous = seed.stage;
-    completeMilestone(seed, outcome, summary);
+    completeMilestone(seed, outcome, note);
     seed.stage = seed.stage === "harvest" ? "harvest" : seed.stage === "seed" ? "sprout" : seed.stage === "sprout" ? "plant" : "plant";
     seed.history.push({ id: `step-${Date.now().toString(36)}`, at: Date.now(), kind: "step", text: summary, outcome });
     church.lessons.unshift({
@@ -207,7 +202,7 @@ export async function POST(request: Request) {
       createdAt: Date.now(),
     });
     saveChurch(church);
-    void publishNote(church.id, "step", `${seed.name}: ${summary}`);
+    void publishNote(church.id, "step", note ? `${seed.name}: ${copy.sentence}\n${note}` : `${seed.name}: ${copy.sentence}`);
     return NextResponse.json({ church, summary, stage: seed.stage, previous });
   }
 
