@@ -311,13 +311,15 @@ export default function MyVoicePage() {
             </p>
           ) : null}
           <div className="mt-4 grid gap-3">
-            <label className="text-base font-semibold">
-              {t("voice.where")} <span className="font-normal text-ink/50">{t("voice.optional")}</span>
-              <input className="mt-1 w-full rounded-2xl border border-line px-3 py-3 font-normal" placeholder={t("voice.wherePlaceholder")} aria-describedby={`${ids}-where`} value={where} onChange={(event) => setWhere(event.target.value)} />
-              <span id={`${ids}-where`} className="mt-1 block text-sm font-normal text-ink/60">
+            <div>
+              <label className="text-base font-semibold">
+                {t("voice.where")} <span className="font-normal text-ink/50">{t("voice.optional")}</span>
+                <input className="mt-1 w-full rounded-2xl border border-line px-3 py-3 font-normal" placeholder={t("voice.wherePlaceholder")} aria-describedby={`${ids}-where`} value={where} onChange={(event) => setWhere(event.target.value)} />
+              </label>
+              <p id={`${ids}-where`} className="mt-1 text-sm text-ink/60">
                 {t("voice.whereHelp")}
-              </span>
-            </label>
+              </p>
+            </div>
             <label className="text-base font-semibold">
               {t("voice.when")} <span className="font-normal text-ink/50">{t("voice.optional")}</span>
               <input className="mt-1 w-full rounded-2xl border border-line px-3 py-3 font-normal" value={when} onChange={(event) => setWhen(event.target.value)} />

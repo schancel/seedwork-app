@@ -81,13 +81,15 @@ export default function ParishSeedPage() {
   }
 
   const nicknameField = (
-    <label className="grid gap-1 text-base font-semibold">
-      {t("seed.nicknameLabel")}
-      <input className="rounded-2xl border border-line bg-white px-3 py-3 font-normal" aria-describedby={`${ids}-lend`} value={nickname} onChange={(event) => setNickname(event.target.value)} />
-      <span id={`${ids}-lend`} className="text-sm font-normal text-ink/70">
+    <div className="grid gap-1">
+      <label className="grid gap-1 text-base font-semibold">
+        {t("seed.nicknameLabel")}
+        <input className="rounded-2xl border border-line bg-white px-3 py-3 font-normal" aria-describedby={`${ids}-lend`} value={nickname} onChange={(event) => setNickname(event.target.value)} />
+      </label>
+      <p id={`${ids}-lend`} className="text-sm text-ink/70">
         {t("seed.lendLine")}
-      </span>
-    </label>
+      </p>
+    </div>
   );
 
   return (

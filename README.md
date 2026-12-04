@@ -59,13 +59,13 @@ Open these after signing in as the hills steward. The strip reads since 2024.
 5. **Fallow.** Pick 2 weeks. The garden says Resting until that date. **Wake it** brings the seed back.
 6. **Harvest.** On Budiriro sewer burst, **Harvest**, confirm they delivered, and it moves to Wins.
 7. **Replant.** On that win, **They backed out? Replant.** History stays.
-8. **Phone, 375px.** Open `/c/hills`. Write a line about sewage and Send. The receipt names the seed and how many others raised it. Open the seed, tap **I’m in**, and pick Voice only, Keep me posted, or Lend a hand.
+8. **Phone, 375px.** Open `/c/hills`. Write a line about sewage, put **Budiriro** in Where, and Send. The receipt names the seed and how many others raised it. (A voice joins a seed only when the problem is clear and the seed's suburb is named; anything else is "heard": the pastor has it, no seed is claimed.) Open the seed: **Lend a hand** (a nickname the pastor sees) or **Follow on this phone** (nothing is sent).
 
 ## UX journeys
 
 `npm run test:ux` runs these against the built app with no `TFF_API_KEY`. Each step is a full-page screenshot at 375 and at 1440 under `ux-screens/`.
 
-A. First-time congregant. Land on `/c/hills`, write, add a photo with Where and When, send, read the receipt, open the seed, choose Lend a hand, then the garden and the wins.
+A. First-time congregant. Land on `/c/hills`, write, add a photo with Where (Budiriro) and When, send, read the receipt, open the seed, choose Lend a hand, then the garden and the wins.
 B. Unmatched voice. A Monavale line is heard and not planted, then the same photo and line are sent again.
 C. First-time pastor. Sign in, read the home card, open the next step, Listening, plant the ready topic with a win line, then the share screen.
 D. Pastor deep in a seed. Open the Budiriro sewer timeline, record Worked, Partly, and Didn't, rest it, wake it, harvest, see Wins, and replant.
