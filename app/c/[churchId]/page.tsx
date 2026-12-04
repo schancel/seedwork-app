@@ -12,7 +12,39 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-type Memory = { text: string; seedId: string | null; seedName: string | null; others: number; note: string };
+/**
+ * What this phone keeps after a neighbour speaks: never their words, only the seed it
+ * joined, how many others raised it, a fixed status line, and when. Forgotten after 30 days.
+ */
+type Memory = { seedId: string | null; seedName: string | null; others: number; note: string; at: number };
+
+const MEMORY_DAYS = 30;
+
+function readMemory(key: string): Memory | null {
+  const saved = localStorage.getItem(key);
+  if (!saved) return null;
+  try {
+    const parsed = JSON.parse(saved) as Partial<Memory> & { text?: unknown };
+    const at = typeof parsed.at === "number" ? parsed.at : 0;
+    /* Older entries had no date and kept the spoken text: drop them. */
+    if (!at || Date.now() - at > MEMORY_DAYS * 86400000) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    const memory: Memory = {
+      seedId: typeof parsed.seedId === "string" ? parsed.seedId : null,
+      seedName: typeof parsed.seedName === "string" ? parsed.seedName : null,
+      others: typeof parsed.others === "number" ? parsed.others : 0,
+      note: typeof parsed.note === "string" ? parsed.note : "",
+      at,
+    };
+    if ("text" in parsed) localStorage.setItem(key, JSON.stringify(memory));
+    return memory;
+  } catch {
+    localStorage.removeItem(key);
+    return null;
+  }
+}
 
 export default function MyVoicePage() {
   const params = useParams<{ churchId: string }>();
@@ -45,22 +77,18 @@ export default function MyVoicePage() {
 
   useEffect(() => {
     const key = `seedwork.spoken.${churchId}`;
-    const saved = localStorage.getItem(key);
+    const saved = readMemory(key);
     if (saved) {
-      try {
-        setMemory(JSON.parse(saved) as Memory);
-        return;
-      } catch {
-        /* fall through */
-      }
+      setMemory(saved);
+      return;
     }
     if (new URLSearchParams(window.location.search).get("returning") === "1") {
       const demo: Memory = {
-        text: "Sewage is in the lane behind the shops again.",
         seedId: "hcc-2026-35-sewage",
         seedName: "Budiriro sewer burst",
         others: 85,
         note: "Pastor took it to Harare Water. It's growing.",
+        at: Date.now(),
       };
       localStorage.setItem(key, JSON.stringify(demo));
       setMemory(demo);
@@ -154,11 +182,11 @@ export default function MyVoicePage() {
     const data = { seedName: sent.data.seedName ?? null, seedId: sent.data.seedId ?? null, others: sent.data.others };
     const next = { seedName: data.seedName, seedId: data.seedId, others: data.others, text: spoken };
     const remembered: Memory = {
-      text: spoken,
       seedId: data.seedId,
       seedName: data.seedName,
       others: data.others,
       note: data.seedName ? "It's growing." : "Pastor sees it in Listening.",
+      at: Date.now(),
     };
     localStorage.setItem(`seedwork.spoken.${churchId}`, JSON.stringify(remembered));
     setMemory(remembered);
