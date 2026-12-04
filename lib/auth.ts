@@ -70,6 +70,17 @@ export function clearedCookie(): string {
   return cleared(SESSION_COOKIE);
 }
 
+/**
+ * Safari refuses `Secure` cookies on plain-http localhost (Chrome allows them), so a
+ * local preview in Safari would sign in and then drop the session. Only for http
+ * requests to a loopback host is `Secure` left off; every deployed (https) response keeps it.
+ */
+export function cookieFor(request: Request, cookie: string): string {
+  const url = new URL(request.url);
+  const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
+  return url.protocol === "http:" && loopback ? cookie.replace("; Secure", "") : cookie;
+}
+
 function readCookie(request: Request, name: string): string | null {
   const header = request.headers.get("cookie") ?? "";
   for (const part of header.split(";")) {

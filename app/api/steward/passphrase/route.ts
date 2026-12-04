@@ -1,4 +1,4 @@
-import { hashPassphrase, sessionCookie, stewardOf, stewardRow, verifyPassphrase } from "@/lib/auth";
+import { hashPassphrase, sessionCookie, stewardOf, stewardRow, verifyPassphrase, cookieFor } from "@/lib/auth";
 import { cf } from "@/lib/cf";
 import { NextResponse } from "next/server";
 
@@ -31,6 +31,6 @@ export async function POST(request: Request) {
     .run();
   if ((result.meta.changes ?? 0) !== 1) return NextResponse.json({ error: "busy" }, { status: 409 });
   const response = NextResponse.json({ ok: true });
-  response.headers.append("Set-Cookie", await sessionCookie(churchId, epoch));
+  response.headers.append("Set-Cookie", cookieFor(request, await sessionCookie(churchId, epoch)));
   return response;
 }

@@ -1,4 +1,4 @@
-import { hashPassphrase, sessionCookie, stewardRow, validChurchId, verifyPassphrase } from "@/lib/auth";
+import { hashPassphrase, sessionCookie, stewardRow, validChurchId, verifyPassphrase, cookieFor } from "@/lib/auth";
 import { cf, secret } from "@/lib/cf";
 import { allow, clientIp, tooMany } from "@/lib/rate-limit";
 import { DEMO_CHURCH_ID, loadChurch } from "@/lib/store";
@@ -35,6 +35,6 @@ export async function POST(request: Request) {
   if (!(await verifyPassphrase(passphrase, row.steward_hash, row.steward_salt))) return WRONG();
 
   const response = NextResponse.json({ churchId, name: church.name });
-  response.headers.append("Set-Cookie", await sessionCookie(churchId, row.steward_epoch));
+  response.headers.append("Set-Cookie", cookieFor(request, await sessionCookie(churchId, row.steward_epoch)));
   return response;
 }

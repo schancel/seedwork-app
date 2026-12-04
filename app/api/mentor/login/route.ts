@@ -1,4 +1,4 @@
-import { mentorCookie, mentorRow, validMentorId, verifyMentorPassphrase } from "@/lib/auth";
+import { mentorCookie, mentorRow, validMentorId, verifyMentorPassphrase, cookieFor } from "@/lib/auth";
 import { allow, clientIp, tooMany } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 
@@ -15,6 +15,6 @@ export async function POST(request: Request) {
   const row = await mentorRow(mentorId);
   if (!row || !(await verifyMentorPassphrase(passphrase, row.pass_hash))) return WRONG();
   const response = NextResponse.json({ mentorId: row.id, name: row.name });
-  response.headers.append("Set-Cookie", await mentorCookie(row.id, row.epoch));
+  response.headers.append("Set-Cookie", cookieFor(request, await mentorCookie(row.id, row.epoch)));
   return response;
 }
