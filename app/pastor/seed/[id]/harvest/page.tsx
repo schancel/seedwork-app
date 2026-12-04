@@ -7,6 +7,7 @@ import { touchChurch, useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { goalClause } from "@/lib/format";
 
 function toneOf(text: string): string {
   const line = text.toLowerCase();
@@ -69,7 +70,7 @@ function Harvest({ churchId }: { churchId: string }) {
         Back
       </Link>
       <h1 className="mt-6 text-4xl font-semibold">Did they deliver?</h1>
-      <p className="mt-4 text-xl">We'll harvest when {seed.goal?.line || seed.winLine}.</p>
+      <p className="mt-4 text-xl">We'll harvest when {goalClause(seed.goal?.line || seed.winLine)}.</p>
       <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-lg">Check: {seed.goal?.measure || seed.winLine}</p>
       <label className="mt-4 block text-sm font-semibold">
         Add a note (optional)

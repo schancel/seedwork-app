@@ -15,6 +15,7 @@ import { touchChurch, useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { goalClause } from "@/lib/format";
 
 export default function SeedPage() {
   return <PastorFrame>{(id) => <SeedView churchId={id} />}</PastorFrame>;
@@ -146,7 +147,7 @@ function SeedView({ churchId }: { churchId: string }) {
         <Seedling stage={seed.stage} marks={doneCount(seed)} size={84} />
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{isClosed(seed) ? (seed.closed === "failed" ? "Didn't hold" : seed.closed === "partial" ? "Part way" : "Set aside") : stageLabel(seed.stage)}</p>
         <p className="mt-3 text-xl text-ink/80">{seed.summary.replace(seed.winLine, "").replace(/^[\s.]+|[\s.]+$/g, "") || seed.name}</p>
-        <p className="mt-2 text-lg">We'll harvest when {seed.goal?.line || seed.winLine}.</p>
+        <p className="mt-2 text-lg">We'll harvest when {goalClause(seed.goal?.line || seed.winLine)}.</p>
         <div className="mt-2">
           <WorkStrip {...workSplit(seed)} />
         </div>

@@ -93,7 +93,7 @@ function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
         body: JSON.stringify({ churchId: code.trim().toLowerCase(), passphrase }),
       });
       if (!response.ok) {
-        setError("That church code or passphrase is not right.");
+        setError(response.status === 429 ? "Too many tries. Wait a minute." : "That church code or passphrase is not right.");
         return;
       }
       const data = (await response.json()) as { churchId: string };

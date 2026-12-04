@@ -5,6 +5,7 @@ import type { MentorSeed } from "@/lib/mentor";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { goalClause } from "@/lib/format";
 
 export default function MentorChurchPage() {
   return <MentorFrame>{() => <Seeds />}</MentorFrame>;
@@ -51,7 +52,7 @@ function Seeds() {
               {seed.topic} · {STATUS[seed.status]}
             </p>
             <h2 className="mt-1 text-2xl font-semibold">{seed.name}</h2>
-            <p className="mt-1 text-lg">Harvest when {seed.goal.line}.</p>
+            <p className="mt-1 text-lg">Harvest when {goalClause(seed.goal.line)}.</p>
             {seed.goal.who ? <p className="text-sm text-ink/70">Who delivers: {seed.goal.who}</p> : null}
             <button type="button" className="tap mt-3 text-sm font-semibold text-leaf" onClick={() => setOpen(open === seed.id ? null : seed.id)}>
               {open === seed.id ? "Less" : "Milestones and history"}

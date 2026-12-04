@@ -5,6 +5,7 @@ import type { QuestionContext } from "@/lib/mentor";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { goalClause } from "@/lib/format";
 
 export default function MentorQuestionPage() {
   return <MentorFrame>{(_, reload) => <Question reloadOverview={reload} />}</MentorFrame>;
@@ -101,7 +102,7 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
       <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
         <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">About the seed</h2>
         <p className="mt-2 text-xl font-semibold">{context.seed}</p>
-        <p className="mt-1 text-lg">Harvest when {context.harvestGoal}.</p>
+        <p className="mt-1 text-lg">Harvest when {goalClause(context.harvestGoal)}.</p>
         {context.milestone ? <p className="mt-1 text-lg">Now: {context.milestone}</p> : null}
         {context.notes.length ? (
           <>

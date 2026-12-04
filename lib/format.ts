@@ -77,3 +77,16 @@ export function peopleLabel(value: string): string {
   if (n === "1") return "1 person";
   return `${n} people`;
 }
+
+/**
+ * A harvest goal as it reads after "harvest when": "The pump runs." -> "the pump runs".
+ * Lowercases a leading article (The, A, An) so names like "Glen View" or "ZESA" keep their capitals,
+ * and drops trailing full stops so the
+ * sentence's own full stop is not doubled.
+ */
+export function goalClause(line: string): string {
+  const text = line.trim().replace(/\.+$/, "");
+  const [first = "", ...rest] = text.split(" ");
+  const common = /^(The|A|An)$/.test(first);
+  return [common ? first.toLowerCase() : first, ...rest].join(" ");
+}
