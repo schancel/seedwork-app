@@ -42,12 +42,11 @@ for (const viewport of [
       await page.getByRole("button", { name: "What needs fixing?" }).click();
       await expect(page.getByRole("heading", { name: "What needs fixing?" })).toBeVisible();
       await shot(page, "land");
-      await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill("Sewage is in the lane behind the shops again.");
       await shot(page, "write");
       await page.locator("input[type=file]").setInputFiles(PHOTO);
-      await page.getByPlaceholder("Where?").fill("Lane behind the shops");
-      await page.getByPlaceholder("When?").fill("This morning");
+      await page.getByRole("textbox", { name: /^Where\?/ }).fill("Budiriro, lane behind the shops");
+      await page.getByRole("textbox", { name: /^When\?/ }).fill("This morning");
       await shot(page, "photo");
       await page.getByRole("button", { name: "Send" }).click();
       await expect(page.getByText("Your voice was added to")).toBeVisible();
@@ -57,7 +56,7 @@ for (const viewport of [
       await shot(page, "seed");
       await page.getByRole("button", { name: "Lend a hand" }).click();
       await shot(page, "levels");
-      await page.getByPlaceholder("Nickname").fill("Rudo");
+      await page.getByRole("textbox", { name: /^Nickname/ }).fill("Rudo");
       await page.getByRole("button", { name: "Confirm" }).click();
       await expect(page.getByText(/You're one of \d+ hands/)).toBeVisible();
       await shot(page, "hands");
@@ -74,11 +73,10 @@ for (const viewport of [
       const shot = shooter(`b-unmatched-${viewport.name}`, viewport.height);
       await page.goto("/c/hills");
       await page.getByRole("button", { name: "What needs fixing?" }).click();
-      await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill("They marked new plots on the Monavale vlei this week.");
       await page.locator("input[type=file]").setInputFiles(PHOTO);
-      await page.getByPlaceholder("Where?").fill("The vlei edge");
-      await page.getByPlaceholder("When?").fill("Sunday");
+      await page.getByRole("textbox", { name: /^Where\?/ }).fill("The vlei edge");
+      await page.getByRole("textbox", { name: /^When\?/ }).fill("Sunday");
       await page.getByRole("button", { name: "Send" }).click();
       await expect(page.getByRole("heading", { name: "Your voice was heard." })).toBeVisible();
       await shot(page, "heard");
@@ -217,21 +215,18 @@ for (const viewport of [
       await page.getByRole("button", { name: "What needs fixing?" }).click();
       await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
       await shot(page, "empty");
-      await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill(`${"The tap ran brown. ".repeat(120)}`.slice(0, 2000));
       await page.getByRole("button", { name: "Send" }).click();
-      await expect(page.getByText(/raised this/)).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Your voice was heard." })).toBeVisible();
       await shot(page, "long");
       await page.goto("/c/hills");
       await page.getByRole("button", { name: "What needs fixing?" }).click();
-      await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill("Mvura haina kunaka, tinoda mvura yakachena 💧");
       await page.getByRole("button", { name: "Send" }).click();
-      await expect(page.getByText(/raised this/)).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Your voice was heard." })).toBeVisible();
       await shot(page, "shona");
       await page.goto("/c/hills");
       await page.getByRole("button", { name: "What needs fixing?" }).click();
-      await page.getByRole("button", { name: "Write" }).click();
       const before = await voiceCount(request);
       await page.locator("textarea").fill("A second call, and still no ambulance.");
       await page.getByRole("button", { name: "Send" }).dblclick();
@@ -244,7 +239,6 @@ for (const viewport of [
       await expect(page.getByRole("button", { name: "What needs fixing?" })).toBeVisible();
       await shot(page, "back");
       await page.getByRole("button", { name: "What needs fixing?" }).click();
-      await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill("Halfway through a sentence");
       await page.reload();
       await expect(page.getByRole("button", { name: "What needs fixing?" })).toBeVisible();
@@ -304,7 +298,9 @@ for (const viewport of [
       const shot = shooter(`j-returning-${viewport.name}`, viewport.height);
       await page.goto("/c/hills?returning=1");
       await expect(page.getByText("Since you spoke")).toBeVisible();
-      await expect(page.getByText("Harare Water")).toBeVisible();
+      const since = page.getByRole("region", { name: "Since you spoke" });
+      await expect(since.getByText("Budiriro sewer burst")).toBeVisible();
+      await expect(since.getByText(/^(Latest: .+|Nothing new since .+)\.$/)).toBeVisible();
       await shot(page, "since");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
@@ -392,7 +388,7 @@ for (const viewport of [
       await shot(page, "approved");
       await page.goto("/c/hills/seed/hcc-2026-40-electricity");
       await page.getByRole("button", { name: "I'm in" }).first().click();
-      await page.getByPlaceholder("Nickname").fill("Rudo");
+      await page.getByRole("textbox", { name: /^Nickname/ }).fill("Rudo");
       await page.getByRole("button", { name: "Confirm" }).click();
       await expect(page.getByText("2 signed up")).toBeVisible();
       await shot(page, "joined");
@@ -748,11 +744,10 @@ function shooter(journey: string, fold: number) {
 async function postPhoto(page: Page) {
   await page.goto("/c/hills");
   await page.getByRole("button", { name: "What needs fixing?" }).click();
-  await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill("They marked new plots on the Monavale vlei this week.");
       await page.locator("input[type=file]").setInputFiles(PHOTO);
-      await page.getByPlaceholder("Where?").fill("The vlei edge");
-      await page.getByPlaceholder("When?").fill("Sunday");
+      await page.getByRole("textbox", { name: /^Where\?/ }).fill("The vlei edge");
+      await page.getByRole("textbox", { name: /^When\?/ }).fill("Sunday");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("heading", { name: "Your voice was heard." })).toBeVisible();
 }

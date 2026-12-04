@@ -264,12 +264,12 @@ export default function MyVoicePage() {
       {!result && composing && !dropping ? (
         <section className="mt-4 rounded-3xl bg-white p-5 shadow-card">
           <h1 className="text-3xl font-semibold tracking-tight">{t("voice.ask")}</h1>
-          <label htmlFor={`${ids}-text`} className="mt-5 block text-base font-semibold">
+          <label htmlFor={`${ids}-text`} className="mt-4 block text-base font-semibold">
             {t("voice.whatsWrong")}
           </label>
           <textarea
             id={`${ids}-text`}
-            rows={3}
+            rows={2}
             className="mt-1 w-full rounded-2xl border border-line px-3 py-3 text-lg"
             value={text}
             onChange={(event) => setText(event.target.value)}

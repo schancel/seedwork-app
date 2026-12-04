@@ -43,7 +43,7 @@ test.describe("android deck", () => {
 
     await page.goto("/c/hills");
     await expect(page.getByRole("button", { name: "What needs fixing?" })).toBeVisible();
-    await expect(page.getByText("Together we turn our concerns into change.")).toBeVisible();
+    await expect(page.getByText("Together we fix what troubles us.")).toBeVisible();
     await shot("congregant-home");
 
     await page.goto("/c/hills/garden");
