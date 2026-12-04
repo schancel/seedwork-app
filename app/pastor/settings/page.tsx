@@ -1,5 +1,6 @@
 "use client";
 
+import { MentorSettings } from "@/components/MentorSettings";
 import { PastorFrame } from "@/components/PastorFrame";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
@@ -135,6 +136,8 @@ function Settings({ id }: { id: string }) {
         <input type="checkbox" className="h-6 w-6" disabled={nostr === null} checked={nostr === true} onChange={(event) => void toggleNostr(event.target.checked)} />
         {nostr ? "On" : "Off"}
       </label>
+
+      <MentorSettings />
 
       <h2 className="mt-10 text-2xl font-semibold">Hand over to a new steward</h2>
       <p className="mt-2 text-lg">Set a new passphrase and give it to the next steward. Every other device is signed out.</p>

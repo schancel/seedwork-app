@@ -45,16 +45,29 @@ export async function stewardRow(churchId: string): Promise<StewardRow | null> {
     .first<StewardRow>();
 }
 
+/**
+ * Signed session cookies. Value: `subject.epoch.expiry.signature`. The signature covers
+ * a purpose prefix, so a steward cookie never passes as a mentor cookie or the reverse.
+ * The steward purpose is empty so existing steward sessions stay valid.
+ */
+async function signedCookie(name: string, purpose: string, subject: string, epoch: number): Promise<string> {
+  const expiry = Date.now() + SESSION_DAYS * 86400000;
+  const payload = `${subject}.${epoch}.${expiry}`;
+  const signature = toB64Url(await hmacSha256(sessionSecret(), `${purpose}${payload}`));
+  return `${name}=${payload}.${signature}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
+}
+
+function cleared(name: string): string {
+  return `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+
 /** The Set-Cookie header value for a new steward session. */
 export async function sessionCookie(churchId: string, epoch: number): Promise<string> {
-  const expiry = Date.now() + SESSION_DAYS * 86400000;
-  const payload = `${churchId}.${epoch}.${expiry}`;
-  const signature = toB64Url(await hmacSha256(sessionSecret(), payload));
-  return `${SESSION_COOKIE}=${payload}.${signature}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
+  return signedCookie(SESSION_COOKIE, "", churchId, epoch);
 }
 
 export function clearedCookie(): string {
-  return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+  return cleared(SESSION_COOKIE);
 }
 
 function readCookie(request: Request, name: string): string | null {
@@ -66,30 +79,81 @@ function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
-/** The church this request's steward session is for, or null. Checks signature, expiry and the current epoch. */
-export async function stewardOf(request: Request): Promise<string | null> {
-  const value = readCookie(request, SESSION_COOKIE);
+/** Subject and epoch of a well-signed, unexpired cookie, or null. The caller checks the epoch against D1. */
+async function readSigned(request: Request, name: string, purpose: string): Promise<{ subject: string; epoch: number } | null> {
+  const value = readCookie(request, name);
   if (!value) return null;
   const parts = value.split(".");
   if (parts.length !== 4) return null;
-  const [churchId, epochText, expiryText, signature] = parts;
-  if (!validChurchId(churchId)) return null;
+  const [subject, epochText, expiryText, signature] = parts;
+  if (!validChurchId(subject)) return null;
   const epoch = Number(epochText);
   const expiry = Number(expiryText);
   if (!Number.isInteger(epoch) || !Number.isFinite(expiry) || expiry <= Date.now()) return null;
   let expected: Uint8Array;
   let given: Uint8Array;
   try {
-    expected = await hmacSha256(sessionSecret(), `${churchId}.${epochText}.${expiryText}`);
+    expected = await hmacSha256(sessionSecret(), `${purpose}${subject}.${epochText}.${expiryText}`);
     given = fromB64Url(signature);
   } catch {
     return null;
   }
   if (!constantTimeEqual(expected, given)) return null;
-  const row = await stewardRow(churchId);
-  if (!row || row.steward_epoch !== epoch) return null;
-  return churchId;
+  return { subject, epoch };
 }
+
+/** The church this request's steward session is for, or null. Checks signature, expiry and the current epoch. */
+export async function stewardOf(request: Request): Promise<string | null> {
+  const session = await readSigned(request, SESSION_COOKIE, "");
+  if (!session) return null;
+  const row = await stewardRow(session.subject);
+  if (!row || row.steward_epoch !== session.epoch) return null;
+  return session.subject;
+}
+
+/* Mentors: a separate sign-in. Mentor ids follow the church id pattern. */
+
+export const MENTOR_COOKIE = "seedwork_mentor";
+const MENTOR_PURPOSE = "mentor\u0000";
+
+export const validMentorId = validChurchId;
+
+/** Mentor hashes carry their salt: `pbkdf2-sha256$<iterations>$<base64 salt>$<base64 hash>`. */
+export async function hashMentorPassphrase(passphrase: string): Promise<string> {
+  const { hash, salt } = await hashPassphrase(passphrase);
+  const [scheme, iterations, digest] = hash.split("$");
+  return `${scheme}$${iterations}$${salt}$${digest}`;
+}
+
+export async function verifyMentorPassphrase(passphrase: string, stored: string): Promise<boolean> {
+  const [scheme, iterations, salt, digest] = stored.split("$");
+  if (!salt || !digest) return false;
+  return verifyPassphrase(passphrase, `${scheme}$${iterations}$${digest}`, salt);
+}
+
+export type MentorRow = { id: string; name: string; pass_hash: string; epoch: number };
+
+export async function mentorRow(mentorId: string): Promise<MentorRow | null> {
+  return cf().env.DB.prepare("SELECT id, name, pass_hash, epoch FROM mentors WHERE id = ?").bind(mentorId).first<MentorRow>();
+}
+
+export async function mentorCookie(mentorId: string, epoch: number): Promise<string> {
+  return signedCookie(MENTOR_COOKIE, MENTOR_PURPOSE, mentorId, epoch);
+}
+
+export function clearedMentorCookie(): string {
+  return cleared(MENTOR_COOKIE);
+}
+
+/** The signed-in mentor, or null. Checks signature, expiry and the current epoch. */
+export async function mentorOf(request: Request): Promise<{ id: string; name: string } | null> {
+  const session = await readSigned(request, MENTOR_COOKIE, MENTOR_PURPOSE);
+  if (!session) return null;
+  const row = await mentorRow(session.subject);
+  if (!row || row.epoch !== session.epoch) return null;
+  return { id: row.id, name: row.name };
+}
+
 
 /** Null when the request is from this church's steward, otherwise a 401 or 403 response to return. */
 export async function requireSteward(request: Request, churchId: string): Promise<Response | null> {
