@@ -25,6 +25,7 @@ type View = {
   shared: boolean;
   createdAt: number;
   answeredAt: number | null;
+  editedAt?: number | null;
 };
 
 function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
@@ -52,7 +53,7 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
     const data = (await response.json()) as View;
     setView(data);
     setAnswer(data.answer ?? "");
-    setTitle((current) => current || data.body.slice(0, 80));
+    /* The short title starts empty: the mentor writes it, without the question's words or a place (checked on the server). */
   }, [params.id]);
 
   useEffect(() => {
@@ -178,7 +179,9 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
         </section>
       ) : (
         <section className="mt-5 rounded-3xl bg-sage p-5">
-          <p className="text-xs font-semibold uppercase tracking-widest text-leaf">{t("mentor.question.answeredOn", { date: shortDate(view.answeredAt ?? 0) })}</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-leaf">{t("mentor.question.answeredOn", { date: shortDate(view.answeredAt ?? 0) })}
+            {view.editedAt ? ` · ${t("mentor.question.edited")}` : ""}
+          </p>
           <p className="mt-2 whitespace-pre-wrap text-lg">{view.answer}</p>
           <button type="button" className="tap mt-3 text-sm font-semibold text-leaf" onClick={() => setEditing(true)}>
             {t("mentor.question.change")}

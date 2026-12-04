@@ -51,4 +51,6 @@ export const errors = {
   "errors.approveFirst": "Bvumai danho kutanga.",
   "errors.retiredKey": "Mazwi ekiyi iwayo akabviswa pakuchinjana mufundisi. Haachadzoki.",
   "errors.withdrawFirst": "Ibvisei mugwaro rinogovaniswa kutanga.",
+  "errors.titleQuotes": "Nyorai musoro nemashoko enyu. Haufaniri kudzokorora mubvunzo wemufundisi.",
+  "errors.titlePlace": "Musaisa mazita enzvimbo mumusoro. Gwaro rinogovaniswa harimbotauri kuti chechi iri kupi.",
 } satisfies Partial<Record<keyof typeof en, string>>;

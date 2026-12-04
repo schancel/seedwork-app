@@ -53,4 +53,6 @@ export const errors = {
   "errors.approveFirst": "Approve a milestone first.",
   "errors.retiredKey": "Those key words were retired at a handover. They cannot come back.",
   "errors.withdrawFirst": "Take it out of the shared guide first.",
+  "errors.titleQuotes": "Write the title in your own words. It must not repeat the pastor's question.",
+  "errors.titlePlace": "Leave place names out of the title. The shared guide never says where a church is.",
 };

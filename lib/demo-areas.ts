@@ -39,3 +39,6 @@ export function simulatedArea(voiceId: string, suburb?: string): string {
   const area = roundArea(centre.lat + dLat, centre.lng + dLng);
   return area ? areaString(area) : `${centre.lat.toFixed(2)},${centre.lng.toFixed(2)}`;
 }
+
+/** Suburb names the app knows. A title for the shared guide must not carry one (it would say where a church is). */
+export const KNOWN_PLACES: readonly string[] = [...Object.keys(SUBURBS), "Harare", "Bulawayo", "Chitungwiza", "Epworth"];
