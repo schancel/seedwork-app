@@ -1,13 +1,14 @@
 import { areaString, roundArea } from "@/lib/area";
 import { cf } from "@/lib/cf";
-import { isClosed, type Church, type Voice } from "@/lib/domain";
+import type { Church, Voice } from "@/lib/domain";
 import { newId } from "@/lib/ids";
 import { sha256Hex, sniffImage } from "@/lib/image-bytes";
 import { completeJson } from "@/lib/llm";
 import { allow, clientIp, tooMany } from "@/lib/rate-limit";
 import { BadImageError, MAX_PHOTO_BYTES, photoKey, photoUrl, preparePhoto, UnsupportedPhotoError } from "@/lib/photo-store";
 import { capVoices, ConflictError, loadChurch, mutateChurch } from "@/lib/store";
-import { matchTopic, topicById } from "@/lib/topics";
+import { matchTopic } from "@/lib/topics";
+import { liveSeed, receiptFields } from "@/lib/voice-receipt";
 import { decodeVoiceRequest, encodeVoiceResponse, PROTOBUF } from "@/lib/voice-wire";
 
 export const dynamic = "force-dynamic";
@@ -21,29 +22,20 @@ function fail(status: number, error: string) {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function liveSeed(church: Church, topicId: string) {
-  return church.seeds.find(
-    (item) =>
-      item.topicId === topicId &&
-      item.stage !== "harvest" &&
-      !isClosed(item) &&
-      !(typeof item.fallowUntil === "number" && item.fallowUntil > Date.now()),
-  );
+function receipt(church: Church, topicId: string) {
+  const body = encodeVoiceResponse(receiptFields(church, topicId));
+  return new Response(body as Uint8Array<ArrayBuffer>, { headers: { "Content-Type": PROTOBUF, "Cache-Control": "no-store" } });
 }
 
-function receipt(church: Church, topicId: string, duplicate: boolean) {
-  const seed = liveSeed(church, topicId);
-  const neighbours = church.voices.filter((item) => item.topicId === topicId).length;
-  const body = encodeVoiceResponse({
-    topicId,
-    topicTitle: topicById(topicId).title,
-    seedId: seed?.id,
-    seedName: seed?.name,
-    neighbours,
-    others: Math.max(0, neighbours - 1),
-    duplicate,
-  });
-  return new Response(body as Uint8Array<ArrayBuffer>, { headers: { "Content-Type": PROTOBUF, "Cache-Control": "no-store" } });
+/** Voice photo URLs for a stored R2 key `photos/<church>/<uuid>.webp`. */
+function fieldsForKey(churchId: string, key: string): Pick<Voice, "photo" | "photoThumb"> {
+  const uuid = key.slice(key.lastIndexOf("/") + 1).replace(/\.webp$/, "");
+  return { photo: photoUrl(churchId, uuid), photoThumb: photoUrl(churchId, `${uuid}-thumb`) };
+}
+
+async function findPhoto(env: CloudflareEnv, churchId: string, sha256: string): Promise<string | null> {
+  const row = await env.DB.prepare("SELECT key FROM photos WHERE church_id = ? AND sha256 = ? LIMIT 1").bind(churchId, sha256).first<{ key: string }>();
+  return row?.key ?? null;
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -93,13 +85,11 @@ export async function POST(request: Request) {
 
   let photoFields: Pick<Voice, "photo" | "photoThumb"> = {};
   let stored: { keys: string[]; sha256: string; uuid: string } | null = null;
-  if (photo && kind) {
-    const sha256 = await sha256Hex(photo);
-    const seen = await env.DB.prepare("SELECT key FROM photos WHERE church_id = ? AND sha256 = ? LIMIT 1")
-      .bind(church.id, sha256)
-      .first<{ key: string }>();
-    if (seen) return receipt(church, topicId, true);
-
+  /* A photo this church already has is not stored again; the voice points at the stored copy and is saved like any other. */
+  const sha256 = photo && kind ? await sha256Hex(photo) : "";
+  const seen = sha256 ? await findPhoto(env, church.id, sha256) : null;
+  if (seen) photoFields = fieldsForKey(church.id, seen);
+  if (photo && kind && !seen) {
     let prepared;
     try {
       prepared = await preparePhoto(env, photo, kind);
@@ -111,7 +101,7 @@ export async function POST(request: Request) {
     const uuid = crypto.randomUUID();
     const fullKey = photoKey(church.id, uuid);
     const thumbKey = photoKey(church.id, `${uuid}-thumb`);
-    const httpMetadata = { contentType: prepared.contentType, cacheControl: "public, max-age=31536000, immutable" };
+    const httpMetadata = { contentType: prepared.contentType, cacheControl: "private, max-age=3600" };
     await Promise.all([
       env.PHOTOS.put(fullKey, prepared.full, { httpMetadata }),
       env.PHOTOS.put(thumbKey, prepared.thumb, { httpMetadata }),
@@ -139,9 +129,15 @@ export async function POST(request: Request) {
         .run();
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      /* The same photo landed in a concurrent request (unique on church_id, sha256). */
+      /* The same photo landed in a concurrent request (unique on church_id, sha256): use that copy. */
       await Promise.allSettled([env.PHOTOS.delete(stored.keys)]);
-      return receipt(church, topicId, true);
+      stored = null;
+      const winner = await findPhoto(env, church.id, sha256);
+      if (winner) Object.assign(voice, fieldsForKey(church.id, winner));
+      else {
+        delete voice.photo;
+        delete voice.photoThumb;
+      }
     }
   }
 
@@ -170,5 +166,5 @@ export async function POST(request: Request) {
   }
 
   // Nothing about a voice goes to a relay: not its text, photo, area or time.
-  return receipt(saved.church, topicId, false);
+  return receipt(saved.church, topicId);
 }
