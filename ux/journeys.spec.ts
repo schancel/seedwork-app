@@ -384,6 +384,51 @@ for (const viewport of [
       await shot(page, "next");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
+
+    test("P the brain", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`p-brain-${viewport.name}`, viewport.height);
+      await pastor(page);
+      await page.goto("/pastor/brain");
+      await expect(page.getByRole("heading", { name: "The brain" })).toBeVisible();
+      await expect(page.getByText("Clean water")).toBeVisible();
+      await expect(page.getByText("Milestones", { exact: true })).toBeVisible();
+      await shot(page, "pastor");
+      await page.goto("/c/hills/brain");
+      await expect(page.getByRole("heading", { name: "The brain" })).toBeVisible();
+      await expect(page.getByText("Congregation")).toBeVisible();
+      await shot(page, "public");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("Q who did the work", async ({ page, request }) => {
+      const log = watch(page);
+      const shot = shooter(`q-work-strip-${viewport.name}`, viewport.height);
+      const church = (await (await request.get("/api/church/hills")).json()) as {
+        seeds: { milestones: { status: string; tasks: { finished?: boolean; signups: unknown[] }[] }[] }[];
+      };
+      let neighbours = 0;
+      let steward = 0;
+      for (const seed of church.seeds) {
+        for (const milestone of seed.milestones) {
+          if (milestone.status === "done") steward += 1;
+          for (const task of milestone.tasks) {
+            if (task.finished && task.signups.length > 0) neighbours += 1;
+          }
+        }
+      }
+      const line = `Neighbours did ${neighbours} tasks · Steward did ${steward}`;
+      await pastor(page);
+      await page.goto("/pastor");
+      await expect(page.getByText(line)).toBeVisible();
+      await shot(page, "home");
+      await page.goto("/pastor/seed/hcc-2026-35-sewage");
+      await expect(page.getByText(/Neighbours did \d+ tasks · Steward did \d+/)).toBeVisible();
+      await shot(page, "seed");
+      await page.goto("/c/hills/seed/hcc-2026-35-sewage");
+      await expect(page.getByText(/Neighbours did \d+ tasks · Steward did \d+/)).toBeVisible();
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
   });
 }
 

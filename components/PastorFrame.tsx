@@ -50,6 +50,7 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
           <Link href="/pastor/seeds">Garden</Link>
           <Link href="/pastor/search">Search</Link>
           <Link href="/pastor/story">Story</Link>
+          <Link href="/pastor/brain">Brain</Link>
           <Link href="/pastor/settings">Settings</Link>
         </nav>
       </header>

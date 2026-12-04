@@ -4,7 +4,8 @@ import { ParishTabs } from "@/components/ParishTabs";
 import { SeedStory } from "@/components/SeedStory";
 import { Seedling } from "@/components/Seedling";
 import { handsOn, stewardName } from "@/lib/domain";
-import { effortLabel, jumpTask, progressLine, taskProgress, tasksByEase, currentMilestone } from "@/lib/milestones";
+import { currentMilestone, effortLabel, jumpTask, progressLine, taskProgress, tasksByEase, workSplit } from "@/lib/milestones";
+import { WorkStrip } from "@/components/WorkStrip";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -68,6 +69,9 @@ export default function ParishSeedPage() {
         <h1 className="text-3xl font-semibold">{seed.name}</h1>
         <p className="mt-2 text-lg font-semibold">{progressLine(seed)}</p>
         <p className="mt-1 text-sm font-semibold tracking-[0.14em] text-leaf">WE ARE DOING IT</p>
+        <div className="mt-2">
+          <WorkStrip {...workSplit(seed)} />
+        </div>
       </div>
       {(() => {
         const now = currentMilestone(seed);

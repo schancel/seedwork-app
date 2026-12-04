@@ -1,4 +1,4 @@
-import type { Effort, Milestone, MilestoneStatus, MilestoneTask, Outcome, Seed } from "./domain";
+import type { Church, Effort, Milestone, MilestoneStatus, MilestoneTask, Outcome, Seed } from "./domain";
 
 type Template = { title: string; tasks: { title: string; effort: Effort; tacticId: string }[] };
 
@@ -205,6 +205,29 @@ export function completeMilestone(seed: Seed, outcome: Outcome, note?: string): 
   for (const task of current.tasks) task.finished = true;
   proposeNext(seed);
   return current;
+}
+
+/** Neighbours finished the tasks they joined. The steward marked the milestone done. */
+export function workSplit(seed: Seed): { neighbours: number; steward: number } {
+  let neighbours = 0;
+  let steward = 0;
+  for (const milestone of seed.milestones ?? []) {
+    if (milestone.status === "done") steward += 1;
+    for (const task of milestone.tasks) {
+      if (task.finished && task.signups.length > 0) neighbours += 1;
+    }
+  }
+  return { neighbours, steward };
+}
+
+export function churchWork(church: Church): { neighbours: number; steward: number } {
+  return church.seeds.reduce(
+    (sum, seed) => {
+      const row = workSplit(seed);
+      return { neighbours: sum.neighbours + row.neighbours, steward: sum.steward + row.steward };
+    },
+    { neighbours: 0, steward: 0 },
+  );
 }
 
 export function stageFromMilestones(status: string, milestones: Milestone[]): Seed["stage"] {

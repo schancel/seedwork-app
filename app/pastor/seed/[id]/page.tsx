@@ -7,7 +7,8 @@ import { Seedling, stageLabel } from "@/components/Seedling";
 import { handsOn, isClosed, isResting, similarSeeds, stewardName } from "@/lib/domain";
 import { toolboxFor } from "@/lib/facts";
 import { tacticRecord } from "@/lib/guidance";
-import { currentMilestone, doneCount, effortLabel, proposedMilestone, progressLine, taskProgress, tasksByEase } from "@/lib/milestones";
+import { currentMilestone, doneCount, effortLabel, proposedMilestone, progressLine, taskProgress, tasksByEase, workSplit } from "@/lib/milestones";
+import { WorkStrip } from "@/components/WorkStrip";
 import { topicById } from "@/lib/topics";
 import { touchChurch, useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
@@ -145,6 +146,9 @@ function SeedView({ churchId }: { churchId: string }) {
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{isClosed(seed) ? (seed.closed === "failed" ? "Didn't hold" : seed.closed === "partial" ? "Part way" : "Set aside") : stageLabel(seed.stage)}</p>
         <p className="mt-3 text-xl text-ink/80">{seed.summary.replace(seed.winLine, "").replace(/^[\s.]+|[\s.]+$/g, "") || seed.name}</p>
         <p className="mt-2 text-lg">We'll harvest when {seed.goal?.line || seed.winLine}.</p>
+        <div className="mt-2">
+          <WorkStrip {...workSplit(seed)} />
+        </div>
         {awake ? <p className="mt-3 text-lg font-semibold text-leaf">Awake.</p> : null}
       </div>
       {isResting(seed) ? (

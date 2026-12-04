@@ -3,7 +3,8 @@
 import { PastorFrame } from "@/components/PastorFrame";
 import { outcomeCopy } from "@/lib/domain";
 import { pastorNext } from "@/lib/guidance";
-import { doneCount, focusMilestone, jumpTask, taskProgress } from "@/lib/milestones";
+import { churchWork, doneCount, focusMilestone, jumpTask, taskProgress } from "@/lib/milestones";
+import { WorkStrip } from "@/components/WorkStrip";
 import { topicById } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
@@ -40,6 +41,9 @@ function Home({ id }: { id: string }) {
           Take this step
         </Link>
       </article>
+      <div className="mt-4">
+        <WorkStrip {...churchWork(church)} prominent />
+      </div>
       {loudest ? (
         <Link href="/pastor/voices" className="mt-4 w-full rounded-3xl bg-white px-6 py-5 text-left shadow-card">
           <span className="block text-lg font-semibold">{loudest[1]} new voices on {topicById(loudest[0]).title.toLowerCase()}</span>
