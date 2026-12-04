@@ -1,3 +1,4 @@
+import { requireAnySteward } from "@/lib/auth";
 import { fallbackLesson, fallbackQuestions } from "@/lib/fallback";
 import { asStrings, completeJson } from "@/lib/llm";
 import type { Outcome } from "@/lib/types";
@@ -11,6 +12,8 @@ function outcomeOf(value: unknown): Outcome {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAnySteward(request);
+  if (denied) return denied;
   const body = (await request.json().catch(() => null)) as {
     phase?: string;
     outcome?: string;

@@ -1,4 +1,5 @@
-import { getChurch } from "@/lib/cache";
+import { requireSteward, validChurchId } from "@/lib/auth";
+import { loadChurch } from "@/lib/store";
 import { draftContext, fallbackDraft } from "@/lib/step-draft";
 import { completeJson } from "@/lib/llm";
 import { NextResponse } from "next/server";
@@ -12,7 +13,10 @@ export async function POST(request: Request) {
     tacticId?: string;
     step?: string;
   } | null;
-  const church = body?.churchId ? getChurch(body.churchId) : null;
+  if (!validChurchId(body?.churchId)) return NextResponse.json({ error: "missing" }, { status: 400 });
+  const denied = await requireSteward(request, body.churchId);
+  if (denied) return denied;
+  const church = await loadChurch(body.churchId);
   const seed = church?.seeds.find((item) => item.id === body?.seedId);
   const step = body?.step?.trim() ?? "";
   if (!church || !seed || !step) return NextResponse.json({ error: "missing" }, { status: 400 });
