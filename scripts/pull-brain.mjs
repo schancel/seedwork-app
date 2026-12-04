@@ -14,7 +14,7 @@ const root = process.cwd();
 const dest = path.join(root, "brain");
 const seed = path.join(root, "brain-seed");
 const repo = "https://github.com/tylerkstevens/seedwork-brain.git";
-const folders = ["playbook", "tactics", "issues", "civics", "prompts", "lessons"];
+const folders = ["playbook", "tactics", "issues", "civics", "prompts", "lessons", "causes"];
 
 function markdownCount(dir) {
   if (!fs.existsSync(dir)) return 0;

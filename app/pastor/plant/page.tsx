@@ -45,10 +45,34 @@ function Plant({ id }: { id: string }) {
   /* The activity check: shown once per goal text; "Keep my words" accepts it as written. */
   const [checking, setChecking] = useState(false);
   const [keptLine, setKeptLine] = useState("");
+  const [causeId, setCauseId] = useState<string | null>(null);
   const { t, locale } = useI18n();
+
+  /* ?cause=<id>: start the work from a confirmed cause. The name and the harvest line are prefilled; the pastor can edit both. */
+  useEffect(() => {
+    if (!church || topicId) return;
+    const id = new URLSearchParams(window.location.search).get("cause");
+    const cause = id ? church.causes?.find((item) => item.id === id && item.status === "confirmed") : undefined;
+    if (!cause) return;
+    const counts = new Map<string, number>();
+    for (const voice of church.voices) if (voice.causeId === cause.id) counts.set(voice.topicId, (counts.get(voice.topicId) ?? 0) + 1);
+    const common = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? cause.topics?.[0] ?? OTHER_TOPIC.id;
+    setCauseId(cause.id);
+    setTopicId(common);
+    setName(cause.name);
+    setWhy(t("pastor.plant.fromCause", { name: cause.name }));
+    void fetch(`/api/cause?churchId=${encodeURIComponent(church.id)}`, { cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<{ types?: { id: string; harvestWhen: string }[] }>) : null))
+      .then((data) => {
+        const line = data?.types?.find((type) => type.id === cause.typeId)?.harvestWhen;
+        if (line) setWinLine((current) => current || line);
+      })
+      .catch(() => undefined);
+  }, [church, topicId, t]);
 
   useEffect(() => {
     if (!church || topicId) return;
+    if (new URLSearchParams(window.location.search).get("cause")) return;
     const topic = new URLSearchParams(window.location.search).get("topic");
     if (!topic) return;
     setTopicId(topic);
@@ -108,6 +132,7 @@ function Plant({ id }: { id: string }) {
         churchId: church!.id,
         op: "plant",
         topicId,
+        causeId: causeId ?? undefined,
         name,
         need,
         winLine,

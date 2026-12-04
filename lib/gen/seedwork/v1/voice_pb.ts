@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file seedwork/v1/voice.proto.
  */
 export const file_seedwork_v1_voice: GenFile = /*@__PURE__*/
-  fileDesc("ChdzZWVkd29yay92MS92b2ljZS5wcm90bxILc2VlZHdvcmsudjEiIAoEQXJlYRILCgNsYXQYASABKAESCwoDbG5nGAIgASgBIrMBChJTdWJtaXRWb2ljZVJlcXVlc3QSEQoJY2h1cmNoX2lkGAEgASgJEgwKBHRleHQYAiABKAkSEgoFcGhvdG8YAyABKAxIAIgBARISCgpwaG90b190eXBlGAQgASgJEg0KBXdoZXJlGAUgASgJEgwKBHdoZW4YBiABKAkSJAoEYXJlYRgHIAEoCzIRLnNlZWR3b3JrLnYxLkFyZWFIAYgBAUIICgZfcGhvdG9CBwoFX2FyZWEiuwEKE1N1Ym1pdFZvaWNlUmVzcG9uc2USEAoIdG9waWNfaWQYASABKAkSEwoLdG9waWNfdGl0bGUYAiABKAkSFAoHc2VlZF9pZBgDIAEoCUgAiAEBEhYKCXNlZWRfbmFtZRgEIAEoCUgBiAEBEhIKCm5laWdoYm91cnMYBSABKA0SDgoGb3RoZXJzGAYgASgNEhEKCWR1cGxpY2F0ZRgHIAEoCEIKCghfc2VlZF9pZEIMCgpfc2VlZF9uYW1lYgZwcm90bzM");
+  fileDesc("ChdzZWVkd29yay92MS92b2ljZS5wcm90bxILc2VlZHdvcmsudjEiIAoEQXJlYRILCgNsYXQYASABKAESCwoDbG5nGAIgASgBIrMBChJTdWJtaXRWb2ljZVJlcXVlc3QSEQoJY2h1cmNoX2lkGAEgASgJEgwKBHRleHQYAiABKAkSEgoFcGhvdG8YAyABKAxIAIgBARISCgpwaG90b190eXBlGAQgASgJEg0KBXdoZXJlGAUgASgJEgwKBHdoZW4YBiABKAkSJAoEYXJlYRgHIAEoCzIRLnNlZWR3b3JrLnYxLkFyZWFIAYgBAUIICgZfcGhvdG9CBwoFX2FyZWEi5wEKE1N1Ym1pdFZvaWNlUmVzcG9uc2USEAoIdG9waWNfaWQYASABKAkSEwoLdG9waWNfdGl0bGUYAiABKAkSFAoHc2VlZF9pZBgDIAEoCUgAiAEBEhYKCXNlZWRfbmFtZRgEIAEoCUgBiAEBEhIKCm5laWdoYm91cnMYBSABKA0SDgoGb3RoZXJzGAYgASgNEhEKCWR1cGxpY2F0ZRgHIAEoCBIZCgxjYXVzZV9vdGhlcnMYCCABKA1IAogBAUIKCghfc2VlZF9pZEIMCgpfc2VlZF9uYW1lQg8KDV9jYXVzZV9vdGhlcnNiBnByb3RvMw");
 
 /**
  * A rough area, already rounded to two decimals (about 1 km) on the phone.
@@ -127,6 +127,14 @@ export type SubmitVoiceResponse = Message<"seedwork.v1.SubmitVoiceResponse"> & {
    * @generated from field: bool duplicate = 7;
    */
   duplicate: boolean;
+
+  /**
+   * Set only when the voice joined no work and is linked to a cause the pastor confirmed:
+   * how many other reports may share that cause. Never the cause's name.
+   *
+   * @generated from field: optional uint32 cause_others = 8;
+   */
+  causeOthers?: number | undefined;
 };
 
 /**

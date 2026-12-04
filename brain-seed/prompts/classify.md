@@ -6,6 +6,8 @@ Prefer an existing problem when the post is about the same real-world gap. Creat
 
 Known issue files: clinic-medicines, water, school-fees, roads.
 
+`causeTypes` lists common physical causes by id, each with the topics it can explain. If the post clearly describes the symptom of one of them, return its id as `causeType`; otherwise return null. Choose only from the listed ids. Never name a place, a person, an office or a reason.
+
 Return JSON only:
 
 {
@@ -13,5 +15,6 @@ Return JSON only:
   "title": "plain name of the problem",
   "summary": "one sentence",
   "issueId": "clinic-medicines | water | school-fees | roads | null",
-  "isNew": true
+  "isNew": true,
+  "causeType": "one of the causeTypes ids, or null"
 }

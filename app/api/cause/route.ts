@@ -1,0 +1,68 @@
+import { requireSteward, validChurchId } from "@/lib/auth";
+import { CAUSE_OPS, type CauseBody, type CauseResult } from "@/lib/cause-ops";
+import { applyReasoned, reasonCause, type ApplyOutcome } from "@/lib/cause-reason";
+import { placeShapeOk } from "@/lib/cause-core";
+import { loadCauseTypes } from "@/lib/causes";
+import type { Church } from "@/lib/domain";
+import { json } from "@/lib/http";
+import { allow, refuse, tooMany } from "@/lib/rate-limit";
+import { OpError } from "@/lib/seed-ops";
+import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
+
+export const dynamic = "force-dynamic";
+
+/** Steward only: the hint catalogue fields the pastor screens show (health risk, harvest hint). */
+export async function GET(request: Request) {
+  const churchId = new URL(request.url).searchParams.get("churchId");
+  if (!validChurchId(churchId)) return refuse(request, 400, "missing", { error: "missing" });
+  const denied = await requireSteward(request, churchId);
+  if (denied) return denied;
+  return json({ types: loadCauseTypes().map((type) => ({ id: type.id, healthRisk: type.healthRisk, harvestWhen: type.harvestWhen, howToCheck: type.howToCheck })) });
+}
+
+/**
+ * Steward only. Ops: confirm, reject, unlink, link, create (lib/cause-ops.ts), and `reason`:
+ * "Look for a shared cause" on one place (one model call and a few news searches, MODEL_LIMIT).
+ * Nothing here is ever published to Nostr.
+ */
+export async function POST(request: Request) {
+  const body = (await request.json().catch(() => null)) as CauseBody | null;
+  if (!body || !validChurchId(body.churchId) || typeof body.op !== "string") return refuse(request, 400, "missing", { error: "missing" });
+  const { churchId, op } = body;
+  if (op !== "reason" && !Object.hasOwn(CAUSE_OPS, op)) return refuse(request, 400, "op", { error: "op" });
+  const denied = await requireSteward(request, churchId);
+  if (denied) return denied;
+  if (!(await allow(op === "reason" ? "MODEL_LIMIT" : "SEED_CHURCH_LIMIT", churchId))) return tooMany(request);
+
+  if (op === "reason") {
+    const place = (body.place ?? "").trim();
+    if (!placeShapeOk(place)) return refuse(request, 400, "causePlace");
+    const church = await loadChurch(churchId);
+    if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
+    /* The model and the news run outside mutateChurch (it may retry); only the result is saved. */
+    const reasoned = await reasonCause(church, place);
+    if (!reasoned) return json({ church, outcome: "none" });
+    let saved: { church: Church; result: ApplyOutcome } | null;
+    try {
+      saved = await mutateChurch(churchId, (fresh) => applyReasoned(fresh, reasoned));
+    } catch (error) {
+      if (error instanceof ConflictError) return refuse(request, 409, "busy", { error: "busy" });
+      throw error;
+    }
+    if (!saved) return refuse(request, 404, "unknown", { error: "unknown" });
+    const { outcome, cause } = saved.result;
+    return json({ church: saved.church, outcome: outcome === "rejected" ? "none" : outcome, causeId: cause?.id });
+  }
+
+  let saved: { church: Church; result: CauseResult } | null;
+  try {
+    const now = Date.now();
+    saved = await mutateChurch(churchId, (church) => CAUSE_OPS[op](church, body, now));
+  } catch (error) {
+    if (error instanceof OpError) return refuse(request, error.status, error.key ?? error.code, error.key ? {} : { error: error.code });
+    if (error instanceof ConflictError) return refuse(request, 409, "busy", { error: "busy" });
+    throw error;
+  }
+  if (!saved) return refuse(request, 404, "unknown", { error: "unknown" });
+  return json({ church: saved.church, ...saved.result });
+}

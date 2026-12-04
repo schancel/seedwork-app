@@ -104,4 +104,6 @@ export const neighbour = {
   "seed.lendLine": "Mufundisi wako anoona zita rako rekudanwa pane vabatsiri. Vavakidzani vanoona huwandu chete.",
   "seed.nicknameLabel": "Zita rekudanwa (ripi neripi raunoda)",
   "seed.nextPastor": "Mufundisi wako achasarudza nhanho inotevera.",
+  /* root causes: added keys (DRAFT) */
+  "receipt.mayShareCause": "{count, plural, one {Zvawataura zvingava nechikonzero chimwe chete nezvimwe # zvakataurwa.} other {Zvawataura zvingava nechikonzero chimwe chete nezvimwe # zvakataurwa.}}",
 } satisfies Partial<Record<keyof typeof en, string>>;

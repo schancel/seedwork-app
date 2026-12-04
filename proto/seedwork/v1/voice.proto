@@ -29,4 +29,7 @@ message SubmitVoiceResponse {
   uint32 neighbours = 5;
   uint32 others = 6;
   bool duplicate = 7;
+  // Set only when the voice joined no work and is linked to a cause the pastor confirmed:
+  // how many other reports may share that cause. Never the cause's name.
+  optional uint32 cause_others = 8;
 }

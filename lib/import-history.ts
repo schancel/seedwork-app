@@ -5,6 +5,7 @@
  */
 import vendored from "../demo/history/export.json";
 import { placeLabel, prettyWhen, stewardName, type Church, type Handover, type HistoryEntry, type HistoryKind, type Lesson, type Milestone, type MilestoneTask, type Outcome, type Seed, type Stage, type Voice } from "./domain";
+import { keywordType, knownPlaces, proposeCause, voiceSaid } from "./causes";
 import { simulatedArea } from "./demo-areas";
 import { backfillGoal, goalFromLine } from "./harvest-goal";
 import { plainWords, proposeNext, stageFromMilestones } from "./milestones";
@@ -37,7 +38,7 @@ function presentGarden(seeds: Seed[], voices: Voice[]): void {
 type Loose = Record<string, unknown>;
 
 /** Bump when export.json or the demo shape changes, so a stored demo church reseeds. */
-export const HISTORY_STAMP = "vendored:v13";
+export const HISTORY_STAMP = "vendored:v14";
 
 export function historyStamp(): string {
   return HISTORY_STAMP;
@@ -110,7 +111,7 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
 
   const stewards = asArray(root.stewards).map((row) => asRecord(row)).filter((row): row is Loose => Boolean(row));
   const current = stewards[stewards.length - 1];
-  return {
+  const church: Church = {
     id: "hills",
     name: pickString(root, ["church", "name"], "Hills Community Church"),
     pastorName: current ? stewardName(pickString(current, ["name"], "Steward")) : "Steward",
@@ -125,6 +126,20 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
     seeds: yearSeeds,
     lessons: [],
   };
+  simulatedCauses(church);
+  return church;
+}
+
+/**
+ * The demo runs the same rules as a live voice (keyword path, no model, no news) over the
+ * one-year window. Every cause stays proposed and the Listening card says SIMULATED. Nothing
+ * is scripted: the simulated history has no causal structure, so few causes, or none, is fine.
+ */
+function simulatedCauses(church: Church): void {
+  const places = knownPlaces(church);
+  for (const voice of [...church.voices].sort((a, b) => a.createdAt - b.createdAt)) {
+    proposeCause(church, voice, keywordType(voiceSaid(voice), voice.topicId), voice.createdAt, places);
+  }
 }
 
 function seedOverlapsYear(seed: Seed): boolean {

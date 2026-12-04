@@ -17,6 +17,8 @@ export type Voice = {
   area?: string;
   where?: string;
   when?: string;
+  /** The likely root cause this voice may share with others (lib/causes.ts). Reads as its cause's status. */
+  causeId?: string;
   createdAt: number;
 };
 
@@ -131,6 +133,8 @@ export type Seed = {
   history: HistoryEntry[];
   /** Every change to the harvest goal after planting, oldest first. The pastor and a mentor see it. */
   goalChanges?: { at: number; from: string; to: string }[];
+  /** The confirmed cause this work was started from. */
+  causeId?: string;
   createdAt: number;
 };
 
@@ -171,6 +175,40 @@ export type Church = {
   voices: Voice[];
   seeds: Seed[];
   lessons: Lesson[];
+  /** Possible and likely root causes. Older docs have none. Steward-only: never in the neighbour or mentor views. */
+  causes?: Cause[];
+};
+
+export type CauseStatus = "proposed" | "confirmed" | "rejected";
+
+/** A news story the brain was shown when it reasoned about a cause. Steward-only. */
+export type CauseEvidence = { url: string; headline: string; date: string; source: string };
+
+/**
+ * A root cause at one place. The brain proposes ("possible shared cause"), the pastor confirms
+ * ("likely cause") or rejects. The name is built from thing + state + place, or written by the pastor.
+ */
+export type Cause = {
+  id: string;
+  /** Catalogue hint id (brain/causes), or null when reasoned beyond the hints or written by the pastor. */
+  typeId: string | null;
+  /** The physical thing and its state ("Water pump station", "without power"). Absent when the pastor wrote the name. */
+  thing?: string;
+  state?: string;
+  /** One suburb, 1 to 3 capitalised words (the seedPlace shape). */
+  place: string;
+  name: string;
+  status: CauseStatus;
+  origin?: "keyword" | "reasoned" | "pastor";
+  /** Topics the cause may explain. For a catalogue hint, its symptom chain. */
+  topics?: string[];
+  reasoning?: string;
+  howToCheck?: string;
+  evidence?: CauseEvidence[];
+  healthRisk?: boolean;
+  /** A reasoned cause: "likely-if-checked" when the voices and the news point the same way. Still only "possible" until the pastor confirms. */
+  confidence?: "possible" | "likely-if-checked";
+  createdAt: number;
 };
 
 export const STAGES: Stage[] = ["seed", "sprout", "plant", "harvest"];

@@ -63,6 +63,8 @@ Plain everyday register: how a pastor and a neighbour in Harare (Shona) or Bulaw
 | Story (year in review) | Nyaya | Indaba | |
 | simulated / demo | zvekuedza (hazvisi zvechokwadi) | okokuhlola (akusikho okweqiniso) | Must say "not real". |
 | meeting | kusangana, musangano wechechi | umhlangano webandla | Say whose meeting; a bare "musangano" can sound like a rally. |
+| likely cause (a physical root cause the pastor confirmed) | chikonzero chingangoita | imbangela engaba khona | **DRAFT, NEEDS NATIVE-SPEAKER CHECK**, including whether chikonzero / imbangela leans towards "who is to blame". The product meaning is one broken physical thing (a pump, a sewer), never a person, an office or a reason. If either word reads as blame, pick a word for "what is behind it" instead. |
+| possible shared cause (proposed by the brain, not yet confirmed) | chikonzero chingave chakafanana | imbangela engaba ngefanayo | **DRAFT, NEEDS NATIVE-SPEAKER CHECK**. Must read as "maybe", weaker than "likely". |
 
 Stage names: Seed, Sprout, Plant, Harvest = **Kutanga, Kumera, Kukura, Zvagadziriswa** (sn) / **Ukuqala, Ukuhluma, Ukukhula, Kulungisiwe** (nd). Infinitive nouns, so they need no agreement with "basa" / "umsebenzi".
 
@@ -85,7 +87,7 @@ Stage names: Seed, Sprout, Plant, Harvest = **Kutanga, Kumera, Kukura, Zvagadzir
 
 Safety-critical first. A wrong word here can put someone at risk or lose a church its record.
 
-1. **Who sees what.** "No name or number needed. Only your pastor reads what you send." "Only your pastor reads this. Your pastor may show a few lines to a senior pastor for advice, never your name or place." "Only your pastor sees this, rounded to about 1 km." "(only your pastor sees it)". The mentor notices ("A mentor sees your church's totals, never neighbours' words"). "No places or photos". Map "Only you see it". Must not promise more privacy than the screen says.
+1. **Who sees what.** "No name or number needed. Only your pastor reads what you send." "Only your pastor reads this. Your pastor may show a few lines to a senior pastor for advice, never your name or place." "Only your pastor sees this, rounded to about 1 km." "(only your pastor sees it)". The mentor notices ("A mentor sees your church's totals, never neighbours' words"). "No places or photos". Map "Only you see it". The receipt line "Your report may share a cause with N others" and the mentor line "N likely causes · may explain X% of the last 30 days" (counts only, never a cause's name or place). Must not promise more privacy than the screen says.
 2. **Rough-area consent.** "Add my rough area", "Rough area added, to about 1 km", "Couldn't find your area. You can still send without it." Must say *rough* and *optional*.
 3. **Sign-in and handover.** Passphrase, church code, "signs out every other device", the handover steps, the 24 key words, "shown only now", "works once, for 7 days".
 4. **Nostr warning.** Publishing is public and permanent; neighbours' voices are never published.

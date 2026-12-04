@@ -411,3 +411,24 @@ One Playwright journey: the pastor opens Listening, confirms a possible cause, s
 - numeric confidence;
 - a home-screen nudge to check possible causes;
 - a "new since you confirmed" marker (G3 was accepted without one).
+
+---
+
+## Decisions taken at build (4 Dec 2026)
+
+- **G1: reviser A adopted.** A Where value that hits the banned list never becomes a known place (`cleanPlace` in `lib/cause-core.ts`).
+- **R1 fixed.** A whole city ("Harare", and the other city names in `CITY_NAMES`) is never a known place, from any source. The vendored history's place, "Harare high-density suburb", fails the place shape and is dropped too.
+- Known places drop a trailing section number ("Glen View 7" reads as "Glen View"). A value typed all in lower case is title-cased; a mixed-case value must already fit the shape, so a phrase never becomes a place.
+- "Shared" means at least two reports: a proposed cause with one linked voice is stored but listed under "Possible shared causes to check" only when a second report links to it.
+- The "seed" to "the work" English pass (C20) is a separate change. New strings use "the work".
+
+## Addendum: reasoned causes with news evidence (user decision)
+
+The author changed C2, C5 and C8 after the run. Where this addendum and the ledger disagree, this addendum wins.
+
+1. **The catalogue is hints, not an allow-list.** `brain/causes/` lists common physical causes and their symptom chains as examples for the model. The model may reason towards a cause that is not in it. The automatic per-voice proposal (C5) stays cheap and catalogue-based: the classify call returns a catalogue id or null, and with no key the catalogue keywords pick one.
+2. **"Look for a shared cause" (the pastor asks).** On Listening, each place with at least two reports in the last 30 days has a button. One tap is one model call plus a few news searches, under the existing `MODEL_LIMIT`. This brings back C6's button in a narrower form: one place, on request, never in the background.
+3. **News as evidence.** `lib/news.ts` searches FairGazette's public story search (`NEWS_SEARCH_URL` in `wrangler.jsonc`, no key). Queries are built only from the place and fixed physical words, in the area form `<term> within:50mi(<Place>)` plus one near the city; if those find nothing, bare physical terms are tried. Every result is filtered in code: it must name the place (or the city, for the area form) and a physical term. Results are deduplicated, newest first, at most eight, and cached per query in the isolate. A neighbour's words, a name or a rough area never go into a query. A timeout or failure reads as "no news found".
+4. **Structured output only.** The model returns `{thing, state, place, hintId, topicsExplained, confidence, reasoning, evidence, howToCheck}`. The server checks the place is the one asked about, keeps only topics raised there, trims the reasoning to two sentences, and keeps evidence only when it cites a supplied news id or URL (headline, date and source are taken from the search, not from the model). The name is built from thing + state + place, never free model text.
+5. **Safety gate.** If the thing, state, reasoning or check hits the banned list, the whole answer is discarded and the pastor sees "No clear physical cause found." News links are shown to the pastor only ("From the news: …" with source and date); never to neighbours or mentors, never published. The pastor still confirms or rejects, and a rejected thing at a place is never proposed again.
+6. **No key.** The button falls back to the catalogue keywords over the place's voices (the type most of them point to; a tie gives none). No news is searched.

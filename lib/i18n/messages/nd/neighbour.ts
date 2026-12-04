@@ -104,4 +104,6 @@ export const neighbour = {
   "seed.lendLine": "Umfundisi wakho ubona ibizo lakho lokudlala ohlwini lwabasizi. Omakhelwane babona inani kuphela.",
   "seed.nicknameLabel": "Ibizo lokudlala (loba yiliphi olithandayo)",
   "seed.nextPastor": "Umfundisi wakho uzakhetha isinyathelo esilandelayo.",
+  /* root causes: added keys (DRAFT) */
+  "receipt.mayShareCause": "{count, plural, one {Okubikileyo kungaba lembangela efanayo lomunye umbiko #.} other {Okubikileyo kungaba lembangela efanayo leminye imibiko #.}}",
 } satisfies Partial<Record<keyof typeof en, string>>;

@@ -12,7 +12,7 @@ export type BrainFile = {
   body: string;
 };
 
-const FOLDERS = ["playbook", "tactics", "issues", "civics", "prompts", "lessons"] as const;
+const FOLDERS = ["playbook", "tactics", "issues", "civics", "prompts", "lessons", "causes"] as const;
 
 function parseFrontmatter(raw: string): { data: Record<string, string>; body: string } {
   const text = raw.replace(/^\uFEFF/, "");

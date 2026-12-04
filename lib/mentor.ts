@@ -1,6 +1,7 @@
 import { isClosed, isResting, spoken, type Church, type HistoryKind, type Seed, type Stage } from "./domain";
 import { currentMilestone, proposedMilestone } from "./milestones";
 import { topicById } from "./topics";
+import { pareto } from "./cause-core";
 
 /**
  * What a mentor may see. Built from the church doc by allow-listing fields,
@@ -21,6 +22,10 @@ export type MentorTotals = {
   harvests: number;
   /** Latest voice or seed history entry, ms. 0 when none. */
   lastActivity: number;
+  /** Causes the pastor confirmed. A count only: never names, types or places (C17). */
+  confirmedCauses: number;
+  /** Share (0–1) of the last 30 days' voices those causes may explain, C10 unit. */
+  explainedShare30: number;
 };
 
 export function mentorTotals(church: Church, now = Date.now()): MentorTotals {
@@ -53,6 +58,8 @@ export function mentorTotals(church: Church, now = Date.now()): MentorTotals {
     seedsByStage,
     harvests,
     lastActivity: Math.min(lastActivity, now),
+    confirmedCauses: (church.causes ?? []).filter((cause) => cause.status === "confirmed").length,
+    explainedShare30: pareto(church, now, 30).share,
   };
 }
 

@@ -13,24 +13,26 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `voice.anonymous` | Your voice is anonymous, and the Steward listens. | Ilizwi lakho kalilalo ibizo lakho, njalo umfundisi uyalalela. | |
 | [ ] | `voice.areaOnlyPastor` | (only your pastor sees it) | (ngumfundisi wakho kuphela oyibonayo) | |
 | [ ] | `voice.tagline` | Converting moral authority into people power | Ukwethenjwa okuguquka kube ngumsebenzi esiwenza ndawonye | |
-| [ ] | `mentor.home.line` | Totals only. Neighbours' words stay with their church. | Amanani kuphela. Amazwi omakhelwane ahlala ebandleni labo. | |
-| [ ] | `mentor.link.line` | Enter the code the steward gave you. It works once. | Faka ikhodi oyiphiwe ngumfundisi. Isebenza kanye kuphela. | |
-| [ ] | `mentor.kept.who` | Only the steward and the mentor see this list. | Ngumfundisi lomeluleki kuphela ababona loluhlu. | |
-| [ ] | `mentor.church.notShared` | The steward has not shared the seed list. | Umfundisi kakakabelani ngohlu lwemisebenzi. | |
-| [ ] | `mentor.church.shared` | The steward shared the seed list. Neighbours' words and helpers stay private. | Umfundisi wabelane ngohlu lwemisebenzi. Amazwi omakhelwane labasizi ahlala eyimfihlo. | |
-| [ ] | `mentor.question.addedWords` | The steward added neighbours' words. | Umfundisi wengeze amazwi omakhelwane. | |
-| [ ] | `mentor.question.words` | Neighbours' words, shared by the steward | Amazwi omakhelwane, abelwe ngumfundisi | |
-| [ ] | `mentor.question.factsOnly` | Facts, questions and options. The steward decides. | Amaqiniso, imibuzo lokungakhethwa. Umfundisi nguye okhethayo. | |
-| [ ] | `mentor.question.inGuide` | In the shared guide. Every church's companion can cite it. | Kusegwalweni elabelwana ngalo. I-Seedwork ingakutshela wonke amabandla. | |
-| [ ] | `mentor.question.shareWarning` | Every church's companion will be able to cite this answer. The question and the church's name stay out. | I-Seedwork izakwazi ukutshela wonke amabandla le mpendulo. Umbuzo lebizo lebandla kakungeni. | |
+| [ ] | `receipt.mayShareCause` | {count, plural, one {Your report may have the same cause as # other report.} other {Your report may have the same cause as # other reports.}} | {count, plural, one {Okubikileyo kungaba lembangela efanayo lomunye umbiko #.} other {Okubikileyo kungaba lembangela efanayo leminye imibiko #.}} | |
+| [ ] | `mentor.home.causes` | {count, plural, one {# likely cause · may explain {percent}% of reports in the last 30 days} other {# likely causes · may explain {percent}% of reports in the last 30 days}} | {count, plural, one {Imbangela # engaba khona · ingachaza {percent}% yemibiko ensukwini ezingu-30 ezedlulileyo} other {Izimbangela # ezingaba khona · zingachaza {percent}% yemibiko ensukwini ezingu-30 ezedlulileyo}} | |
+| [ ] | `mentor.home.line` | Totals only, unless your pastor shares a seed or includes neighbours' words in a question. | Amanani kuphela, ngaphandle kokuthi umfundisi wakho abelane ngomsebenzi loba afake amazwi omakhelwane embuzweni. | |
+| [ ] | `mentor.link.line` | Enter the code your pastor gave you. It works once. | Faka ikhodi oyiphiwe ngumfundisi wakho. Isebenza kanye kuphela. | |
+| [ ] | `mentor.kept.who` | This list is yours and your pastor's. Answers marked “In the shared guide” can be cited by any church's companion, without names. | Uhlu lolu ngolwakho lolomfundisi wakho. Izimpendulo ezithi “Embhalweni owabelwanayo” zingasetshenziswa yiloba yiliphi ibandla, ngaphandle kwamabizo. | |
+| [ ] | `mentor.church.notShared` | Your pastor has not shared the seed list. | Umfundisi wakho kakabelani uhlu lwemisebenzi. | |
+| [ ] | `mentor.church.shared` | Your pastor shared the seed list. Neighbours' words and helpers stay private. | Umfundisi wabelane ngohlu lwemisebenzi. Amazwi omakhelwane labasizi ahlala eyimfihlo. | |
+| [ ] | `mentor.question.addedWords` | Your pastor added neighbours' words. | Umfundisi wengeze amazwi omakhelwane. | |
+| [ ] | `mentor.question.words` | Neighbours' words, shared by your pastor | Amazwi omakhelwane, abelwe ngumfundisi | |
+| [ ] | `mentor.question.factsOnly` | Facts, questions and options. The pastor decides. | Amaqiniso, imibuzo lokungakhethwa. Umfundisi nguye okhethayo. | |
+| [ ] | `mentor.question.inGuide` | In the shared guide. Any church's companion can cite it, without names. | Kusegwalweni elabelwana ngalo. I-Seedwork ingakutshela wonke amabandla. | |
+| [ ] | `mentor.question.shareWarning` | Any church's companion will be able to cite this answer. The question, the church's name and your name stay out. Take out any neighbour's words or place names first. | I-Seedwork izakwazi ukutshela loba yiliphi ibandla impendulo le. Umbuzo, ibizo lebandla lebizo lakho akuhambi. Kuqala susa amazwi omakhelwane loba amabizo ezindawo. | |
 | [ ] | `errors.forbidden` | That belongs to another church. | Lokho kungokwelinye ibandla. | |
 | [ ] | `pastor.more.map` | Rough areas where neighbours raised problems. Only you see it. | Izindawo, hatshi khona kanye, lapho omakhelwane abakhuluma khona ngezinkinga. Nguwe kuphela obonayo. | |
-| [ ] | `pastor.map.line` | Where neighbours shared a rough area, about 1 km. Only you see this. | Lapho omakhelwane abatshengise khona indawo yabo, kufika ku-1 km. Nguwe kuphela obona lokhu. | |
+| [ ] | `pastor.map.line` | Where neighbours shared a rough area, about 1 km. Only you see the dots. | Lapho omakhelwane abatshengise khona indawo yabo, kufika ku-1 km. Nguwe kuphela obona lokhu. | |
 | [ ] | `pastor.map.none` | No neighbour has shared a rough area yet. | Kakulamakhelwane osetshengise indawo yakhe. | |
 | [ ] | `pastor.voices.roughArea` | Rough area: | Indawo: | |
 | [ ] | `pastor.ask.sees` | They see the seed, the harvest goal, the milestone and your last three notes. | Ubona umsebenzi, injongo yokulungisa, isigaba, lemibhalo yakho emithathu yokucina. | |
 | [ ] | `pastor.ask.include` | Include neighbours' words (up to 5, no places or photos) | Faka amazwi omakhelwane (kufika ku-5, kungelandawo kumbe izithombe) | |
-| [ ] | `pastor.mentors.line` | A mentor sees your church's totals, never neighbours' words. You can ask them about a seed. | Umeluleki ubona amanani ebandla lakho kuphela, hatshi amazwi omakhelwane. Ungambuza ngomsebenzi. | |
+| [ ] | `pastor.mentors.line` | Your mentor sees totals only, unless you share the seed list or include neighbours' words in a question. Never helpers' names or numbers, and never photos. | Umeluleki wakho ubona amanani kuphela, ngaphandle kokuthi wabelane ngohlu lwemisebenzi loba ufake amazwi omakhelwane embuzweni. Hatshi amabizo loba izinombolo zabasizi, njalo hatshi imifanekiso. | |
 | [ ] | `pastor.mentors.share` | Share the seed list (names, goals, milestones, history) | Abelana ngohlu lwemisebenzi (amabizo, izinjongo, izigaba, umlando) | |
 | [ ] | `pastor.mentors.code` | Give this code to your mentor. They sign in at {url} and enter it. It works once, for 7 days, and is shown only now. | Nika umeluleki wakho ikhodi le. Ungena ku-{url} ayifake. Isebenza kanye kuphela, okwensuku ezi-7, njalo itshengiswa khathesi kuphela. | |
 | [ ] | `pastor.mentors.removeQ` | Remove this mentor? Their questions close. | Susa umeluleki lo? Imibuzo yakhe izavalwa. | |
@@ -55,10 +57,10 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `common.signOut` | Sign out | Phuma | |
 | [ ] | `common.passphrase` | Passphrase | Iphasiwedi | |
 | [ ] | `common.churchCode` | Church code | Ikhodi yebandla | |
-| [ ] | `common.mentorName` | Mentor name | Ibizo lomeluleki | |
+| [ ] | `common.mentorName` | Mentor ID | I-ID yomeluleki | |
 | [ ] | `common.tooManyTries` | Too many tries. Wait a minute. | Uzame kanengi. Linda umzuzu. | |
 | [ ] | `mentor.signIn.title` | Mentor sign in. | Ngena njengomeluleki. | |
-| [ ] | `mentor.signIn.wrong` | That mentor name or passphrase is not right. | Ibizo lomeluleki kumbe iphasiwedi akulunganga. | |
+| [ ] | `mentor.signIn.wrong` | That mentor ID, name or passphrase is not right. | I-ID, ibizo loba iphasiwedi yomeluleki akulunganga. | |
 | [ ] | `errors.wrongChurchLogin` | That church code or passphrase is not right. | Ikhodi yebandla kumbe iphasiwedi akulunganga. | |
 | [ ] | `errors.wrongMentorLogin` | That mentor name or passphrase is not right. | Ibizo lomeluleki kumbe iphasiwedi akulunganga. | |
 | [ ] | `errors.tooManyTries` | Too many tries. Wait a minute and try again. | Uzamile kanengi kakhulu. Linda umzuzu, uzame futhi. | |
@@ -70,14 +72,14 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `errors.badKeyWords` | Those are not 24 valid key words. | Lawa akusiwo amagama esikhiye angu-24 aqondileyo. | |
 | [ ] | `errors.badInviteCode` | That code is not right, has been used, or is more than 7 days old. | Leyo khodi kayilunganga, isisetshenzisiwe, kumbe isidlule insuku eziyi-7. | |
 | [ ] | `errors.crossSite` | That request came from another site. | Lesi sicelo sivela kwenye iwebhusayithi. | |
-| [ ] | `pastor.signIn.title` | Steward sign in. | Ukungena komfundisi. | |
+| [ ] | `pastor.signIn.title` | Pastor sign in. | Ukungena komfundisi. | |
 | [ ] | `pastor.signIn.demoLine` | The Hills demo is one congregation in Harare. | Isibonelo seHills libandla elilodwa eHarare. | |
 | [ ] | `pastor.signIn.wrong` | That church code or passphrase is not right. | Ikhodi yebandla kumbe iphasiwedi akulunganga. | |
 | [ ] | `pastor.key.title` | Church key | Isikhiye sebandla | |
-| [ ] | `pastor.key.line` | This key belongs to the community, and the steward can hand it on. | Isikhiye lesi ngesebandla, njalo umfundisi angasinika olandelayo. | |
+| [ ] | `pastor.key.line` | The church key is the church's signature on its own record. It stays with the church when the pastor changes. | Isikhiye sebandla siyisiginitsha yebandla emibhalweni yalo. Sihlala lebandla nxa umfundisi esintshintsha. | |
 | [ ] | `pastor.key.passLabel` | Your passphrase, to show or restore the key | Iphasiwedi yakho, ukuze utshengise kumbe ubuyise isikhiye | |
 | [ ] | `pastor.key.show` | Show the church key | Tshengisa isikhiye sebandla | |
-| [ ] | `pastor.key.words` | Write these 24 words down and keep them somewhere safe. Anyone with them can sign as this church. | Bhala phansi amazwi la angu-24 uwagcine endaweni ephephileyo. Loba ngubani olawo angasayina njengebandla leli. | |
+| [ ] | `pastor.key.words` | Write these 24 words down and keep them somewhere safe. Anyone with them can sign as this church until the next handover. | Bhala amazwi angu-24 la uwagcine endaweni ephephileyo. Loba ngubani olawo angasayina njengebandla leli kuze kube sekunikezeleni okulandelayo. | |
 | [ ] | `pastor.key.download` | Download a backup | Landa ikhophi yokugcina | |
 | [ ] | `pastor.restore.title` | Restore a saved key | Buyisa isikhiye esigciniweyo | |
 | [ ] | `pastor.restore.line` | Paste the 24 words to bring back a key this church used before. | Faka amazwi angu-24 ukuze ubuyise isikhiye ibandla leli elake lasisebenzisa. | |
@@ -86,11 +88,11 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `pastor.settings.keyNotShown` | The key could not be shown. | Isikhiye asikwazanga ukutshengiswa. | |
 | [ ] | `pastor.settings.restored` | Restored. This church now uses that key. | Sibuyisiwe. Ibandla leli selisebenzisa isikhiye leso. | |
 | [ ] | `pastor.settings.notRestored` | That key could not be restored. | Isikhiye leso asikwazanga ukubuyiswa. | |
-| [ ] | `pastor.handover.title` | Hand over to a new steward | Nikela kumfundisi olandelayo | |
-| [ ] | `pastor.handover.line` | Set a new passphrase and give it to the next steward. Every other device is signed out. | Beka iphasiwedi entsha uyinike umfundisi olandelayo. Wonke amanye amafoni lamakhompyutha ayaphuma. | |
-| [ ] | `pastor.handover.current` | Current passphrase | Iphasiwedi ekhona | |
-| [ ] | `pastor.handover.new` | New passphrase | Iphasiwedi entsha | |
-| [ ] | `pastor.handover.change` | Change passphrase | Guqula iphasiwedi | |
+| [ ] | `pastor.handover.title` | Hand over to a new pastor | Nikezela kumfundisi omutsha | |
+| [ ] | `pastor.handover.line` | Do this together with the new pastor. | Yenza lokhu kanye lomfundisi omutsha. | |
+| [ ] | `pastor.handover.current` | Your passphrase | Iphasiwedi yakho | |
+| [ ] | `pastor.handover.new` | The new pastor's passphrase | Iphasiwedi yomfundisi omutsha | |
+| [ ] | `pastor.handover.change` | Hand over | Nikezela | |
 | [ ] | `pastor.settings.passChanged` | Changed. Every other device is now signed out. | Iguqulwe. Wonke amanye amafoni lamakhompyutha asephumile. | |
 | [ ] | `pastor.settings.passNotChanged` | The passphrase was not changed. | Iphasiwedi kayiguqulwanga. | |
 | [ ] | `pastor.settings.signOutLine` | This signs you out on every phone and computer. | Lokhu kukuphumisa kuwo wonke amafoni lamakhompyutha. | |
@@ -101,8 +103,8 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 
 | OK | Key | English | Draft | Reviewer note |
 | --- | --- | --- | --- | --- |
-| [ ] | `pastor.nostr.title` | Publish to Nostr | Tshicilela ku-Nostr | |
-| [ ] | `pastor.nostr.line` | Public relays keep what they receive for good, and anyone can read it. | Ama-relay omphakathi agcina akwamukelayo kuze kube nini lanini, njalo loba ngubani angakubala. | |
+| [ ] | `pastor.nostr.title` | Public record | Imibhalo ebonwa yibo bonke | |
+| [ ] | `pastor.nostr.line` | On: your plant, step and harvest notes are posted to public servers (Nostr). Anyone can read them, and they stay for good. Neighbours' words are never posted. | Kuvuliwe: imibhalo yakho yokuqala, yezinyathelo leyokulungiswa ifakwa kumaseva abonwa yibo bonke (Nostr). Loba ngubani angayibala, njalo ihlala kokuphela. Amazwi omakhelwane kawafakwa. | |
 | [ ] | `pastor.nostr.on` | On | Kuvuliwe | |
 | [ ] | `pastor.nostr.off` | Off | Kuvaliwe | |
 
@@ -115,3 +117,19 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `demo.use` | Use the demo | Sebenzisa isibonelo | |
 | [ ] | `pastor.map.simulated` | Simulated areas | Izindawo zesibonelo (akusizo ezeqiniso) | |
 | [ ] | `pastor.story.simulated` | Simulated demo history, {from} to {to}. | Umlando wesibonelo (akusikho okweqiniso), {from} kuya ku-{to}. | |
+| [ ] | `pastor.causes.simulatedTag` | Simulated | Okokuhlola (akusikho okweqiniso) | |
+| [ ] | `pastor.causes.simulated` | Simulated: built from the demo history, not real reports. | Okokuhlola (akusikho okweqiniso): kwakhiwe kusukela emlandweni wesibonelo. | |
+
+## 6. The word for cause (chikonzero / imbangela): NEEDS NATIVE-SPEAKER CHECK
+
+| OK | Key | English | Draft | Reviewer note |
+| --- | --- | --- | --- | --- |
+| [ ] | `receipt.mayShareCause` | {count, plural, one {Your report may have the same cause as # other report.} other {Your report may have the same cause as # other reports.}} | {count, plural, one {Okubikileyo kungaba lembangela efanayo lomunye umbiko #.} other {Okubikileyo kungaba lembangela efanayo leminye imibiko #.}} | |
+| [ ] | `mentor.home.causes` | {count, plural, one {# likely cause · may explain {percent}% of reports in the last 30 days} other {# likely causes · may explain {percent}% of reports in the last 30 days}} | {count, plural, one {Imbangela # engaba khona · ingachaza {percent}% yemibiko ensukwini ezingu-30 ezedlulileyo} other {Izimbangela # ezingaba khona · zingachaza {percent}% yemibiko ensukwini ezingu-30 ezedlulileyo}} | |
+| [ ] | `pastor.causes.headline` | {count, plural, one {One likely cause may explain {percent}% of what neighbours raised in the last 30 days.} other {# likely causes may explain {percent}% of what neighbours raised in the last 30 days.}} | {count, plural, one {Imbangela eyodwa engaba khona ingachaza {percent}% yalokho okuphakanyiswe ngomakhelwane ensukwini ezingu-30 ezedlulileyo.} other {Izimbangela # ezingaba khona zingachaza {percent}% yalokho okuphakanyiswe ngomakhelwane ensukwini ezingu-30 ezedlulileyo.}} | |
+| [ ] | `pastor.causes.empty` | No likely causes yet. When you confirm one, it shows here. | Akukabi lembangela engaba khona. Nxa uvuma eyodwa, izabonakala lapha. | |
+| [ ] | `pastor.causes.possibleTitle` | Possible shared causes to check | Izimbangela ezingaba ngezifanayo okumele zihlolwe | |
+| [ ] | `pastor.causes.yes` | Yes, likely one cause | Yebo, mhlawumbe yimbangela eyodwa | |
+| [ ] | `pastor.causes.warn` | If you start the work from it, neighbours may see this name. Naming the broken thing is safer. | Nxa uqala umsebenzi ngayo, omakhelwane bangalibona leli bizo. Ukwetha into ephukileyo kuphephile. | |
+| [ ] | `pastor.causes.none` | No clear physical cause found. | Ayikho imbangela ecacileyo etholakeleyo. | |
+| [ ] | `pastor.seed.likelyCause` | Likely cause: {name} | Imbangela engaba khona: {name} | |

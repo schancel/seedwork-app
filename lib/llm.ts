@@ -30,6 +30,11 @@ export function asStrings(value: unknown, max = 6): string[] {
     .slice(0, max);
 }
 
+/** Whether a live model is configured. The key itself never leaves this module. */
+export function hasModel(): boolean {
+  return Boolean(process.env.TFF_API_KEY?.trim());
+}
+
 export async function completeJson(task: string, user: string): Promise<Record<string, unknown> | null> {
   const key = process.env.TFF_API_KEY?.trim();
   if (!key) return null;

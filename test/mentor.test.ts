@@ -48,7 +48,7 @@ describe("mentor totals", () => {
     expect(totals.voices90).toBe(recent);
     expect(totals.voicesByTopic.reduce((sum, topic) => sum + topic.count, 0)).toBe(recent);
     expect(Object.values(totals.seedsByStage).reduce((sum, n) => sum + n, 0)).toBe(source.seeds.length);
-    expect(Object.keys(totals).sort()).toEqual(["churchId", "harvests", "lastActivity", "name", "seedsByStage", "voices90", "voicesByTopic"]);
+    expect(Object.keys(totals).sort()).toEqual(["churchId", "confirmedCauses", "explainedShare30", "harvests", "lastActivity", "name", "seedsByStage", "voices90", "voicesByTopic"]);
   });
 });
 
