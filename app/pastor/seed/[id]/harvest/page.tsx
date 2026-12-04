@@ -1,8 +1,9 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
+import { Seedling } from "@/components/Seedling";
 import { spoken } from "@/lib/domain";
-import { useChurch } from "@/lib/use-church";
+import { touchChurch, useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -40,15 +41,23 @@ function Harvest({ churchId }: { churchId: string }) {
       body: JSON.stringify({ churchId, op: "harvest", seedId: seed!.id, story: story || seed!.winLine }),
     });
     setDone(true);
+    touchChurch("+1 win");
   }
 
   if (done) {
+    const line = `${church.name} just harvested: ${seed.name}.`;
     return (
-      <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-5xl font-semibold">Harvested.</h1>
-        <p className="mt-4 text-xl">{story || seed.winLine}</p>
+      <main className="mx-auto flex min-h-[78vh] max-w-[45rem] flex-col items-center justify-center px-6 text-center">
+        <div className="ceremony">
+          <Seedling stage="harvest" pulse size={220} />
+        </div>
+        <h1 className="mt-4 text-5xl font-semibold">Harvested.</h1>
+        <p className="mt-4 max-w-xl text-xl">{line}</p>
+        <a href={waLink(line)} className="mt-6 text-sm font-semibold text-leaf">
+          Share to WhatsApp
+        </a>
         <Link href={`/pastor/seed/${seed.id}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
-          See the win
+          Continue
         </Link>
       </main>
     );

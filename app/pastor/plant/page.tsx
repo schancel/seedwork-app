@@ -1,10 +1,23 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
+import { Seedling } from "@/components/Seedling";
 import { voiceCount } from "@/lib/domain";
-import { useChurch } from "@/lib/use-church";
+import { useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+
+const HARVEST_LINE: Record<string, string> = {
+  water: "The taps will run clear for a month",
+  sewage: "The council will fix the broken line",
+  ambulance: "A working ambulance will answer this suburb",
+  medicine: "The clinic will keep the essential medicines",
+  wetlands: "The vlei edge will stay free of new plots",
+  power: "The clinic road will keep its lights at night",
+  refuse: "The corner heap will be cleared each week",
+  roads: "A car will reach the clinic after rain",
+  "school-fees": "The school will take the levy in instalments",
+};
 
 export default function PlantPage() {
   return <PastorFrame>{(id) => <Plant id={id} />}</PastorFrame>;
@@ -31,6 +44,7 @@ function Plant({ id }: { id: string }) {
 
   if (!ready || !church) return <main className="min-h-[60vh]" />;
   const topics = [...church.topics].filter((topic) => voiceCount(church, topic.id) > 0).sort((a, b) => voiceCount(church, b.id) - voiceCount(church, a.id));
+  const harvestHint = HARVEST_LINE[topicId ?? ""] ?? "The need will be met, and people will see it.";
 
   async function help() {
     const response = await fetch("/api/choose", {
@@ -59,20 +73,21 @@ function Plant({ id }: { id: string }) {
   if (seedId) {
     return (
       <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-5xl font-semibold tracking-tight">Planted.</h1>
+        <Seedling stage="seed" pulse size={200} />
+        <h1 className="mt-4 text-5xl font-semibold tracking-tight">Planted.</h1>
         <p className="mt-4 text-xl">{church.name} planted “{name || "a seed"}”.</p>
-        <Link href={`/pastor/share?seed=${seedId}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
-          Share this seed
-        </Link>
-        <Link href={`/pastor/seed/${seedId}`} className="mt-4 text-sm font-semibold text-leaf">
-          Open the seed
+        <a href={waLink(`${church.name} just planted “${name || "a seed"}”.`)} className="mt-6 text-sm font-semibold text-leaf">
+          Share to WhatsApp
+        </a>
+        <Link href={`/pastor/seed/${seedId}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
+          Continue
         </Link>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-8">
+    <main className="mx-auto max-w-[45rem] px-6 py-8">
       <Link href="/pastor/voices" className="text-sm font-semibold text-leaf">
         Back
       </Link>
@@ -108,9 +123,12 @@ function Plant({ id }: { id: string }) {
           </label>
           <label className="mt-4 block text-sm font-semibold">
             Harvest when
-            <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={winLine} placeholder="The council will fix the line" onChange={(event) => setWinLine(event.target.value)} />
+            <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={winLine} placeholder={harvestHint} onChange={(event) => setWinLine(event.target.value)} />
           </label>
-          <p className="mt-2 text-sm text-ink/60">Write the goal in the future tense.</p>
+          <button type="button" className="mt-2 text-sm font-semibold text-leaf" onClick={() => setWinLine(harvestHint)}>
+            Help me write it
+          </button>
+          {winLine.trim() ? null : <p className="mt-2 text-sm text-ink/60">Write what harvest looks like.</p>}
           <button type="button" disabled={!name.trim() || !winLine.trim()} className="mt-6 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => setNamed(true)}>
             Continue
           </button>

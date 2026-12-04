@@ -16,12 +16,13 @@ export function Path({ seed }: { seed: Seed }) {
   );
 }
 
-export function Contribution({ church }: { church: Church }) {
+export function Contribution({ church, flash }: { church: Church; flash?: string }) {
   const wins = church.seeds.filter((seed) => seed.stage === "harvest").length;
   const year = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
   return (
-    <p className="text-sm text-ink/60">
+    <p className="text-[15px] font-medium text-ink/80">
       Since {year} · {church.voices.length} voices · {handsRaised(church)} hands · {stepsTaken(church)} steps · {wins} wins
+      {flash ? <span className="ml-2 font-semibold text-leaf">{flash}</span> : null}
     </p>
   );
 }

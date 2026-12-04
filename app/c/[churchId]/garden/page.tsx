@@ -25,8 +25,10 @@ export default function GardenPage() {
       </div>
       <div className="mt-4 grid gap-3">
         {growing.map((seed) => (
-          <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className={`rise flex items-center gap-3 rounded-3xl p-4 shadow-card ${isResting(seed) ? "bg-white/60 text-ink/50" : "bg-white"}`}>
-            <Seedling stage={seed.stage} size={84} />
+          <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className={`flex items-center gap-3 rounded-3xl p-4 shadow-card ${isResting(seed) ? "bg-white/60 text-ink/50" : "bg-white"}`}>
+            <span className="flex w-24 shrink-0 justify-center">
+              <Seedling stage={seed.stage} size={84} />
+            </span>
             <span>
               <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{stageLabel(seed.stage)}</span>
               <span className="block font-semibold">{seed.name}</span>

@@ -33,6 +33,12 @@ Open these after **Try the demo**. The strip reads since 2024.
 | Year in review | `/pastor/story` |
 | Congregant voice | `/c/hills` |
 | Congregant garden | `/c/hills/garden` |
+| Living garden home | `/c/hills` |
+| Weekly rhythm | `/pastor` |
+| Seed story | `/pastor/seed/hcc-2026-35-sewage` |
+| Since you spoke | `/c/hills?returning=1` |
+| Plant ceremony | `/pastor/plant` after Plant |
+| Harvest ceremony | `/pastor/seed/hcc-2026-35-sewage/harvest` |
 
 ## Two-minute demo
 

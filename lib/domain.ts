@@ -203,14 +203,33 @@ export function meterLabel(topic: { count: number; weeks: number; ready: boolean
   return `${topic.weeks} of ${WEEK_GOAL} weeks`;
 }
 
-export const PATH = ["Heard", "Planted", "First step", "Growing", "Harvest"] as const;
+export const PATH = ["Seed", "Sprout", "Plant", "Harvest"] as const;
 
 export function pathIndex(seed: Seed): number {
-  if (seed.stage === "harvest") return 4;
-  const steps = seed.history.filter((entry) => entry.kind === "step").length;
-  if (seed.stage === "plant" || seed.stage === "sprout" || steps > 0) return 3;
-  if (seed.action) return 2;
-  return 1;
+  if (seed.stage === "harvest") return 3;
+  if (seed.stage === "plant") return 2;
+  if (seed.stage === "sprout") return 1;
+  return 0;
+}
+
+export type QuoteGroup = { voice: Voice; extra: number };
+
+/** Keep the first of each identical sentence, in the order given. */
+export function groupedQuotes(voices: Voice[], limit: number): QuoteGroup[] {
+  const groups: QuoteGroup[] = [];
+  const seen = new Map<string, number>();
+  for (const voice of voices) {
+    const key = spoken(voice.text).trim().toLowerCase();
+    const index = seen.get(key);
+    if (index !== undefined) {
+      groups[index].extra += 1;
+      continue;
+    }
+    if (groups.length >= limit) continue;
+    seen.set(key, groups.length);
+    groups.push({ voice, extra: 0 });
+  }
+  return groups;
 }
 
 export function handsRaised(church: Church): number {

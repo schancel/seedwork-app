@@ -28,6 +28,7 @@ for (const viewport of [
       const log = watch(page);
       const shot = shooter(`a-congregant-${viewport.name}`, viewport.height);
       await page.goto("/c/hills");
+      await page.getByRole("button", { name: "What needs fixing?" }).click();
       await expect(page.getByRole("heading", { name: "What needs fixing?" })).toBeVisible();
       await shot(page, "land");
       await page.getByRole("button", { name: "Write" }).click();
@@ -61,6 +62,7 @@ for (const viewport of [
       const log = watch(page);
       const shot = shooter(`b-unmatched-${viewport.name}`, viewport.height);
       await page.goto("/c/hills");
+      await page.getByRole("button", { name: "What needs fixing?" }).click();
       await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill("They marked new plots on the Monavale vlei this week.");
       await page.locator("input[type=file]").setInputFiles(PHOTO);
@@ -104,9 +106,8 @@ for (const viewport of [
       await expect(page.getByRole("heading", { name: "Planted." })).toBeVisible();
       await expect(page.getByText("127.0.0.1")).toHaveCount(0);
       await shot(page, "planted");
-      await page.getByRole("link", { name: "Share this seed" }).click();
-      await expect(page.getByRole("heading", { name: "Share this seed" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Back" })).toBeVisible();
+      await page.getByRole("link", { name: "Continue" }).click();
+      await expect(page.getByText(/What.s next/)).toBeVisible();
       await shot(page, "share");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
@@ -139,7 +140,7 @@ for (const viewport of [
       await expect(page.getByRole("heading", { name: "Resting." })).toBeVisible();
       await shot(page, "fallow");
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
-      await page.getByRole("button", { name: "Wake it" }).click();
+      await page.getByRole("button", { name: "Wake now" }).click();
       await expect(page.getByRole("link", { name: "What happened?" })).toBeVisible();
       await shot(page, "awake");
       await page.getByRole("link", { name: "Harvest" }).click();
@@ -148,13 +149,13 @@ for (const viewport of [
       await page.getByRole("button", { name: "Harvest anyway" }).click();
       await expect(page.getByRole("heading", { name: "Harvested." })).toBeVisible();
       await shot(page, "harvested");
-      await page.getByRole("link", { name: "See the win" }).click();
+      await page.getByRole("link", { name: "Continue" }).click();
       await page.goto("/pastor/seeds");
       await expect(page.getByRole("heading", { name: "Wins" })).toBeVisible();
       await shot(page, "wins");
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
       await page.getByRole("button", { name: "They backed out? Replant" }).click();
-      await expect(page.getByText("Replanted")).toBeVisible();
+      await expect(page.getByText("Replanted. The earlier story stays.")).toBeVisible();
       await shot(page, "replant");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
@@ -177,6 +178,7 @@ for (const viewport of [
       const log = watch(page);
       const shot = shooter(`f-edges-${viewport.name}`, viewport.height);
       await page.goto("/c/hills");
+      await page.getByRole("button", { name: "What needs fixing?" }).click();
       await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
       await shot(page, "empty");
       await page.getByRole("button", { name: "Write" }).click();
@@ -185,12 +187,14 @@ for (const viewport of [
       await expect(page.getByText(/raised this/)).toBeVisible();
       await shot(page, "long");
       await page.goto("/c/hills");
+      await page.getByRole("button", { name: "What needs fixing?" }).click();
       await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill("Mvura haina kunaka, tinoda mvura yakachena 💧");
       await page.getByRole("button", { name: "Send" }).click();
       await expect(page.getByText(/raised this/)).toBeVisible();
       await shot(page, "shona");
       await page.goto("/c/hills");
+      await page.getByRole("button", { name: "What needs fixing?" }).click();
       await page.getByRole("button", { name: "Write" }).click();
       const before = await voiceCount(request);
       await page.locator("textarea").fill("A second call, and still no ambulance.");
@@ -201,19 +205,20 @@ for (const viewport of [
       await page.goto("/c/hills/garden");
       await shot(page, "garden");
       await page.goBack();
-      await expect(page.getByRole("heading", { name: "What needs fixing?" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "What needs fixing?" })).toBeVisible();
       await shot(page, "back");
+      await page.getByRole("button", { name: "What needs fixing?" }).click();
       await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill("Halfway through a sentence");
       await page.reload();
-      await expect(page.getByRole("heading", { name: "What needs fixing?" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "What needs fixing?" })).toBeVisible();
       await shot(page, "refresh");
       await pastor(page);
       await page.goto("/pastor/seed/not-a-real-seed");
-      await expect(page.getByRole("heading", { name: "That seed is not here." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "That seed isn't here." })).toBeVisible();
       await shot(page, "missing-pastor");
       await page.goto("/c/hills/seed/not-a-real-seed");
-      await expect(page.getByRole("heading", { name: "That seed is not here." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "That seed isn't here." })).toBeVisible();
       await shot(page, "missing-congregant");
       await request.post("/api/seed", {
         data: { churchId: "hills", op: "fallow", seedId: "hcc-2026-40-electricity", until: Date.now() - 60_000, note: "The date passed." },
@@ -221,6 +226,79 @@ for (const viewport of [
       await page.goto("/pastor/seed/hcc-2026-40-electricity");
       await expect(page.getByText("The rest ended.")).toBeVisible();
       await shot(page, "fallow-passed");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("G garden home", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`g-garden-home-${viewport.name}`, viewport.height);
+      await page.goto("/c/hills");
+      await expect(page.getByText("neighbours have spoken")).toBeVisible();
+      await shot(page, "garden");
+      await page.getByRole("button", { name: "What needs fixing?" }).click();
+      await shot(page, "compose");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("H weekly rhythm", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`h-weekly-${viewport.name}`, viewport.height);
+      await pastor(page);
+      await page.goto("/pastor");
+      await expect(page.getByText("This week at Hills")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Take this step" })).toBeVisible();
+      await expect(page.getByText(/new voices on/)).toBeVisible();
+      await shot(page, "week");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("I seed story", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`i-seed-story-${viewport.name}`, viewport.height);
+      await pastor(page);
+      await page.goto("/pastor/seed/hcc-2026-35-sewage");
+      await expect(page.getByText("Harvest when:")).toBeVisible();
+      await expect(page.getByText(/What.s next/)).toBeVisible();
+      await shot(page, "story");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("J returning visitor", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`j-returning-${viewport.name}`, viewport.height);
+      await page.goto("/c/hills?returning=1");
+      await expect(page.getByText("Since you spoke")).toBeVisible();
+      await expect(page.getByText("Harare Water")).toBeVisible();
+      await shot(page, "since");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("K plant ceremony", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`k-plant-ceremony-${viewport.name}`, viewport.height);
+      await pastor(page);
+      await page.goto("/pastor/plant?topic=wetlands");
+      await expect(page.getByText("Harvest when")).toBeVisible();
+      await page.getByRole("button", { name: "Help me write it" }).click();
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByRole("button", { name: "Gather helpers" }).click();
+      await page.getByRole("button", { name: "Plant" }).click();
+      await expect(page.getByRole("heading", { name: "Planted." })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Share to WhatsApp" })).toBeVisible();
+      await shot(page, "planted");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("L harvest ceremony", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`l-harvest-ceremony-${viewport.name}`, viewport.height);
+      await pastor(page);
+      await page.goto("/pastor/seed/hcc-2026-35-sewage/harvest");
+      await page.getByRole("button", { name: /Harvest/ }).click();
+      await expect(page.getByRole("heading", { name: "Harvested." })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Share to WhatsApp" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Continue" })).toBeVisible();
+      await shot(page, "harvested");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
   });
@@ -271,8 +349,9 @@ async function pastor(page: Page) {
 }
 
 async function postPhoto(page: Page) {
-      await page.goto("/c/hills");
-      await page.getByRole("button", { name: "Write" }).click();
+  await page.goto("/c/hills");
+  await page.getByRole("button", { name: "What needs fixing?" }).click();
+  await page.getByRole("button", { name: "Write" }).click();
       await page.locator("textarea").fill("They marked new plots on the Monavale vlei this week.");
       await page.locator("input[type=file]").setInputFiles(PHOTO);
       await page.getByPlaceholder("Where?").fill("The vlei edge");

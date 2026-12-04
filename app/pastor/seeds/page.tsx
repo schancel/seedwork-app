@@ -22,15 +22,17 @@ function Seeds({ id }: { id: string }) {
   const wins = church.seeds.filter((seed) => seed.stage === "harvest").sort((a, b) => harvestAt(b) - harvestAt(a));
   const setDown = church.seeds.filter((seed) => isClosed(seed));
   return (
-    <main className="mx-auto max-w-6xl px-5 pb-16 md:px-8">
+    <main className="mx-auto max-w-[45rem] px-5 pb-16 md:px-8">
       <h1 className="text-5xl font-semibold tracking-tight">Garden</h1>
       <p className="mt-3 text-xl text-ink/80">What is growing, what is resting, and what already bore fruit.</p>
 
       <h2 className="mt-10 text-sm font-semibold uppercase tracking-widest text-leaf">Active</h2>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {active.map((seed) => (
-          <Link key={seed.id} href={`/pastor/seed/${seed.id}`} className="rise flex items-center gap-4 rounded-3xl bg-white p-5 shadow-card">
-            <Seedling stage={seed.stage} size={96} />
+          <Link key={seed.id} href={`/pastor/seed/${seed.id}`} className="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-card">
+            <span className="flex w-24 shrink-0 justify-center">
+              <Seedling stage={seed.stage} size={84} />
+            </span>
             <span>
               <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{stageLabel(seed.stage)}</span>
               <span className="mt-1 block text-2xl font-semibold">{seed.name}</span>

@@ -61,9 +61,22 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
 function Strip({ churchId }: { churchId: string }) {
   const { church, reload } = useChurch(churchId);
   const pathname = usePathname();
+  const [flash, setFlash] = useState("");
   useEffect(() => {
     void reload();
   }, [pathname, reload]);
+  useEffect(() => {
+    const onChange = () => {
+      void reload();
+      const note = sessionStorage.getItem("seedwork.flash");
+      if (!note) return;
+      sessionStorage.removeItem("seedwork.flash");
+      setFlash(note);
+      window.setTimeout(() => setFlash(""), 4000);
+    };
+    window.addEventListener("seedwork-church", onChange);
+    return () => window.removeEventListener("seedwork-church", onChange);
+  }, [reload]);
   if (!church) return null;
-  return <Contribution church={church} />;
+  return <Contribution church={church} flash={flash} />;
 }

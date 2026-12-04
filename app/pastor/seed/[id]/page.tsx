@@ -2,12 +2,13 @@
 
 import { PastorFrame } from "@/components/PastorFrame";
 import { Path } from "@/components/Progress";
+import { SeedStory } from "@/components/SeedStory";
 import { Seedling, stageLabel } from "@/components/Seedling";
-import { entryText, handsOn, isClosed, isResting, outcomeCopy, pathIndex, placeLabel, prettyWhen, similarSeeds, spoken } from "@/lib/domain";
+import { handsOn, isClosed, isResting, similarSeeds } from "@/lib/domain";
 import { toolboxFor } from "@/lib/facts";
 import { suggestions, tacticRecord } from "@/lib/guidance";
 import { topicById } from "@/lib/topics";
-import { useChurch, waLink } from "@/lib/use-church";
+import { touchChurch, useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -23,25 +24,25 @@ function SeedView({ churchId }: { churchId: string }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [tacticId, setTacticId] = useState("");
+  const [awake, setAwake] = useState(false);
 
   if (!ready || !church) return <main className="min-h-[60vh]" />;
   const seed = church.seeds.find((item) => item.id === params.id);
   if (!seed) {
     return (
       <main className="px-8 py-16">
-        <h1 className="text-4xl font-semibold">That seed is not here.</h1>
+        <h1 className="text-4xl font-semibold">That seed isn't here.</h1>
+        <p className="mt-3 text-xl">It may have been renamed.</p>
+        <Link href="/pastor/seeds" className="mt-8 inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
+          Go to the Garden
+        </Link>
       </main>
     );
   }
   const topic = topicById(seed.topicId);
   const box = toolboxFor(topic.issueId);
   const offers = suggestions(seed);
-  const quotes = church.voices
-    .filter((voice) => voice.topicId === seed.topicId)
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, 3);
   const similar = similarSeeds(church, seed);
-  const timeline = [...seed.history].sort((a, b) => a.at - b.at);
   const hands = handsOn(seed);
   const record = tacticRecord(church, offers.now.tacticId);
 
@@ -51,6 +52,7 @@ function SeedView({ churchId }: { churchId: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "replant", seedId: seed!.id }),
     });
+    touchChurch();
     await reload();
   }
 
@@ -60,6 +62,8 @@ function SeedView({ churchId }: { churchId: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "wake", seedId: seed!.id }),
     });
+    setAwake(true);
+    touchChurch();
     await reload();
   }
 
@@ -74,7 +78,7 @@ function SeedView({ churchId }: { churchId: string }) {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 pb-20">
+    <main className="mx-auto max-w-[45rem] px-6 pb-20">
       <Link href="/pastor/seeds" className="text-sm font-semibold text-leaf">
         Seeds
       </Link>
@@ -86,24 +90,29 @@ function SeedView({ churchId }: { churchId: string }) {
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{isClosed(seed) ? (seed.closed === "failed" ? "Didn't hold" : seed.closed === "partial" ? "Part way" : "Set aside") : stageLabel(seed.stage)}</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">{seed.name}</h1>
         <p className="mt-3 text-xl text-ink/80">{seed.summary.replace(seed.winLine, "").replace(/^[\s.]+|[\s.]+$/g, "") || seed.name}</p>
-        <p className="mt-2 text-lg">Harvest when: {seed.winLine}</p>
+        <p className="mt-2 text-lg">{seed.winLine}</p>
+        {awake ? <p className="mt-3 text-lg font-semibold text-leaf">Awake.</p> : null}
       </div>
-      <div className="mt-6 flex flex-col items-start gap-3">
+      {isResting(seed) ? (
+        <div className="mt-6 rounded-3xl bg-white px-5 py-4 text-center shadow-card">
+          <p className="text-lg">Resting until {new Date(seed.fallowUntil || 0).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.</p>
+          <button type="button" className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void wake()}>
+            Wake now
+          </button>
+        </div>
+      ) : null}
+      <div className="mt-6 flex flex-col items-center gap-3">
         {isClosed(seed) ? null : seed.stage === "harvest" ? (
           <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void replant()}>
             They backed out? Replant
           </button>
-        ) : isResting(seed) ? (
-          <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void wake()}>
-            Wake it
-          </button>
-        ) : pathIndex(seed) < 2 ? null : (
+        ) : isResting(seed) ? null : seed.action || seed.history.some((entry) => entry.kind === "step") ? (
           <Link href={`/pastor/seed/${seed.id}/happened`} className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
             What happened?
           </Link>
-        )}
+        ) : null}
         {!isClosed(seed) && seed.stage !== "harvest" && !isResting(seed) ? (
-          <Link href={`/pastor/seed/${seed.id}/rest`} className="text-sm font-semibold text-ink/60">
+          <Link href={`/pastor/seed/${seed.id}/rest`} className="text-sm font-semibold text-leaf">
             Rest this seed
           </Link>
         ) : null}
@@ -113,28 +122,7 @@ function SeedView({ churchId }: { churchId: string }) {
           </Link>
         ) : null}
       </div>
-      <section className="mt-8">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">What happened</h2>
-        <ol className="mt-3 space-y-2">
-          {timeline.map((entry) => (
-            <li key={entry.id} className="rounded-2xl bg-white px-4 py-3 shadow-card">
-              <span className="text-xs font-semibold uppercase tracking-widest text-ink/50">
-                {new Date(entry.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                {entry.outcome ? ` · ${outcomeCopy(entry.outcome).title}` : ""}
-              </span>
-              <span className="mt-1 block text-base">{entryText(entry)}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <ul className="mt-6 space-y-2">
-        {quotes.map((voice) => (
-          <li key={voice.id} className="rounded-2xl bg-white px-4 py-3 text-lg shadow-card">
-            {spoken(voice.text)}
-            {voice.where ? <span className="mt-1 block text-sm text-ink/60">{placeLabel(voice.where)}{prettyWhen(voice.when) ? ` · ${prettyWhen(voice.when)}` : ""}</span> : null}
-          </li>
-        ))}
-      </ul>
+      <SeedStory seed={seed} voices={church.voices} next={offers.now.text} />
       <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
         <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">From the brain</h2>
         <p className="mt-2">{box.law[0]}</p>
@@ -190,7 +178,7 @@ function SeedView({ churchId }: { churchId: string }) {
             <button
               key={offer.tacticId}
               type="button"
-              className="min-h-12 rounded-2xl border border-line bg-white px-4 text-left font-semibold"
+              className="min-h-12 rounded-2xl border border-line bg-white px-4 py-3 text-left font-semibold"
               onClick={() => {
                 setText(offer.text);
                 setTacticId(offer.tacticId);

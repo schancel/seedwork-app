@@ -32,3 +32,9 @@ export function useChurch(id: string | null) {
 export function waLink(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
+
+export function touchChurch(note?: string) {
+  if (typeof window === "undefined") return;
+  if (note) sessionStorage.setItem("seedwork.flash", note);
+  window.dispatchEvent(new Event("seedwork-church"));
+}

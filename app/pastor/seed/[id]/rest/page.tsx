@@ -1,9 +1,9 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
-import { useChurch } from "@/lib/use-church";
+import { touchChurch, useChurch } from "@/lib/use-church";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
 const CHOICES = [
@@ -18,6 +18,7 @@ export default function RestPage() {
 
 function Rest({ churchId }: { churchId: string }) {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const { church, ready } = useChurch(churchId);
   const [note, setNote] = useState("");
   const [custom, setCustom] = useState("");
@@ -41,8 +42,24 @@ function Rest({ churchId }: { churchId: string }) {
       <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-6 text-center">
         <h1 className="text-5xl font-semibold">Resting.</h1>
         <p className="mt-4 text-xl">Until {new Date(until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.</p>
-        <Link href="/pastor/seeds" className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
-          See the garden
+        <button
+          type="button"
+          className="mt-8 min-h-16 rounded-full bg-leaf px-8 text-lg font-semibold text-white"
+          onClick={() => {
+            void fetch("/api/seed", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ churchId, op: "wake", seedId: seed.id }),
+            }).then(() => {
+              touchChurch();
+              router.push(`/pastor/seed/${seed.id}`);
+            });
+          }}
+        >
+          Wake now
+        </button>
+        <Link href={`/pastor/seed/${seed.id}`} className="mt-4 text-sm font-semibold text-leaf">
+          Back to seed
         </Link>
       </main>
     );

@@ -14,6 +14,44 @@ import { TOPICS, canonicalTopic, matchTopic } from "./topics";
 /** Demo history stops on 3 Dec 2026. Later bundle dates are not shown as if they happened. */
 const HISTORY_CUTOFF = Date.UTC(2026, 11, 3, 23, 59, 59);
 
+const ACTIVE_SHAPE: Record<string, { stage: Stage; need: "voice" | "hands" }> = {
+  "hcc-2026-34-clean": { stage: "seed", need: "voice" },
+  "hcc-2026-35-sewage": { stage: "plant", need: "hands" },
+  "hcc-2026-36-ambulances": { stage: "sprout", need: "hands" },
+  "hcc-2026-37-health": { stage: "sprout", need: "hands" },
+  "hcc-2026-38-refuse": { stage: "plant", need: "hands" },
+  "hcc-2026-39-roads": { stage: "seed", need: "hands" },
+  "hcc-2026-40-electricity": { stage: "sprout", need: "hands" },
+};
+
+function ordinal(n: number): string {
+  const suffix = n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th";
+  return `${n}${suffix}`;
+}
+
+function presentGarden(seeds: Seed[], voices: Voice[]): void {
+  const seen = new Map<string, number>();
+  for (const seed of [...seeds].sort((a, b) => a.createdAt - b.createdAt)) {
+    const count = (seen.get(seed.name) ?? 0) + 1;
+    seen.set(seed.name, count);
+    if (count > 1) seed.name = `${seed.name} · ${ordinal(count)} round`;
+    const shape = ACTIVE_SHAPE[seed.id];
+    if (shape && seed.stage !== "harvest" && !seed.closed) {
+      seed.stage = shape.stage;
+      seed.need = shape.need;
+    }
+  }
+  const voicesByTopic = new Map<string, number>();
+  for (const voice of voices) voicesByTopic.set(voice.topicId, (voicesByTopic.get(voice.topicId) ?? 0) + 1);
+  const seedsByTopic = new Map<string, number>();
+  for (const seed of seeds) seedsByTopic.set(seed.topicId, (seedsByTopic.get(seed.topicId) ?? 0) + 1);
+  for (const seed of seeds) {
+    const topicVoices = Math.max(1, voicesByTopic.get(seed.topicId) ?? 1);
+    const share = Math.max(1, seedsByTopic.get(seed.topicId) ?? 1);
+    seed.signups = Math.max(1, Math.min(Math.floor(topicVoices * 0.45), Math.round((topicVoices * 0.4) / share)));
+  }
+}
+
 const VENDORED = path.join(process.cwd(), "demo", "history", "export.json");
 
 type Loose = Record<string, unknown>;
@@ -22,7 +60,7 @@ export function historyStamp(): string {
   try {
     if (fs.existsSync(VENDORED)) {
       const stat = fs.statSync(VENDORED);
-      return `vendored:v4:${stat.size}:${stat.mtimeMs}`;
+      return `vendored:v5:${stat.size}:${stat.mtimeMs}`;
     }
   } catch {
     /* fall through */
@@ -97,6 +135,7 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
   const mappedSeeds = seeds.map((row, index) => brainSeed(row, index, now)).filter((seed): seed is Seed => Boolean(seed));
   const voices = asArray(root.voices).map((row, index) => brainVoice(row, index, now)).filter((voice): voice is Voice => Boolean(voice));
   if (!mappedSeeds.length && !voices.length) return null;
+  presentGarden(mappedSeeds, voices);
 
   const period = asRecord(root.period) ?? {};
   const stewards = asArray(root.stewards).map((row) => asRecord(row)).filter((row): row is Loose => Boolean(row));

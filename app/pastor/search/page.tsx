@@ -47,7 +47,7 @@ function Search({ churchId }: { churchId: string }) {
   if (!ready) return <main className="min-h-[40vh]" />;
   const empty = q.trim() && !voices.length && !seeds.length && !playbook.length;
   return (
-    <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
+    <main className="mx-auto max-w-[45rem] px-5 py-8 md:px-8">
       <h1 className="text-5xl font-semibold tracking-tight">Search</h1>
       <p className="mt-3 text-xl text-ink/80">Voices, seeds, and the playbook, in one index.</p>
       <input
@@ -60,32 +60,75 @@ function Search({ churchId }: { churchId: string }) {
       {empty ? <p className="mt-8 text-lg">Nothing matched that.</p> : null}
       <Group
         title="Voices"
-        rows={voices.map((row) => ({
-          id: row.id,
-          title: spoken(row.text ?? ""),
-          meta: [topicById(row.topicId || "water").title, placeLabel(row.where), prettyWhen(row.when)].filter(Boolean).join(" · "),
-        }))}
+        query={q}
+        rows={voices
+          .map((row) => ({
+            id: row.id,
+            title: spoken(row.text ?? ""),
+            meta: [topicById(row.topicId || "water").title, placeLabel(row.where), prettyWhen(row.when)].filter(Boolean).join(" · "),
+          }))
+          .filter((row) => hits(row.title, q))}
       />
       <Group
         title="Seeds"
-        rows={seeds.map((row) => ({ id: row.id, title: row.name ?? "", meta: row.summary, href: `/pastor/seed/${row.id}` }))}
+        query={q}
+        rows={seeds
+          .map((row) => ({ id: row.id, title: row.name ?? "", meta: row.summary, href: `/pastor/seed/${row.id}` }))
+          .filter((row) => hits(`${row.title} ${row.meta ?? ""}`, q))}
       />
-      <Group title="Playbook" rows={playbook.map((row) => ({ id: row.id, title: row.title ?? row.id, meta: row.text }))} />
+      <Group
+        title="Playbook"
+        query={q}
+        rows={playbook
+          .map((row) => ({ id: row.id, title: row.title ?? "", meta: row.text }))
+          .filter((row) => hits(`${row.title} ${row.meta ?? ""}`, q) && !/^id:/i.test(row.title))}
+      />
     </main>
   );
 }
 
-function Group({ title, rows }: { title: string; rows: { id: string; title: string; meta?: string; href?: string }[] }) {
+function hits(text: string, query: string): boolean {
+  return query.trim().length > 0 && text.toLowerCase().includes(query.trim().toLowerCase());
+}
+
+function Mark({ text, query }: { text: string; query: string }) {
+  const needle = query.trim();
+  if (!needle) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig"));
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.toLowerCase() === needle.toLowerCase() ? (
+          <mark key={index} className="bg-sage text-ink">
+            {part}
+          </mark>
+        ) : (
+          <span key={index}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+function Group({ title, query, rows }: { title: string; query: string; rows: { id: string; title: string; meta?: string; href?: string }[] }) {
   if (!rows.length) return null;
   return (
     <section className="mt-8">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{title}</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">
+        {title} · {rows.length}
+      </h2>
       <ul className="mt-3 space-y-2">
         {rows.map((row) => {
           const body = (
             <>
-              <span className="block font-semibold">{row.title}</span>
-              {row.meta ? <span className="mt-1 block text-sm text-ink/70">{row.meta}</span> : null}
+              <span className="block font-semibold">
+                <Mark text={row.title} query={query} />
+              </span>
+              {row.meta ? (
+                <span className="mt-1 block text-sm text-ink/70">
+                  <Mark text={row.meta} query={query} />
+                </span>
+              ) : null}
             </>
           );
           return (

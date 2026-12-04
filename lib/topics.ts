@@ -59,3 +59,9 @@ export function matchTopic(text: string): string {
 export function topicById(id: string): Topic {
   return TOPICS.find((topic) => topic.id === id) ?? TOPICS[0];
 }
+
+export function topicScore(topicId: string, text: string): number {
+  const words = WORDS[topicId] ?? [];
+  const hay = text.toLowerCase();
+  return words.reduce((sum, word) => sum + (hay.includes(word) ? 1 : 0), 0);
+}

@@ -1,8 +1,10 @@
 "use client";
 
 import { ParishTabs } from "@/components/ParishTabs";
+import { SeedStory } from "@/components/SeedStory";
 import { Seedling, stageLabel } from "@/components/Seedling";
 import { handsOn } from "@/lib/domain";
+import { openStep } from "@/lib/guidance";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -22,7 +24,12 @@ export default function ParishSeedPage() {
   if (!seed) {
     return (
       <main className="px-5 py-10">
-        <h1 className="text-3xl font-semibold">That seed is not here.</h1>
+        <h1 className="text-3xl font-semibold">That seed isn't here.</h1>
+        <p className="mt-3 text-lg">It may have been renamed.</p>
+        <Link href={`/c/${churchId}/garden`} className="mt-8 inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
+          Go to the Garden
+        </Link>
+        <ParishTabs churchId={churchId} tab="garden" />
       </main>
     );
   }
@@ -50,7 +57,6 @@ export default function ParishSeedPage() {
         <h1 className="mt-2 text-3xl font-semibold">{seed.name}</h1>
         <p className="mt-2 text-lg">{seed.summary}</p>
       </div>
-      {seed.action ? <p className="mt-6 rounded-3xl bg-sage px-4 py-4 text-lg font-semibold">{seed.action.text}</p> : null}
       {done ? (
         <div className="mt-4 text-center">
           <p className="text-lg">{done}</p>
@@ -85,6 +91,7 @@ export default function ParishSeedPage() {
           )}
         </div>
       )}
+      <SeedStory seed={seed} voices={church.voices} next={openStep(seed).text} />
       <ParishTabs churchId={churchId} tab="garden" />
     </main>
   );
