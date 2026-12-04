@@ -17,7 +17,7 @@ export const common = {
   "common.signOut": "Sign out",
   "common.passphrase": "Passphrase",
   "common.churchCode": "Church code",
-  "common.mentorName": "Mentor name",
+  "common.mentorName": "Mentor ID",
   "common.confirm": "Confirm",
   "common.showAll": "Show all",
   "common.showLess": "Show less",

@@ -16,7 +16,7 @@ export const common = {
   "common.signOut": "Phuma",
   "common.passphrase": "Iphasiwedi",
   "common.churchCode": "Ikhodi yebandla",
-  "common.mentorName": "Ibizo lomeluleki",
+  "common.mentorName": "I-ID yomeluleki",
   "common.confirm": "Qinisekisa",
   "common.showAll": "Tshengisa konke",
   "common.showLess": "Tshengisa okuncane",

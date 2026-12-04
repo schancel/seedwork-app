@@ -32,7 +32,12 @@ function Voices({ id }: { id: string }) {
   for (const voice of church.voices) {
     if (voice.createdAt >= since && voice.createdAt <= now) recent.set(voice.topicId, (recent.get(voice.topicId) ?? 0) + 1);
   }
-  const topics = [...church.topics].sort((a, b) => (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0) || voiceCount(church, b.id) - voiceCount(church, a.id));
+  /* Ready to plant comes first (the next action stays above the fold), then most raised in the last 30 days. */
+  const actionable = (topicId: string) =>
+    readiness(church, topicId).ready && !church.seeds.some((seed) => seed.topicId === topicId && seed.stage !== "harvest" && !seed.closed) ? 1 : 0;
+  const topics = [...church.topics].sort(
+    (a, b) => actionable(b.id) - actionable(a.id) || (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0) || voiceCount(church, b.id) - voiceCount(church, a.id),
+  );
   return (
     <main className="mx-auto max-w-[45rem] px-5 pb-16 md:px-8">
       <Link href="/pastor" className="tap text-sm font-semibold text-leaf">

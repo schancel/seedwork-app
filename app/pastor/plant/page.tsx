@@ -3,7 +3,7 @@
 import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { Seedling } from "@/components/Seedling";
-import type { HarvestGoal } from "@/lib/domain";
+import type { Church, HarvestGoal } from "@/lib/domain";
 import { voiceCount } from "@/lib/domain";
 import type { GoalSuggestion } from "@/lib/harvest-goal";
 import { useChurch, waLink } from "@/lib/use-church";
@@ -31,7 +31,7 @@ export default function PlantPage() {
 }
 
 function Plant({ id }: { id: string }) {
-  const { church, ready } = useChurch(id);
+  const { church, ready, setChurch } = useChurch(id);
   const [topicId, setTopicId] = useState<string | null>(null);
   const [why, setWhy] = useState("");
   const [name, setName] = useState("");
@@ -117,7 +117,8 @@ function Plant({ id }: { id: string }) {
             : { who: goal?.who, what: goal?.what, byWhen: goal?.byWhen, measure: winLine, line: winLine },
       }),
     });
-    const data = (await response.json().catch(() => ({}))) as { seedId?: string };
+    const data = (await response.json().catch(() => ({}))) as { seedId?: string; church?: Church };
+    if (data.church) setChurch(data.church);
     if (data.seedId) setSeedId(data.seedId);
   }
 
@@ -233,8 +234,11 @@ function Plant({ id }: { id: string }) {
               }}
             />
           </label>
-          {!goals.length && topicId !== OTHER_TOPIC.id ? (
-            <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => setWinLine(goals[0]?.line || harvestHint)}>
+          <button type="button" disabled={!winLine.trim()} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={continueGoal}>
+            {t("pastor.continue")}
+          </button>
+          {goals.length || topicId !== OTHER_TOPIC.id ? (
+            <button type="button" className="tap mt-2 block text-sm font-semibold text-leaf" onClick={() => setWinLine(goals[0]?.line || harvestHint)}>
               {t("pastor.plant.helpWrite")}
             </button>
           ) : null}
@@ -255,9 +259,6 @@ function Plant({ id }: { id: string }) {
               </button>
             </div>
           ) : null}
-          <button type="button" disabled={!winLine.trim()} className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={continueGoal}>
-            {t("pastor.continue")}
-          </button>
         </div>
       ) : !need ? (
         <div className="mt-8 grid gap-3">

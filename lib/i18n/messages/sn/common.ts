@@ -16,7 +16,7 @@ export const common = {
   "common.signOut": "Buda",
   "common.passphrase": "Pasiwedhi",
   "common.churchCode": "Kodhi yechechi",
-  "common.mentorName": "Zita remupi wezano",
+  "common.mentorName": "ID yemupi wezano",
   "common.confirm": "Simbisa",
   "common.showAll": "Ratidza zvese",
   "common.showLess": "Ratidza zvishoma",

@@ -89,9 +89,9 @@ function Happened({ churchId }: { churchId: string }) {
       <Link href={`/pastor/seed/${seed.id}`} className="tap text-sm font-semibold text-leaf">
         {t("common.back")}
       </Link>
-      <h1 className="mt-4 break-words text-3xl font-semibold tracking-tight md:text-5xl">{t("pastor.happened.with", { milestone: current?.title ?? "" })}</h1>
-      <p className="mt-3 text-xl">{t("pastor.happened.line")}</p>
-      <div className="mt-4 grid gap-2">
+      <h1 className="mt-4 break-words text-2xl font-semibold tracking-tight md:text-5xl">{t("pastor.happened.with", { milestone: current?.title ?? "" })}</h1>
+      <p className="mt-2 text-lg">{t("pastor.happened.line")}</p>
+      <div className="mt-3 grid gap-2">
         {CHOICES.map((choice) => {
           const selected = outcome === choice.id;
           return (

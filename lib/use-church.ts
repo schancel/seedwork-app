@@ -19,8 +19,9 @@ export function useNeighbourView(id: string | null) {
 /*
  * One shared copy per URL for the whole tab. The header strip and the page both read the
  * church; before this cache each mounted its own fetch (three ~140 KB downloads per screen on
- * slow data). Now a page load starts at most one request, every reader shares it, a page
- * opened later shows the last copy at once and refreshes it once in the background, and
+ * slow data). Now a page load starts at most one request and every reader shares it. A copy
+ * older than FRESH_MS is never shown as current: a page opened after a change elsewhere (a seed
+ * just planted) waits for the new copy instead of saying "That seed isn't here."
  * reload() (after a change) fetches once and tells every reader.
  */
 type Entry = { doc: unknown; at: number };
@@ -52,14 +53,19 @@ export function fetchShared(url: string): Promise<unknown> {
   return request;
 }
 
+function freshEntry(url: string): Entry | undefined {
+  const entry = cache.get(url);
+  return entry && Date.now() - entry.at < FRESH_MS ? entry : undefined;
+}
+
 /** Forget every cached copy (after signing out). */
 export function clearSharedDocs() {
   cache.clear();
 }
 
 function useDoc<T>(url: string | null) {
-  const [doc, setLocal] = useState<T | null>(() => (url ? ((cache.get(url)?.doc as T | undefined) ?? null) : null));
-  const [ready, setReady] = useState(() => Boolean(url && cache.has(url)));
+  const [doc, setLocal] = useState<T | null>(() => (url ? ((freshEntry(url)?.doc as T | undefined) ?? null) : null));
+  const [ready, setReady] = useState(() => Boolean(url && freshEntry(url)));
 
   useEffect(() => {
     if (!url) return;
@@ -84,11 +90,11 @@ function useDoc<T>(url: string | null) {
   useEffect(() => {
     if (!url) return;
     let cancel = false;
-    const entry = cache.get(url);
+    const entry = freshEntry(url);
     if (entry) {
       setLocal(entry.doc as T);
       setReady(true);
-      if (Date.now() - entry.at < FRESH_MS) return;
+      return;
     }
     void fetchShared(url).finally(() => {
       if (!cancel) setReady(true);
