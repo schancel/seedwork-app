@@ -118,7 +118,7 @@ Steward-only: every `/api/seed` op except `join` and `task`, the church reset, a
 
 ### Known issues and risks
 - Nostr relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort; the screen reads the server cache first, so slow relays never block the demo.
-- Cultivator posts are counter-signed on the server with a church sub-key (`lib/sign.ts`). A later version should use a steward-approved delegation instead of a server-held secret. Public relays plus "anonymous" does not equal safe; do not claim unbreakable anonymity (see red-team Q&A).
+- Cultivator posts are counter-signed on the server with a church key (`lib/nostr.ts`, encrypted in D1, publishing off by default). A later version should use a steward-approved delegation instead of a server-held secret. Public relays plus "anonymous" does not equal safe; do not claim unbreakable anonymity (see red-team Q&A).
 - App headers read "Since 2025" next to the one-year figures. On the slide 8 jump-in screen the small "Neighbours did 4 tasks . Steward did 2" is one seed's count, not the 140/74 total.
 - Slide 5 photo has a small seated child in the crowd (not in focus); consider swapping. Slide 11 photo is a rural community gathering in Buhera, not a church service. Slide 1 notes still carry a stale "TODO swap in trust stat" (the stat is on slide 10).
 
