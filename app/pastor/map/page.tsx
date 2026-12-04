@@ -6,6 +6,8 @@ import { topicColour, type MapData, type MapVoice } from "@/lib/map";
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useI18n } from "@/lib/i18n/client";
+import { topicTitle } from "@/lib/format";
 
 export default function MapPage() {
   return <PastorFrame>{(id) => <ChurchMap churchId={id} />}</PastorFrame>;
@@ -38,10 +40,6 @@ function voiceFeatures(voices: MapVoice[]) {
   };
 }
 
-function when(at: number): string {
-  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
-
 function ChurchMap({ churchId }: { churchId: string }) {
   const [data, setData] = useState<MapData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -49,6 +47,8 @@ function ChurchMap({ churchId }: { churchId: string }) {
   const [pick, setPick] = useState<Pick | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
+  const { t, date } = useI18n();
+  const when = (at: number) => date(at, "dayMonthYear");
 
   useEffect(() => {
     void fetch(`/api/steward/map?churchId=${encodeURIComponent(churchId)}`, { cache: "no-store" })
@@ -140,7 +140,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
     for (const layer of ["voice-dots", "seed-rings", "seed-centres"]) if (instance.getLayer(layer)) instance.setFilter(layer, filter);
   }, [hidden]);
 
-  if (failed) return <main className="mx-auto max-w-[45rem] px-6 py-16 text-xl">The map could not load. Try again.</main>;
+  if (failed) return <main className="mx-auto max-w-[45rem] px-6 py-16 text-xl">{t("pastor.map.failed")}</main>;
   if (!data) return <main className="min-h-[60vh]" />;
 
   const seed = pick?.seedId ? data.seeds.find((item) => item.id === pick.seedId) : undefined;
@@ -163,11 +163,11 @@ function ChurchMap({ churchId }: { churchId: string }) {
   return (
     <main className="mx-auto max-w-5xl px-5 pb-16 md:px-8">
       <Link href="/pastor" className="tap text-sm font-semibold text-leaf">
-        Back
+        {t("common.back")}
       </Link>
-      <h1 className="mt-4 text-5xl font-semibold tracking-tight">Map</h1>
-      <p className="mt-3 text-xl text-ink/80">Where neighbours shared a rough area, about 1 km. Only you see this.</p>
-      {data.simulated ? <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-clay">Simulated areas</p> : null}
+      <h1 className="mt-4 break-words text-5xl font-semibold tracking-tight">{t("pastor.nav.map")}</h1>
+      <p className="mt-3 text-xl text-ink/80">{t("pastor.map.line")}</p>
+      {data.simulated ? <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-clay">{t("pastor.map.simulated")}</p> : null}
       <div className="mt-6 flex flex-wrap gap-2">
         <button
           type="button"
@@ -177,7 +177,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
             setHidden(new Set());
           }}
         >
-          All
+          {t("pastor.map.all")}
         </button>
         {data.topics.map((topic) => (
           <button
@@ -188,29 +188,29 @@ function ChurchMap({ churchId }: { churchId: string }) {
             onClick={() => toggle(topic.id)}
           >
             <span className="h-3 w-3 rounded-full" style={{ backgroundColor: hidden.has(topic.id) ? "#E4DCCE" : topic.colour }} />
-            {topic.title} {topic.count}
+            {topicTitle(topic, t)} {topic.count}
           </button>
         ))}
       </div>
       {data.voices.length ? (
         <div ref={box} data-map className="mt-4 h-[60vh] min-h-[22rem] w-full overflow-hidden rounded-3xl bg-sage shadow-card" />
       ) : (
-        <p className="mt-6 rounded-3xl bg-white p-5 text-lg shadow-card">No neighbour has shared a rough area yet.</p>
+        <p className="mt-6 rounded-3xl bg-white p-5 text-lg shadow-card">{t("pastor.map.none")}</p>
       )}
-      <p className="mt-2 text-sm text-ink/60">Small dots are voices. Rings are growing seeds, placed in the middle of their voices.</p>
+      <p className="mt-2 text-sm text-ink/60">{t("pastor.map.legend")}</p>
       {pick ? (
         <section className="mt-4 rounded-3xl bg-white p-5 shadow-card">
           {seed ? (
             <>
-              <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Growing seed</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-leaf">{t("pastor.map.growingSeed")}</p>
               <h2 className="mt-1 text-2xl font-semibold">{seed.name}</h2>
               <Link href={`/pastor/seed/${seed.id}`} className="tap mt-2 inline-block text-sm font-semibold text-leaf">
-                Open seed →
+                {t("pastor.voices.openSeed")}
               </Link>
             </>
           ) : (
             <p className="text-xs font-semibold uppercase tracking-widest text-leaf">
-              {here.length === 1 ? "1 voice" : `${here.length} voices`} near here
+              {t("pastor.map.near", { count: here.length })}
             </p>
           )}
           <ul className="mt-3 space-y-3">
@@ -218,14 +218,17 @@ function ChurchMap({ churchId }: { churchId: string }) {
               <li key={voice.id} data-voice-id={voice.id} className="border-l-4 pl-3" style={{ borderColor: topicColour(voice.topicId) }}>
                 <p className="text-lg">{voice.text}</p>
                 <p className="text-sm text-ink/60">
-                  {data.topics.find((topic) => topic.id === voice.topicId)?.title ?? voice.topicId} · {when(voice.createdAt)}
+                  {(() => {
+                    const topic = data.topics.find((item) => item.id === voice.topicId);
+                    return topic ? topicTitle(topic, t) : voice.topicId;
+                  })()} · {when(voice.createdAt)}
                 </p>
               </li>
             ))}
           </ul>
-          {here.length > 20 ? <p className="mt-2 text-sm text-ink/60">And {here.length - 20} more.</p> : null}
+          {here.length > 20 ? <p className="mt-2 text-sm text-ink/60">{t("pastor.map.more", { count: here.length - 20 })}</p> : null}
           <button type="button" className="tap mt-3 text-sm font-semibold text-leaf" onClick={() => setPick(null)}>
-            Close
+            {t("pastor.map.close")}
           </button>
         </section>
       ) : null}

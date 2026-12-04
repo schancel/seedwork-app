@@ -5,11 +5,13 @@ import { touchChurch, useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n";
 
-const CHOICES = [
-  { label: "2 weeks", days: 14 },
-  { label: "1 month", days: 30 },
-  { label: "3 months", days: 90 },
+const CHOICES: { label: MessageKey; days: number }[] = [
+  { label: "pastor.rest.twoWeeks", days: 14 },
+  { label: "pastor.rest.oneMonth", days: 30 },
+  { label: "pastor.rest.threeMonths", days: 90 },
 ];
 
 export default function RestPage() {
@@ -23,10 +25,11 @@ function Rest({ churchId }: { churchId: string }) {
   const [note, setNote] = useState("");
   const [custom, setCustom] = useState("");
   const [until, setUntil] = useState<number | null>(null);
+  const { t, date } = useI18n();
 
   if (!ready || !church) return <main className="min-h-[40vh]" />;
   const seed = church.seeds.find((item) => item.id === params.id);
-  if (!seed) return <main className="px-8 py-10 text-3xl">Missing seed.</main>;
+  if (!seed) return <main className="px-8 py-10 text-3xl">{t("pastor.happened.missing")}</main>;
 
   async function rest(when: number) {
     await fetch("/api/seed", {
@@ -40,8 +43,8 @@ function Rest({ churchId }: { churchId: string }) {
   if (until) {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-5xl font-semibold">Resting.</h1>
-        <p className="mt-4 text-xl">Until {new Date(until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.</p>
+        <h1 className="text-5xl font-semibold">{t("pastor.rest.resting")}</h1>
+        <p className="mt-4 text-xl">{t("pastor.rest.until", { date: date(until, "dayMonthLong") })}</p>
         <button
           type="button"
           className="mt-8 min-h-16 rounded-full bg-leaf px-8 text-lg font-semibold text-white"
@@ -56,10 +59,10 @@ function Rest({ churchId }: { churchId: string }) {
             });
           }}
         >
-          Wake now
+          {t("pastor.seed.wakeNow")}
         </button>
         <Link href={`/pastor/seed/${seed.id}`} className="tap mt-4 text-sm font-semibold text-leaf">
-          Back to seed
+          {t("pastor.rest.backToSeed")}
         </Link>
       </main>
     );
@@ -68,17 +71,17 @@ function Rest({ churchId }: { churchId: string }) {
   return (
     <main className="mx-auto max-w-xl px-6 py-8">
       <Link href={`/pastor/seed/${seed.id}`} className="tap text-sm font-semibold text-leaf">
-        Back
+        {t("common.back")}
       </Link>
-      <h1 className="mt-6 text-5xl font-semibold">Rest this seed</h1>
-      <p className="mt-3 text-xl">{seed.name} waits until you wake it.</p>
+      <h1 className="mt-6 break-words text-5xl font-semibold">{t("pastor.seed.rest")}</h1>
+      <p className="mt-3 text-xl">{t("pastor.rest.waits", { seed: seed.name })}</p>
       <div className="mt-8 grid gap-3">
         {CHOICES.map((choice) => (
           <button key={choice.label} type="button" className="min-h-14 rounded-3xl bg-white text-lg font-semibold shadow-card" onClick={() => void rest(Date.now() + choice.days * 86400000)}>
-            {choice.label}
+            {t(choice.label)}
           </button>
         ))}
-        <input className="min-h-14 rounded-3xl border border-line bg-white px-4" type="date" value={custom} onChange={(event) => setCustom(event.target.value)} />
+        <input className="min-h-14 rounded-3xl border border-line bg-white px-4" type="date" aria-label={t("pastor.rest.dateAria")} value={custom} onChange={(event) => setCustom(event.target.value)} />
         <button
           type="button"
           className="min-h-14 rounded-full bg-leaf font-semibold text-white"
@@ -87,10 +90,10 @@ function Rest({ churchId }: { churchId: string }) {
             void rest(new Date(custom).getTime());
           }}
         >
-          Use this date
+          {t("pastor.rest.useDate")}
         </button>
       </div>
-      <textarea className="mt-4 w-full rounded-3xl border border-line bg-white px-4 py-3" placeholder="Optional note" value={note} onChange={(event) => setNote(event.target.value)} />
+      <textarea className="mt-4 w-full rounded-3xl border border-line bg-white px-4 py-3" placeholder={t("pastor.rest.note")} value={note} onChange={(event) => setNote(event.target.value)} />
     </main>
   );
 }

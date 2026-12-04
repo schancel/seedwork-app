@@ -5,6 +5,7 @@ import { PastorFrame } from "@/components/PastorFrame";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { apiErrorText, useT } from "@/lib/i18n/client";
 
 export default function SettingsPage() {
   return <PastorFrame>{(id) => <Settings id={id} />}</PastorFrame>;
@@ -16,12 +17,8 @@ async function post(url: string, body: unknown): Promise<{ ok: boolean; data: Re
     const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     return { ok: response.ok, data };
   } catch {
-    return { ok: false, data: { error: "Could not reach Seedwork. Try again." } };
+    return { ok: false, data: { offline: true } };
   }
-}
-
-function errorText(data: Record<string, unknown>, fallback: string): string {
-  return typeof data.error === "string" && data.error.length > 8 ? data.error : fallback;
 }
 
 function Settings({ id }: { id: string }) {
@@ -36,6 +33,9 @@ function Settings({ id }: { id: string }) {
   const [next, setNext] = useState("");
   const [passNote, setPassNote] = useState("");
   const [resetNote, setResetNote] = useState("");
+  const t = useT();
+  const errorText = (data: Record<string, unknown>, fallback: Parameters<typeof t>[0]) =>
+    data.offline ? t("common.cantReach") : apiErrorText(t, data, fallback);
 
   useEffect(() => {
     void fetch("/api/steward/key", { cache: "no-store" })
@@ -52,7 +52,7 @@ function Settings({ id }: { id: string }) {
       setMnemonic(data.mnemonic);
       setKeyNote("");
     } else {
-      setKeyNote(errorText(data, "The key could not be shown."));
+      setKeyNote(errorText(data, "pastor.settings.keyNotShown"));
     }
   }
 
@@ -71,10 +71,10 @@ function Settings({ id }: { id: string }) {
     if (ok) {
       setPhrase("");
       setMnemonic("");
-      setRestoreNote("Restored. This church now uses that key.");
+      setRestoreNote(t("pastor.settings.restored"));
       void reload();
     } else {
-      setRestoreNote(errorText(data, "That key could not be restored."));
+      setRestoreNote(errorText(data, "pastor.settings.notRestored"));
     }
   }
 
@@ -88,9 +88,9 @@ function Settings({ id }: { id: string }) {
     if (ok) {
       setCurrent("");
       setNext("");
-      setPassNote("Changed. Every other device is now signed out.");
+      setPassNote(t("pastor.settings.passChanged"));
     } else {
-      setPassNote(errorText(data, "The passphrase was not changed."));
+      setPassNote(errorText(data, "pastor.settings.passNotChanged"));
     }
   }
 
@@ -102,60 +102,60 @@ function Settings({ id }: { id: string }) {
   return (
     <main className="mx-auto max-w-xl px-6 py-8">
       <Link href="/pastor" className="tap text-sm font-semibold text-leaf">
-        Back
+        {t("common.back")}
       </Link>
-      <h1 className="mt-6 text-5xl font-semibold tracking-tight">Church key</h1>
-      <p className="mt-4 text-xl">This key belongs to the community, and the steward can hand it on.</p>
+      <h1 className="mt-6 break-words text-5xl font-semibold tracking-tight">{t("pastor.key.title")}</h1>
+      <p className="mt-4 text-xl">{t("pastor.key.line")}</p>
       <label className="mt-6 block text-sm font-semibold">
-        Your passphrase, to show or restore the key
+        {t("pastor.key.passLabel")}
         <input type="password" autoComplete="current-password" className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" value={keyPass} onChange={(event) => setKeyPass(event.target.value)} />
       </label>
       <button type="button" disabled={!keyPass} className="tap mt-4 text-sm font-semibold text-leaf disabled:opacity-60" onClick={() => void reveal()}>
-        Show the church key
+        {t("pastor.key.show")}
       </button>
       {keyNote ? <p className="mt-2 text-base text-ink/80">{keyNote}</p> : null}
       {mnemonic ? (
         <>
           <p className="mt-4 rounded-3xl bg-white p-5 text-2xl leading-snug shadow-card">{mnemonic}</p>
-          <p className="mt-2 text-base text-ink/80">Write these 24 words down and keep them somewhere safe. Anyone with them can sign as this church.</p>
+          <p className="mt-2 text-base text-ink/80">{t("pastor.key.words")}</p>
           <button type="button" className="tap mt-4 block text-sm font-semibold text-leaf" onClick={download}>
-            Download a backup
+            {t("pastor.key.download")}
           </button>
         </>
       ) : null}
 
-      <h2 className="mt-10 text-2xl font-semibold">Restore a saved key</h2>
-      <p className="mt-2 text-lg">Paste the 24 words to bring back a key this church used before.</p>
+      <h2 className="mt-10 text-2xl font-semibold">{t("pastor.restore.title")}</h2>
+      <p className="mt-2 text-lg">{t("pastor.restore.line")}</p>
       <label className="mt-4 block text-sm font-semibold">
-        Key words
+        {t("pastor.restore.words")}
         <textarea className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" value={phrase} onChange={(event) => setPhrase(event.target.value)} />
       </label>
       <button type="button" disabled={!phrase.trim() || !keyPass} className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-60" onClick={() => void restore()}>
-        Restore
+        {t("pastor.restore.button")}
       </button>
       {restoreNote ? <p className="mt-2 text-base text-ink/80">{restoreNote}</p> : null}
 
-      <h2 className="mt-10 text-2xl font-semibold">Publish to Nostr</h2>
-      <p className="mt-2 text-lg">Public relays keep what they receive for good, and anyone can read it.</p>
+      <h2 className="mt-10 text-2xl font-semibold">{t("pastor.nostr.title")}</h2>
+      <p className="mt-2 text-lg">{t("pastor.nostr.line")}</p>
       <label className="mt-4 flex min-h-11 items-center gap-3 text-lg font-semibold">
         <input type="checkbox" className="h-6 w-6 shrink-0 accent-leaf" disabled={nostr === null} checked={nostr === true} onChange={(event) => void toggleNostr(event.target.checked)} />
-        {nostr ? "On" : "Off"}
+        {nostr ? t("pastor.nostr.on") : t("pastor.nostr.off")}
       </label>
 
       <MentorSettings />
 
-      <h2 className="mt-10 text-2xl font-semibold">Hand over to a new steward</h2>
-      <p className="mt-2 text-lg">Set a new passphrase and give it to the next steward. Every other device is signed out.</p>
+      <h2 className="mt-10 text-2xl font-semibold">{t("pastor.handover.title")}</h2>
+      <p className="mt-2 text-lg">{t("pastor.handover.line")}</p>
       <label className="mt-4 block text-sm font-semibold">
-        Current passphrase
+        {t("pastor.handover.current")}
         <input type="password" autoComplete="current-password" className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" value={current} onChange={(event) => setCurrent(event.target.value)} />
       </label>
       <label className="mt-4 block text-sm font-semibold">
-        New passphrase
+        {t("pastor.handover.new")}
         <input type="password" autoComplete="new-password" className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" value={next} onChange={(event) => setNext(event.target.value)} />
       </label>
       <button type="button" disabled={!current || next.length < 8} className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-60" onClick={() => void changePassphrase()}>
-        Change passphrase
+        {t("pastor.handover.change")}
       </button>
       {passNote ? <p className="mt-2 text-base text-ink/80">{passNote}</p> : null}
 
@@ -166,19 +166,19 @@ function Settings({ id }: { id: string }) {
             className="min-h-14 rounded-full border border-line bg-white px-6 font-semibold"
             onClick={() => {
               void post(`/api/church/${church.id}`, { reset: true }).then(({ ok }) => {
-                setResetNote(ok ? "The demo is back to its starting year." : "The demo could not be reset.");
+                setResetNote(ok ? t("pastor.settings.resetDone") : t("pastor.settings.resetFailed"));
                 void reload();
               });
             }}
           >
-            Reset demo
+            {t("pastor.settings.reset")}
           </button>
         ) : null}
         <button type="button" className="min-h-14 rounded-full border border-line bg-white px-6 font-semibold" onClick={() => void signOut()}>
-          Sign out
+          {t("common.signOut")}
         </button>
       </div>
-      <p className="mt-2 text-base text-ink/80">This signs you out on every phone and computer.</p>
+      <p className="mt-2 text-base text-ink/80">{t("pastor.settings.signOutLine")}</p>
       {resetNote ? <p className="mt-2 text-base text-ink/80">{resetNote}</p> : null}
     </main>
   );

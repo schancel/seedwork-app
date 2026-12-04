@@ -7,7 +7,6 @@ import { SeedStory } from "@/components/SeedStory";
 import { Seedling, stageLabel } from "@/components/Seedling";
 import { handsOn, isClosed, isResting, similarSeeds, stewardName } from "@/lib/domain";
 import { toolboxFor } from "@/lib/facts";
-import { tacticRecord } from "@/lib/guidance";
 import { currentMilestone, doneCount, effortLabel, proposedMilestone, progressLine, taskProgress, tasksByEase, workSplit } from "@/lib/milestones";
 import { WorkStrip } from "@/components/WorkStrip";
 import { topicById } from "@/lib/topics";
@@ -16,6 +15,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { goalClause } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/client";
 
 export default function SeedPage() {
   return <PastorFrame>{(id) => <SeedView churchId={id} />}</PastorFrame>;
@@ -33,16 +33,17 @@ function SeedView({ churchId }: { churchId: string }) {
   const [awake, setAwake] = useState(false);
   const [edit, setEdit] = useState<{ id: string; title: string } | null>(null);
   const [taskId, setTaskId] = useState("");
+  const { t, date, locale } = useI18n();
 
   if (!ready || !church) return <main className="min-h-[60vh]" />;
   const seed = church.seeds.find((item) => item.id === params.id);
   if (!seed) {
     return (
       <main className="px-8 py-16">
-        <h1 className="text-4xl font-semibold">That seed isn't here.</h1>
-        <p className="mt-3 text-xl">It may have been renamed.</p>
+        <h1 className="text-4xl font-semibold">{t("seed.missing")}</h1>
+        <p className="mt-3 text-xl">{t("seed.renamed")}</p>
         <Link href="/pastor/seeds" className="mt-8 inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
-          Go to the Garden
+          {t("seed.toGarden")}
         </Link>
       </main>
     );
@@ -55,7 +56,11 @@ function SeedView({ churchId }: { churchId: string }) {
   const similar = similarSeeds(church, seed);
   const proposalTitle = edit && edit.id === proposed?.id ? edit.title : (proposed?.title ?? "");
   const hands = handsOn(seed);
-  const record = tacticRecord(church, tacticId || tasks[0]?.tacticId || "");
+  const recordRows = church.lessons.filter((lesson) => lesson.tacticId === (tacticId || tasks[0]?.tacticId || ""));
+  const record = recordRows.length
+    ? t("pastor.seed.record", { worked: recordRows.filter((lesson) => lesson.outcome === "worked").length, total: recordRows.length })
+    : "";
+  const goalLine = seed.goal?.line || seed.winLine;
 
   async function replant() {
     await fetch("/api/seed", {
@@ -127,90 +132,90 @@ function SeedView({ churchId }: { churchId: string }) {
   return (
     <main className="mx-auto max-w-[45rem] px-6 pb-20">
       <Link href="/pastor/seeds" className="tap text-sm font-semibold text-leaf">
-        Seeds
+        {t("pastor.seed.back")}
       </Link>
       <div className="mt-4">
         <Path seed={seed} />
       </div>
       <div className="mt-4 flex flex-col items-center text-center">
-        <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">{seed.name}</h1>
-        <p className="mt-1 text-base text-ink/70">{progressLine(seed)}</p>
+        <h1 className="break-words text-4xl font-semibold tracking-tight md:text-5xl">{seed.name}</h1>
+        <p className="mt-1 text-base text-ink/70">{progressLine(seed, t)}</p>
         {proposed && !current && !isResting(seed) ? (
           <div className="mt-4 w-full rounded-3xl bg-white p-4 text-center shadow-card">
-            <p className="text-lg">{proposed.origin === "steward_edited" ? "This milestone is waiting for your approval." : "The brain suggests this milestone."}</p>
+            <p className="text-lg">{proposed.origin === "steward_edited" ? t("pastor.seed.waitingApproval") : t("pastor.seed.brainSuggests")}</p>
             <input className="mt-3 w-full rounded-2xl border border-line px-4 py-3 text-lg" value={proposalTitle} onChange={(event) => setEdit({ id: proposed.id, title: event.target.value })} />
             <button type="button" disabled={!proposalTitle.trim()} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => void approve()}>
-            Approve
+            {t("pastor.seed.approve")}
           </button>
           </div>
         ) : null}
         <Seedling stage={seed.stage} marks={doneCount(seed)} size={84} />
-        <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{isClosed(seed) ? (seed.closed === "failed" ? "Didn't hold" : seed.closed === "partial" ? "Part way" : "Set aside") : stageLabel(seed.stage)}</p>
+        <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{isClosed(seed) ? t(seed.closed === "failed" ? "pastor.closed.failed" : seed.closed === "partial" ? "pastor.closed.partial" : "pastor.closed.abandoned") : stageLabel(seed.stage, t)}</p>
         <p className="mt-3 text-xl text-ink/80">{seed.summary.replace(seed.winLine, "").replace(/^[\s.]+|[\s.]+$/g, "") || seed.name}</p>
-        <p className="mt-2 text-lg">We'll harvest when {goalClause(seed.goal?.line || seed.winLine)}.</p>
+        <p className="mt-2 text-lg">{t("story.harvestWhen", { goal: locale === "en" ? goalClause(goalLine) : goalLine.trim().replace(/\.+$/, "") })}</p>
         <div className="mt-2">
           <WorkStrip {...workSplit(seed)} />
         </div>
-        {awake ? <p className="mt-3 text-lg font-semibold text-leaf">Awake.</p> : null}
+        {awake ? <p className="mt-3 text-lg font-semibold text-leaf">{t("pastor.seed.awake")}</p> : null}
       </div>
       {isResting(seed) ? (
         <div className="mt-6 rounded-3xl bg-white px-5 py-4 text-center shadow-card">
-          <p className="text-lg">Resting until {new Date(seed.fallowUntil || 0).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.</p>
+          <p className="text-lg">{t("pastor.seed.restingUntil", { date: date(seed.fallowUntil || 0, "dayMonth") })}</p>
           <button type="button" className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void wake()}>
-            Wake now
+            {t("pastor.seed.wakeNow")}
           </button>
         </div>
       ) : null}
       <div className="mt-6 flex flex-col items-center gap-1">
         {isClosed(seed) ? null : seed.stage === "harvest" ? (
           <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void replant()}>
-            They backed out? Replant
+            {t("pastor.seed.replant")}
           </button>
         ) : isResting(seed) ? null : current || seed.action || seed.history.some((entry) => entry.kind === "step") ? (
           <Link href={`/pastor/seed/${seed.id}/happened`} className={`inline-flex min-h-14 items-center rounded-full px-6 font-semibold ${current ? "bg-leaf text-white" : "text-leaf"}`}>
-            What happened?
+            {t("pastor.seed.whatHappened")}
           </Link>
         ) : null}
         {!isClosed(seed) && seed.stage !== "harvest" && !isResting(seed) ? (
           <Link href={`/pastor/seed/${seed.id}/rest`} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-leaf">
-            Rest this seed
+            {t("pastor.seed.rest")}
           </Link>
         ) : null}
         {!isClosed(seed) && seed.stage === "plant" ? (
           <Link href={`/pastor/seed/${seed.id}/harvest`} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-leaf">
-            Harvest
+            {t("pastor.seed.harvest")}
           </Link>
         ) : null}
       </div>
-      <SeedStory seed={seed} voices={church.voices} next={(current ?? proposed)?.title || "Choose the next milestone."} />
+      <SeedStory seed={seed} voices={church.voices} next={(current ?? proposed)?.title || t("pastor.seed.chooseNextMilestone")} />
       <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">From the brain</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.seed.fromBrain")}</h2>
         <p className="mt-2">{box.law[0]}</p>
         <p className="mt-2 text-ink/80">
-          {similar.total} similar {similar.total === 1 ? "seed" : "seeds"}, {similar.harvested} harvested.
+          {t("pastor.seed.similar", { total: similar.total, harvested: similar.harvested })}
         </p>
       </section>
       <AskMentor seedId={seed.id} />
       <button type="button" className="tap mt-4 text-sm font-semibold text-leaf" onClick={() => setOpen((value) => !value)}>
-        {open ? "Hide toolbox" : "Toolbox"}
+        {open ? t("pastor.seed.hideToolbox") : t("pastor.seed.toolbox")}
       </button>
       {open ? (
         <div className="mt-3 space-y-4 rounded-3xl bg-white p-5 text-base leading-snug shadow-card">
           <div>
-            <h2 className="font-semibold">The law</h2>
+            <h2 className="font-semibold">{t("pastor.seed.law")}</h2>
             {box.law.map((line) => (
               <p key={line}>{line}</p>
             ))}
           </div>
           <div>
-            <h2 className="font-semibold">Who is responsible</h2>
+            <h2 className="font-semibold">{t("pastor.seed.who")}</h2>
             {box.who.map((line) => (
               <p key={line}>{line}</p>
             ))}
           </div>
           {box.numbers.length ? (
             <div>
-              <h2 className="font-semibold">Key numbers</h2>
+              <h2 className="font-semibold">{t("pastor.seed.numbers")}</h2>
               {box.numbers.map((item) => (
                 <p key={item.text}>
                   {item.text} <span className="text-ink/60">({item.source})</span>
@@ -221,14 +226,14 @@ function SeedView({ churchId }: { churchId: string }) {
         </div>
       ) : null}
       <section className="mt-10">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{current ? "Tasks" : "Proposed tasks"}</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{current ? t("pastor.seed.tasks") : t("pastor.seed.proposedTasks")}</h2>
         <div className="mt-3 grid gap-2">
           {tasks.map((task) => (
             <button key={task.id} type="button" className="rounded-3xl bg-sage px-5 py-4 text-left" onClick={() => void choose({ tacticId: task.tacticId || "written-request", text: task.title, id: task.id })}>
               <span className="block text-xl font-semibold">{task.title}</span>
-              <span className="mt-1 block text-sm text-ink/70">{effortLabel(task.effort)} · {taskProgress(task)}</span>
-              {task.signups.length ? <span className="mt-1 block text-sm">{task.signups.map((person) => stewardName(person.nickname)).join(", ")} {task.signups.length === 1 ? "is" : "are"} in</span> : null}
-              <span className="mt-1 block text-sm text-ink/60">Toward: {seed.goal?.line || seed.winLine}</span>
+              <span className="mt-1 block text-sm text-ink/70">{effortLabel(task.effort, t)} · {taskProgress(task, t)}</span>
+              {task.signups.length ? <span className="mt-1 block text-sm">{t("pastor.seed.areIn", { names: task.signups.map((person) => stewardName(person.nickname)).join(", "), count: task.signups.length })}</span> : null}
+              <span className="mt-1 block text-sm text-ink/60">{t("pastor.seed.toward", { goal: goalLine })}</span>
             </button>
           ))}
         </div>
@@ -236,24 +241,24 @@ function SeedView({ churchId }: { churchId: string }) {
         {editing ? (
           <div className="mt-4">
             <p className="text-sm font-semibold text-ink/70">{stepTitle}</p>
-            <textarea className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={text} placeholder={drafting ? "Writing a draft…" : ""} onChange={(event) => setText(event.target.value)} />
+            <textarea className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={text} placeholder={drafting ? t("pastor.seed.writingDraft") : ""} onChange={(event) => setText(event.target.value)} />
             <button type="button" disabled={drafting || !text.trim()} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => void save(stepTitle, text, tacticId || "written-request")}>
-              Use this step
+              {t("pastor.seed.useStep")}
             </button>
-            <div className="mt-3 flex gap-4">
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
               <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => void copyDraft()}>
-                Copy
+                {t("pastor.seed.copy")}
               </button>
               <a href={waLink(text)} className="tap text-sm font-semibold text-leaf">
-                Share to WhatsApp
+                {t("pastor.share.whatsapp")}
               </a>
             </div>
           </div>
         ) : null}
       </section>
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">{hands === 1 ? "1 hand" : `${hands} hands`}</h2>
-        <p className="mt-2 text-ink/80">{seed.helpers.map((helper) => helper.nickname).join(", ") || (hands ? "Neighbours have signed their names." : "No one has joined yet.")}</p>
+        <h2 className="text-lg font-semibold">{t("pastor.seed.hands", { count: hands })}</h2>
+        <p className="mt-2 text-ink/80">{seed.helpers.map((helper) => helper.nickname).join(", ") || (hands ? t("pastor.seed.signedNames") : t("pastor.seed.noOne"))}</p>
       </section>
     </main>
   );
