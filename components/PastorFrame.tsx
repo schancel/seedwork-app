@@ -6,6 +6,7 @@ import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { DemoCodes } from "./DemoCodes";
 
 const NAV_ITEM =
   "text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:shrink-0 [&>*]:items-center [&>*]:justify-center [&>*]:px-1";
@@ -157,6 +158,13 @@ function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
           {busy ? "Signing in" : "Sign in"}
         </button>
       </form>
+      <DemoCodes
+        role="steward"
+        onUse={(name, pass) => {
+          setCode(name);
+          setPassphrase(pass);
+        }}
+      />
     </main>
   );
 }

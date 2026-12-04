@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 import type { MentorTotals } from "@/lib/mentor";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { DemoCodes } from "./DemoCodes";
 
 export type MentorOverview = {
   mentor: { id: string; name: string };
@@ -116,6 +117,13 @@ export function MentorSignIn({ onSignedIn }: { onSignedIn: () => void }) {
           {busy ? "Signing in" : "Sign in"}
         </button>
       </form>
+      <DemoCodes
+        role="mentor"
+        onUse={(name, pass) => {
+          setId(name);
+          setPassphrase(pass);
+        }}
+      />
     </main>
   );
 }

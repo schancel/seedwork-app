@@ -86,6 +86,12 @@
       "simple": { "limit": 30, "period": 60 }
     }
   ],
+  // Shows the demo sign-in codes on /pastor and /mentor (passphrases come from secrets).
+  // Set to "0" before any real church uses this deployment.
+  "vars": {
+    "SHOW_DEMO_CREDENTIALS": "1",
+    "DEMO_MENTOR_ID": "demo-mentor"
+  },
   "observability": {
     "enabled": true
   }
