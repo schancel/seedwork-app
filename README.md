@@ -78,4 +78,4 @@ Publishing to Nostr is off by default. The steward turns it on in Settings. When
 
 ## Notes
 
-Cultivators never create an account. The steward signs in with a church code and passphrase. Each church has its own Nostr key, stored in D1 encrypted with `KEY_ENC_SECRET`. The steward can show it as 24 words, restore it, and hand over by changing the passphrase, which signs out every other device. D1 is the record; relays are best-effort and never block a request.
+Cultivators never create an account. The steward signs in with a church code and passphrase. Each church has its own Nostr key, stored in D1 encrypted with `KEY_ENC_SECRET`. The steward can show it as 24 words or restore it (both ask for the current passphrase again), and hand over by changing the passphrase, which signs out every other device. Sign out (steward or mentor) also ends every session of that steward or mentor, on every device. D1 is the record; relays are best-effort and never block a request.

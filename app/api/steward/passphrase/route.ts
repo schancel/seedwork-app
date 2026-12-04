@@ -1,5 +1,6 @@
 import { hashPassphrase, sessionCookie, stewardOf, stewardRow, verifyPassphrase, cookieFor } from "@/lib/auth";
 import { cf } from "@/lib/cf";
+import { allow, tooMany } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ const MIN_LENGTH = 8;
 export async function POST(request: Request) {
   const churchId = await stewardOf(request);
   if (!churchId) return NextResponse.json({ error: "sign in" }, { status: 401 });
+  if (!(await allow("PASSPHRASE_LIMIT", churchId))) return tooMany();
   const body = (await request.json().catch(() => null)) as { current?: unknown; next?: unknown } | null;
   const current = typeof body?.current === "string" ? body.current : "";
   const next = typeof body?.next === "string" ? body.next : "";

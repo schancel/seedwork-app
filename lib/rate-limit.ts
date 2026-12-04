@@ -1,7 +1,7 @@
 import { cf } from "./cf";
 
 /** Every Workers Rate Limiting binding in wrangler.jsonc. */
-type Limiter = "LOGIN_LIMIT" | "LOGIN_ID_LIMIT" | "VOICE_LIMIT" | "VOICE_CHURCH_LIMIT" | "SEED_IP_LIMIT" | "SEED_CHURCH_LIMIT" | "QUESTION_LIMIT";
+type Limiter = "LOGIN_LIMIT" | "LOGIN_ID_LIMIT" | "VOICE_LIMIT" | "VOICE_CHURCH_LIMIT" | "SEED_IP_LIMIT" | "SEED_CHURCH_LIMIT" | "QUESTION_LIMIT" | "PASSPHRASE_LIMIT";
 
 /** The caller's IP as Cloudflare saw it. "unknown" outside Cloudflare (next dev). */
 export function clientIp(request: Request): string {

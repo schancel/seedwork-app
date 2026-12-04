@@ -72,6 +72,12 @@
       "name": "LOGIN_ID_LIMIT",
       "namespace_id": "4114",
       "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      // Passphrase checks by a signed-in steward (/api/steward/passphrase, key reveal and restore), keyed by church id.
+      "name": "PASSPHRASE_LIMIT",
+      "namespace_id": "4115",
+      "simple": { "limit": 5, "period": 60 }
     }
   ],
   "observability": {

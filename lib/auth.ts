@@ -44,6 +44,24 @@ export async function stewardRow(churchId: string): Promise<StewardRow | null> {
     .first<StewardRow>();
 }
 
+/** True when `passphrase` is this church's current steward passphrase. */
+export async function stewardPassphraseOk(churchId: string, passphrase: unknown): Promise<boolean> {
+  if (typeof passphrase !== "string" || !passphrase || passphrase.length > 512) return false;
+  const row = await stewardRow(churchId);
+  if (!row?.steward_hash || !row.steward_salt) return false;
+  return verifyPassphrase(passphrase, row.steward_hash, row.steward_salt);
+}
+
+/** Sign out every session of this church's steward (bumps steward_epoch). */
+export async function endStewardSessions(churchId: string): Promise<void> {
+  await cf().env.DB.prepare("UPDATE churches SET steward_epoch = steward_epoch + 1 WHERE id = ?").bind(churchId).run();
+}
+
+/** Sign out every session of this mentor (bumps mentors.epoch). */
+export async function endMentorSessions(mentorId: string): Promise<void> {
+  await cf().env.DB.prepare("UPDATE mentors SET epoch = epoch + 1 WHERE id = ?").bind(mentorId).run();
+}
+
 /**
  * Signed session cookies. Value: `subject.epoch.expiry.signature`. The signature covers
  * a purpose prefix, so a steward cookie never passes as a mentor cookie or the reverse.

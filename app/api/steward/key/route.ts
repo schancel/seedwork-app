@@ -1,5 +1,6 @@
-import { stewardOf } from "@/lib/auth";
+import { stewardOf, stewardPassphraseOk } from "@/lib/auth";
 import { exportMnemonic, importKey, keyFromMnemonic, nostrEnabled, setNostrEnabled } from "@/lib/nostr";
+import { allow, tooMany } from "@/lib/rate-limit";
 import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 import { NextResponse } from "next/server";
 
@@ -17,14 +18,22 @@ export async function GET(request: Request) {
 
 /**
  * Steward only.
- * `{ op: "reveal" }` returns the 24-word church key.
- * `{ op: "restore", mnemonic }` replaces the church key with a saved one.
+ * `{ op: "reveal", passphrase }` returns the 24-word church key.
+ * `{ op: "restore", mnemonic, passphrase }` replaces the church key with a saved one.
+ * Both need the current steward passphrase, so a stolen session cookie alone cannot take the key.
  * `{ op: "nostr", enabled }` turns publishing to public relays on or off.
  */
 export async function POST(request: Request) {
   const churchId = await stewardOf(request);
   if (!churchId) return NextResponse.json({ error: "sign in" }, { status: 401 });
-  const body = (await request.json().catch(() => null)) as { op?: unknown; mnemonic?: unknown; enabled?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { op?: unknown; mnemonic?: unknown; enabled?: unknown; passphrase?: unknown } | null;
+
+  if (body?.op === "reveal" || body?.op === "restore") {
+    if (!(await allow("PASSPHRASE_LIMIT", churchId))) return tooMany();
+    if (!(await stewardPassphraseOk(churchId, body.passphrase))) {
+      return NextResponse.json({ error: "The passphrase is not right." }, { status: 403 });
+    }
+  }
 
   if (body?.op === "reveal") {
     const mnemonic = await exportMnemonic(churchId);
