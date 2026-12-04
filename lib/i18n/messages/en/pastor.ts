@@ -235,6 +235,7 @@ export const pastor = {
   "pastor.ask.whatsapp": "Let them know on WhatsApp",
   "pastor.ask.notSent": "The question did not send. Try again.",
   "pastor.ask.asked": "{date} · You asked {mentor}",
+  "pastor.ask.formerMentor": "a former mentor",
   "pastor.ask.answer": "{date} · Answer",
   "pastor.ask.ended": "The link ended before an answer.",
   "pastor.ask.waiting": "Waiting for an answer.",

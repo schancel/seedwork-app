@@ -222,6 +222,7 @@ export const pastor = {
   "pastor.ask.whatsapp": "Mtshele ku-WhatsApp",
   "pastor.ask.notSent": "Umbuzo kawuthunyelwanga. Zama futhi.",
   "pastor.ask.asked": "{date} · Ubuze u-{mentor}",
+  "pastor.ask.formerMentor": "umeluleki wakuqala",
   "pastor.ask.answer": "{date} · Impendulo",
   "pastor.ask.ended": "Ukuxhumana kwaphela kungakafiki impendulo.",
   "pastor.ask.waiting": "Kulindwe impendulo.",

@@ -222,6 +222,7 @@ export const pastor = {
   "pastor.ask.whatsapp": "Muudzei paWhatsApp",
   "pastor.ask.notSent": "Mubvunzo hauna kuenda. Edzai zvakare.",
   "pastor.ask.asked": "{date} · Makabvunza {mentor}",
+  "pastor.ask.formerMentor": "mupi wezano wekare",
   "pastor.ask.answer": "{date} · Mhinduro",
   "pastor.ask.ended": "Kubatana kwakapera mhinduro isati yauya.",
   "pastor.ask.waiting": "Kumirira mhinduro.",

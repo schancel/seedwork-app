@@ -114,7 +114,7 @@ export function AskMentor({ seedId }: { seedId: string }) {
           {data.questions.map((question) => (
             <li key={question.id}>
               <p className="text-xs font-semibold uppercase tracking-widest text-leaf">
-                {t("pastor.ask.asked", { date: when(question.createdAt), mentor: question.mentorName })}
+                {t("pastor.ask.asked", { date: when(question.createdAt), mentor: question.former ? t("pastor.ask.formerMentor") : question.mentorName })}
               </p>
               <Folded text={question.body} className="mt-1 text-lg" />
               {question.status === "answered" ? (
