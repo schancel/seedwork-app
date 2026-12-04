@@ -7,6 +7,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
+const NAV_ITEM =
+  "text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:shrink-0 [&>*]:items-center [&>*]:justify-center [&>*]:px-1";
+
+/** The pages behind More on a phone. Wide screens show them in the header. */
+export const MORE_PAGES = [
+  { href: "/pastor/map", label: "Map", line: "Rough areas where neighbours raised problems. Only you see it." },
+  { href: "/pastor/story", label: "Story", line: "What your church has done so far." },
+  { href: "/pastor/brain", label: "Brain", line: "The problems neighbours carry, and how they connect." },
+  { href: "/pastor/settings", label: "Settings", line: "Church key, mentor, handing over, sign out." },
+];
+
 export function PastorFrame({ children }: { children: (churchId: string) => ReactNode }) {
   const [id, setId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -36,8 +47,8 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
           <Logo size={36} />
           <span className="text-sm font-semibold">Hills Community Church</span>
         </Link>
-        <Strip churchId={id} />
-        <nav className="-mx-1 -my-2 flex w-full gap-x-2 overflow-x-auto whitespace-nowrap [scrollbar-width:none] md:w-auto md:flex-wrap md:overflow-visible text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:items-center [&>*]:justify-center [&>*]:px-1">
+        {/* Wide screens: every page on one line beside the logo. */}
+        <nav aria-label="Steward" className={`-mx-1 -my-2 hidden gap-x-2 whitespace-nowrap md:flex ${NAV_ITEM}`}>
           <Link href="/pastor/voices">Listening</Link>
           <Link href="/pastor/seeds">Garden</Link>
           <Link href="/pastor/map">Map</Link>
@@ -45,6 +56,16 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
           <Link href="/pastor/story">Story</Link>
           <Link href="/pastor/brain">Brain</Link>
           <Link href="/pastor/settings">Settings</Link>
+        </nav>
+        <div className="w-full">
+          <Strip churchId={id} />
+        </div>
+        {/* Phones: the pages used every week, and More for the rest. Nothing hides off the edge. */}
+        <nav aria-label="Steward" className={`-mx-1 -my-2 flex w-full flex-wrap gap-x-3 md:hidden ${NAV_ITEM}`}>
+          <Link href="/pastor/voices">Listening</Link>
+          <Link href="/pastor/seeds">Garden</Link>
+          <Link href="/pastor/search">Search</Link>
+          <Link href="/pastor/more">More</Link>
         </nav>
       </header>
       <div key={id}>{children(id)}</div>
