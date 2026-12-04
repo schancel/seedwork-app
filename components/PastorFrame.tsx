@@ -37,7 +37,7 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
           <span className="text-sm font-semibold">Hills Community Church</span>
         </Link>
         <Strip churchId={id} />
-        <nav className="-mx-1 -my-2 flex flex-wrap gap-x-2 text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:items-center [&>*]:justify-center [&>*]:px-1">
+        <nav className="-mx-1 -my-2 flex w-full gap-x-2 overflow-x-auto whitespace-nowrap [scrollbar-width:none] md:w-auto md:flex-wrap md:overflow-visible text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:items-center [&>*]:justify-center [&>*]:px-1">
           <Link href="/pastor/voices">Listening</Link>
           <Link href="/pastor/seeds">Garden</Link>
           <Link href="/pastor/map">Map</Link>
