@@ -624,7 +624,7 @@ for (const viewport of [
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, "Listening overflows sideways").toBeLessThanOrEqual(0);
       await possible.getByRole("button", { name: "Yes, likely one cause" }).click();
-      await expect(card.getByText(/^One likely cause may explain \d+% of what neighbours raised in the last 30 days\.$/)).toBeVisible();
+      await expect(card.getByText(/One likely cause may explain \d+% of what neighbours raised in the last 30 days\.$/)).toBeVisible();
       await shot(page, "confirmed");
       /* The brain can look at a place; with no model key it uses the catalogue keywords and never invents news. */
       const look = card.getByRole("button", { name: /^Look for a shared cause in / }).first();

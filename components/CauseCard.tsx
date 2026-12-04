@@ -86,19 +86,20 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
 
+  /* The SIMULATED tag sits at the start of the headline, so it costs no extra line on a phone. */
+  const tag = church.simulated ? <span className="mr-2 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 align-middle text-xs font-semibold uppercase tracking-wide text-amber-900">{t("pastor.causes.simulatedTag")}</span> : null;
   const chips = (row: CauseRow) => row.byTopic.map((item) => `${topicTitle(topicById(item.topicId), t)} ${item.count}`).join(" · ");
 
   return (
-    <section className="rise mt-6 rounded-3xl bg-white p-5 shadow-card md:p-6" aria-labelledby="causes-title">
+    <section className="rise mt-4 rounded-3xl bg-white p-5 shadow-card md:mt-6 md:p-6" aria-labelledby="causes-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="causes-title" className="text-sm font-semibold uppercase tracking-widest text-leaf">
           {t("pastor.causes.title")}
         </h2>
-        {church.simulated ? <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber-900">{t("pastor.causes.simulatedTag")}</span> : null}
       </div>
       {view.confirmed.length ? (
         <>
-          <p className="mt-2 text-xl font-semibold leading-snug">{t("pastor.causes.headline", { count: view.confirmed.length, percent: percent(view.share) })}</p>
+          <p className="mt-2 text-xl font-semibold leading-snug">{tag}{t("pastor.causes.headline", { count: view.confirmed.length, percent: percent(view.share) })}</p>
           <ol className="mt-3 space-y-3">
             {view.confirmed.map((row) => {
               const work = workFor(church, row.cause.id);
@@ -125,13 +126,13 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
           </ol>
         </>
       ) : (
-        <p className="mt-1 text-lg leading-snug">{t("pastor.causes.empty")}</p>
+        <p className="mt-1 text-lg leading-snug">{tag}{t("pastor.causes.empty")}</p>
       )}
 
       {view.proposed.length ? (
-        <div className="mt-4">
+        <div className="mt-3">
           <h3 className="text-base font-semibold">{t("pastor.causes.possibleTitle")}</h3>
-          <ul className="mt-2 space-y-4">
+          <ul className="mt-1 space-y-4">
             {proposed.map((row) => (
               <Possible key={row.cause.id} row={row} chips={chips(row)} busy={busy} date={date} onDecide={(op) => void run(`${op}-${row.cause.id}`, op, { causeId: row.cause.id })} />
             ))}
@@ -231,7 +232,7 @@ function Possible({
   const quotes = groupedQuotes([...row.voices].sort((a: Voice, b: Voice) => b.createdAt - a.createdAt), 2);
   return (
     <li className="border-l-2 border-sage pl-3" data-cause={cause.id}>
-      <p className="break-words text-lg font-semibold">{cause.name}</p>
+      <p className="break-words text-lg font-semibold leading-snug">{cause.name}</p>
       <p className="text-sm text-ink/70">
         {t("pastor.causes.reports", { count: row.count })}
         {chips ? ` · ${chips}` : ""}
