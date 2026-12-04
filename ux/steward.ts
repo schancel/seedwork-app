@@ -48,7 +48,7 @@ export async function signInThroughForm(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Sign in" }).click();
   const wrong = page.locator("form [role=alert]");
   await Promise.race([
-    page.getByRole("link", { name: "Settings" }).waitFor({ timeout: 30_000 }),
+    page.getByRole("link", { name: /^(Settings|More)$/ }).first().waitFor({ timeout: 30_000 }),
     wrong.waitFor({ timeout: 30_000 }).then(async () => {
       throw new Error(`Steward sign-in failed: ${await wrong.textContent()}`);
     }),

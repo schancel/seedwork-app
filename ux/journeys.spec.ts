@@ -118,6 +118,22 @@ for (const viewport of [
       await page.getByRole("link", { name: "Continue" }).click();
       await expect(page.getByText(/What.s next/)).toBeVisible();
       await shot(page, "share");
+      /* Phones keep four steward links; the rest are one tap away on the More page. Wide screens show all seven on one line. */
+      const header = page.locator("header");
+      if (viewport.width < 768) {
+        await expect(header.getByRole("link")).toHaveText([/Hills Community Church/, "Listening", "Garden", "Search", "More"]);
+        await header.getByRole("link", { name: "More", exact: true }).click();
+        await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
+        for (const name of ["Map", "Story", "Brain", "Settings"]) await expect(page.locator("main").getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+        await shot(page, "more");
+      } else {
+        const links = header.getByRole("navigation").getByRole("link");
+        await expect(links).toHaveText(["Listening", "Garden", "Map", "Search", "Story", "Brain", "Settings"]);
+        const tops = await links.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+        const logoTop = await header.getByRole("link", { name: /Hills Community Church/ }).evaluate((item) => item.getBoundingClientRect().top);
+        expect(new Set(tops).size, "steward nav fits on one line").toBe(1);
+        expect(Math.abs(tops[0] - logoTop), "steward nav sits beside the logo").toBeLessThan(12);
+      }
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
 
@@ -622,8 +638,11 @@ for (const viewport of [
         await shot(mentor, "waiting");
         await mentor.getByRole("link", { name: new RegExp(`${run}b`) }).click();
         await expect(mentor.getByRole("heading", { name: withVoices })).toBeVisible();
+        /* The seed card starts folded so Send answer stays above the fold on a phone. */
+        await expect(mentor.getByText("The steward added neighbours' words.")).toBeVisible();
+        await expect(mentor.getByRole("button", { name: "Send answer" })).toBeInViewport();
+        await mentor.getByRole("button", { name: "Show the seed" }).click();
         await expect(mentor.getByText("Neighbours' words, shared by the steward")).toBeVisible();
-        /* Open finding: on a phone the seed context pushes the question page's actions below the fold. */
         await shot(mentor, "with-words", { longRead: true });
         await mentor.goto("/mentor");
         await mentor.getByRole("link", { name: new RegExp(`${run}a`) }).click();
@@ -645,7 +664,7 @@ for (const viewport of [
         await mentor.getByRole("button", { name: "Add to the shared guide" }).click();
         await expect(mentor.getByText("Every church's companion will be able to cite this answer.", { exact: false })).toBeVisible();
         await mentor.getByLabel("Short title").fill(title);
-        await shot(mentor, "confirm-share", { longRead: true }); // same open finding
+        await shot(mentor, "confirm-share", { longRead: true }); // the confirm box opens below Worth keeping; on a phone its button sits just under the fold
         await mentor.getByRole("button", { name: "Add to the shared guide" }).click();
         await expect(mentor.getByText("In the shared guide.", { exact: false })).toBeVisible();
         await shot(mentor, "shared");
@@ -655,6 +674,17 @@ for (const viewport of [
         await expect(page.getByRole("heading", { name: "Playbook · 1" })).toBeVisible();
         await expect(page.getByText(title)).toBeVisible();
         await shot(page, "search");
+
+        /* Kept answers carries the reader's own header: the steward's for the steward, the mentor's for the mentor. */
+        await page.goto("/mentor/lessons");
+        await expect(page.getByRole("heading", { name: "Kept answers" })).toBeVisible();
+        await expect(page.locator("header")).toContainText("Hills Community Church");
+        await expect(page.getByText(answer)).toBeVisible();
+        await shot(page, "kept-steward");
+        await mentor.goto("/mentor/lessons");
+        await expect(mentor.getByRole("heading", { name: "Kept answers" })).toBeVisible();
+        await expect(mentor.locator("header")).toContainText(`Mentor · ${MENTOR_NAME}`);
+        await shot(mentor, "kept-mentor");
 
         /* After removal the steward keeps the history, labelled as a former mentor. */
         await clearMentorLinks();
