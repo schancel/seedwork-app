@@ -2,9 +2,8 @@
 
 import { Logo } from "./Logo";
 import { Contribution } from "./Progress";
-import { useChurch } from "@/lib/use-church";
+import { clearSharedDocs, useChurch } from "@/lib/use-church";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { DemoCodes } from "./DemoCodes";
 import { useT } from "@/lib/i18n/client";
@@ -21,9 +20,12 @@ export const MORE_PAGES: { href: string; label: MessageKey; line: MessageKey }[]
   { href: "/pastor/settings", label: "pastor.nav.settings", line: "pastor.more.settings" },
 ];
 
+/** The signed-in church for this tab, so moving between pastor pages does not wait for /api/auth/me again. */
+let knownChurch: string | null = null;
+
 export function PastorFrame({ children }: { children: (churchId: string) => ReactNode }) {
-  const [id, setId] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const [id, setId] = useState<string | null>(knownChurch);
+  const [ready, setReady] = useState(knownChurch !== null);
   const t = useT();
 
   useEffect(() => {
@@ -33,6 +35,8 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
       .catch(() => ({ churchId: null }))
       .then((me) => {
         if (cancel) return;
+        if (me.churchId !== knownChurch) clearSharedDocs();
+        knownChurch = me.churchId;
         setId(me.churchId);
         setReady(true);
       });
@@ -42,7 +46,15 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
   }, []);
 
   if (!ready) return <main className="min-h-dvh bg-sand" />;
-  if (!id) return <SignIn onSignedIn={setId} />;
+  if (!id)
+    return (
+      <SignIn
+        onSignedIn={(churchId) => {
+          knownChurch = churchId;
+          setId(churchId);
+        }}
+      />
+    );
 
   return (
     <div className="min-h-dvh bg-sand text-ink">
@@ -79,11 +91,7 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
 
 function Strip({ churchId }: { churchId: string }) {
   const { church, reload } = useChurch(churchId);
-  const pathname = usePathname();
   const [flash, setFlash] = useState("");
-  useEffect(() => {
-    void reload();
-  }, [pathname, reload]);
   useEffect(() => {
     const onChange = () => {
       void reload();

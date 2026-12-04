@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { BrainLoop } from "@/components/BrainLoop";
 import { PastorFrame } from "@/components/PastorFrame";
 import { brainFromChurch } from "@/lib/neighbour";
@@ -13,7 +14,7 @@ export default function PastorBrainPage() {
 function Brain({ churchId }: { churchId: string }) {
   const { church, ready } = useChurch(churchId);
   const data = useMemo(() => (church ? brainFromChurch(church) : null), [church]);
-  if (!ready || !church || !data) return <main className="min-h-[50vh]" />;
+  if (!ready || !church || !data) return <Loading />;
   return (
     <main>
       <BrainLoop data={data} />

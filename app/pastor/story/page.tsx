@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { firstSeed, winsByYear } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
@@ -17,7 +18,7 @@ export default function StoryPage() {
 function Story({ id }: { id: string }) {
   const { church, ready } = useChurch(id);
   const { t, date } = useI18n();
-  if (!ready || !church) return <main className="min-h-[40vh]" />;
+  if (!ready || !church) return <Loading />;
   const first = firstSeed(church);
   const years = winsByYear(church);
   return (

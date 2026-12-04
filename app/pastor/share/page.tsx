@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
@@ -32,7 +33,7 @@ function Share({ id }: { id: string }) {
     if (found) setSeedName(found.name);
   }, [church, seedId]);
 
-  if (!ready || !church) return <main className="min-h-[40vh]" />;
+  if (!ready || !church) return <Loading />;
   const path = seedId ? `/c/${id}/seed/${seedId}` : `/c/${id}`;
   const link = typeof window === "undefined" ? path : `${window.location.origin}${path}`;
   const message = seedId
