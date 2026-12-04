@@ -67,7 +67,7 @@ export const common = {
 
   "effort.easy": "Zviri nyore · maminiti 5",
   "effort.medium": "Zvepakati · kuuya",
-  "effort.bigger": "Zvikuru · kuenda neboka",
+  "effort.bigger": "Rakakura · hafu yezuva",
   "task.finished": "Zvaitwa · vanhu {count}",
   "task.signedUp": "{count} vanyoresa",
 
@@ -140,4 +140,8 @@ export const common = {
   "steps.choose": "Sarudza",
   "steps.act": "Ita",
   "steps.record": "Nyora",
+  /* r1-stewards: added keys */
+  "common.loading": "Kurodha…",
+  "milestone.progressNext": "{done} pa{total} zvaitwa. Zvinotevera: {next}",
+  "enter.pastor": "Ndini mufundisi",
 } satisfies Partial<Record<keyof typeof en, string>>;

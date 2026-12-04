@@ -47,4 +47,8 @@ export const errors = {
   "errors.photoType": "Thumela umfanekiso we-JPEG, PNG, WebP kumbe HEIC.",
   "errors.photoJpegOnly": "Yimifanekiso ye-JPEG kuphela engalungiswa khathesi.",
   "errors.photoUnreadable": "Lumfanekiso kawufundekanga.",
+  /* r1-stewards: added keys */
+  "errors.approveFirst": "Vumela isigaba kuqala.",
+  "errors.retiredKey": "Amazwi alesisikhiye asuswa ekunikezeleni. Kawasoze abuye.",
+  "errors.withdrawFirst": "Kuqala yikhuphe embhalweni owabelwanayo.",
 } satisfies Partial<Record<keyof typeof en, string>>;

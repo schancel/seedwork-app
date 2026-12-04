@@ -67,7 +67,7 @@ export const common = {
 
   "effort.easy": "Kulula · imizuzu emi-5",
   "effort.medium": "Phakathi · ukufika",
-  "effort.bigger": "Kukhulu · ukuya njengeqembu",
+  "effort.bigger": "Okukhulu · ingxenye yelanga",
   "task.finished": "Kwenziwe · abangu-{count}",
   "task.signedUp": "Abangu-{count} sebebhalisile",
 
@@ -140,4 +140,8 @@ export const common = {
   "steps.choose": "Khetha",
   "steps.act": "Yenza",
   "steps.record": "Bhala",
+  /* r1-stewards: added keys */
+  "common.loading": "Kuyalayisha…",
+  "milestone.progressNext": "{done} ku-{total} sekwenziwe. Okulandelayo: {next}",
+  "enter.pastor": "Ngingumfundisi",
 } satisfies Partial<Record<keyof typeof en, string>>;
