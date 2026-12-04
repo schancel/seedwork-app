@@ -1,5 +1,6 @@
 "use client";
 
+import { AskMentor } from "@/components/AskMentor";
 import { PastorFrame } from "@/components/PastorFrame";
 import { Path } from "@/components/Progress";
 import { SeedStory } from "@/components/SeedStory";
@@ -188,6 +189,7 @@ function SeedView({ churchId }: { churchId: string }) {
           {similar.total} similar {similar.total === 1 ? "seed" : "seeds"}, {similar.harvested} harvested.
         </p>
       </section>
+      <AskMentor seedId={seed.id} />
       <button type="button" className="mt-4 text-sm font-semibold text-leaf" onClick={() => setOpen((value) => !value)}>
         {open ? "Hide toolbox" : "Toolbox"}
       </button>

@@ -1,6 +1,6 @@
 import { cf } from "./cf";
 
-type Limiter = "LOGIN_LIMIT" | "VOICE_LIMIT";
+type Limiter = "LOGIN_LIMIT" | "VOICE_LIMIT" | "QUESTION_LIMIT";
 
 /** The caller's IP as Cloudflare saw it. "unknown" outside Cloudflare (next dev). */
 export function clientIp(request: Request): string {

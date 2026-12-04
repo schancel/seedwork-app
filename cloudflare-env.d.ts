@@ -6,6 +6,7 @@ interface __BaseEnv_CloudflareEnv {
 	DB: D1Database;
 	LOGIN_LIMIT: RateLimit;
 	VOICE_LIMIT: RateLimit;
+	QUESTION_LIMIT: RateLimit;
 	IMAGES: ImagesBinding;
 	ASSETS: Fetcher;
 }
