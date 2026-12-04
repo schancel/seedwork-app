@@ -53,4 +53,8 @@ export const errors = {
   "errors.approveFirst": "Approve a milestone first.",
   "errors.retiredKey": "Those key words were retired at a handover. They cannot come back.",
   "errors.withdrawFirst": "Take it out of the shared guide first.",
+  /* root causes: added keys */
+  "errors.cause": "That cause is not here any more. Reload the page.",
+  "errors.causeName": "Write what is broken.",
+  "errors.causePlace": "Write the suburb as one to three words, each starting with a capital letter.",
 };

@@ -102,4 +102,6 @@ export const mentor = {
   "mentor.question.withdraw": "Yikhuphe embhalweni owabelwanayo",
   "mentor.question.withdrawQ": "Ukhuphe impendulo le embhalweni owabelwanayo? I-Seedwork iyayekela ukuyitshela amanye amabandla.",
   "mentor.question.leaveIt": "Yiyekele khona",
+  /* root causes: added keys (DRAFT) */
+  "mentor.home.causes": "{count, plural, one {Imbangela # engaba khona · ingachaza {percent}% yensuku ezingu-30 ezedlulileyo} other {Izimbangela # ezingaba khona · zingachaza {percent}% yensuku ezingu-30 ezedlulileyo}}",
 } satisfies Partial<Record<keyof typeof en, string>>;

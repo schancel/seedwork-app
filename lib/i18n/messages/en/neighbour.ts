@@ -101,4 +101,6 @@ export const neighbour = {
   "seed.lendLine": "Your pastor sees your nickname on the helpers list. Neighbours see only how many.",
   "seed.nicknameLabel": "Nickname (any name you like)",
   "seed.nextPastor": "Your pastor will choose the next step.",
+  /* root causes: added keys */
+  "receipt.mayShareCause": "{count, plural, one {Your report may share a cause with # other.} other {Your report may share a cause with # others.}}",
 };

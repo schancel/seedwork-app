@@ -43,6 +43,8 @@ function Harvest({ churchId }: { churchId: string }) {
     4,
   ).map(({ voice, extra }) => ({ ...voice, extra, tone: toneOf(voice.text) }));
   const notFinished = recent.some((voice) => voice.tone === "notYet");
+  /* Evidence only: when reports stopped joining never says the problem is fixed (minority report 4). */
+  const lastJoined = seed.causeId ? church.voices.filter((voice) => voice.seedId === seed.id).reduce((max, voice) => Math.max(max, voice.createdAt), 0) : 0;
 
   async function confirm() {
     const response = await fetch("/api/seed", {
@@ -87,6 +89,11 @@ function Harvest({ churchId }: { churchId: string }) {
         {t("pastor.happened.note")}
         <textarea className="mt-2 w-full rounded-3xl border border-line bg-white px-4 py-3 text-lg font-normal" rows={2} placeholder={t("pastor.happened.placeholder")} value={story} onChange={(event) => setStory(event.target.value)} />
       </label>
+      {lastJoined ? (
+        <p className="mt-4 text-base text-ink/80">
+          {t("pastor.harvest.lastJoined", { date: date(lastJoined, "dayMonthYear") })} {t("pastor.harvest.evidenceOnly")}
+        </p>
+      ) : null}
       {notFinished ? <p className="mt-4 text-lg">{t("pastor.harvest.notFinished")}</p> : null}
       {confirming ? (
         <div className="mt-4 rounded-3xl bg-white p-4 shadow-card" role="status">
@@ -127,7 +134,9 @@ function Harvest({ churchId }: { churchId: string }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-ink/70">{t("pastor.harvest.noRecent")}</p>
+          <p className="mt-2 text-ink/70">
+            {t("pastor.harvest.noRecent")} {lastJoined ? null : t("pastor.harvest.evidenceOnly")}
+          </p>
         )}
       </section>
     </main>

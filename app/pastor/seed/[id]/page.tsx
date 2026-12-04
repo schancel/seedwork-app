@@ -6,7 +6,7 @@ import { PastorFrame } from "@/components/PastorFrame";
 import { Path } from "@/components/Progress";
 import { SeedStory } from "@/components/SeedStory";
 import { Seedling, stageLabel } from "@/components/Seedling";
-import { handsOn, isClosed, isResting, similarSeeds, stewardName } from "@/lib/domain";
+import { groupedQuotes, handsOn, isClosed, isResting, similarSeeds, spoken, stewardName } from "@/lib/domain";
 import { toolboxFor } from "@/lib/facts";
 import { currentMilestone, doneCount, effortLabel, proposedMilestone, progressLine, taskProgress, tasksByEase, workSplit } from "@/lib/milestones";
 import { WorkStrip } from "@/components/WorkStrip";
@@ -15,7 +15,7 @@ import { touchChurch, useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { goalClause } from "@/lib/format";
+import { goalClause, topicTitle } from "@/lib/format";
 import { DAY_ZONE } from "@/lib/calendar";
 import { looksLikeActivity } from "@/lib/harvest-goal";
 import type { Church } from "@/lib/domain";
@@ -69,6 +69,10 @@ function SeedView({ churchId }: { churchId: string }) {
     ? t("pastor.seed.record", { worked: recordRows.filter((lesson) => lesson.outcome === "worked").length, total: recordRows.length })
     : "";
   const goalLine = seed.goal?.line || seed.winLine;
+  const cause = seed.causeId ? church.causes?.find((item) => item.id === seed.causeId) : undefined;
+  /* C13: the reports joined to this work, grouped by topic, newest first. */
+  const joinedVoices = church.voices.filter((voice) => voice.seedId === seed.id).sort((a, b) => b.createdAt - a.createdAt);
+  const joined = [...new Set(joinedVoices.map((voice) => voice.topicId))].map((topicId) => ({ topicId, voices: joinedVoices.filter((voice) => voice.topicId === topicId) }));
 
   /** Run a seed op; the steward gets the saved church back, so nothing is downloaded twice. */
   async function op(name: string, extra: Record<string, unknown> = {}): Promise<boolean> {
@@ -147,6 +151,7 @@ function SeedView({ churchId }: { churchId: string }) {
       <div className="mt-4 flex flex-col items-center text-center">
         <h1 className="break-words text-4xl font-semibold tracking-tight md:text-5xl">{seed.name}</h1>
         <p className="mt-1 text-base text-ink/70">{progressLine(seed, t)}</p>
+        {cause ? <p className="mt-1 break-words text-base font-semibold text-ink/80">{t("pastor.seed.likelyCause", { name: cause.name })}</p> : null}
         {current && !isResting(seed) ? (
           renaming === null ? (
             <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setRenaming(current.title)}>
@@ -275,6 +280,28 @@ function SeedView({ churchId }: { churchId: string }) {
         ) : null}
       </div>
       <SeedStory seed={seed} voices={church.voices} next={(current ?? proposed)?.title || t("pastor.seed.chooseNextMilestone")} />
+      {joined.length ? (
+        <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
+          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.seed.joined")}</h2>
+          <ul className="mt-2 space-y-3">
+            {joined.map((group) => (
+              <li key={group.topicId}>
+                <p className="font-semibold">
+                  {topicTitle(topicById(group.topicId), t)} <span className="font-normal text-ink/60">{group.voices.length}</span>
+                </p>
+                <ul className="mt-1 space-y-1 text-base">
+                  {groupedQuotes(group.voices, 2).map(({ voice, extra }) => (
+                    <li key={voice.id} className="break-words border-l-2 border-sage pl-3">
+                      {spoken(voice.text)}
+                      {extra > 0 ? <span className="block text-sm text-ink/60">{t("story.sameExtra", { count: extra })}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
         <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.seed.fromBrain")}</h2>
         <p className="mt-2">{box.law[0]}</p>

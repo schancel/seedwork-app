@@ -10,6 +10,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { topicTitle } from "@/lib/format";
+import { CauseCard, causeOp } from "@/components/CauseCard";
+import { liveCauses, voiceSaid } from "@/lib/cause-core";
+import { namesPlace } from "@/lib/voice-receipt";
+import type { Church, Voice } from "@/lib/domain";
 
 const RECENT_DAYS = 30;
 
@@ -18,8 +22,9 @@ export default function VoicesPage() {
 }
 
 function Voices({ id }: { id: string }) {
-  const { church, ready } = useChurch(id);
+  const { church, ready, setChurch } = useChurch(id);
   const [open, setOpen] = useState<string | null>(null);
+  const [linking, setLinking] = useState<string | null>(null);
   const { t, date, locale } = useI18n();
   if (!ready || !church) return <Loading />;
   const start = recordStart(church);
@@ -48,6 +53,7 @@ function Voices({ id }: { id: string }) {
       <Link href="/pastor/plant?topic=other" className="tap mt-4 inline-block text-sm font-semibold text-leaf">
         {t("pastor.plant.other")}
       </Link>
+      <CauseCard church={church} setChurch={setChurch} />
       <div className="mt-6 grid gap-4">
         {topics.map((topic) => {
           const count = voiceCount(church, topic.id);
@@ -81,6 +87,7 @@ function Voices({ id }: { id: string }) {
                     {extra > 0 ? <span className="mt-1 block text-sm text-ink/60">{t("story.sameExtra", { count: extra })}</span> : null}
                     {voice.where ? <span className="mt-1 block text-sm text-ink/60">{placeLabel(voice.where)}{prettyWhen(voice.when, locale) ? ` · ${prettyWhen(voice.when, locale)}` : ""}</span> : null}
                     {voice.area ? <span className="mt-1 block text-sm text-ink/60">{t("pastor.voices.areaShared")}</span> : null}
+                    <QuoteCause church={church} voice={voice} open={linking === voice.id} setOpen={(value) => setLinking(value ? voice.id : null)} setChurch={setChurch} />
                   </li>
                 ))}
               </ul>
@@ -110,3 +117,44 @@ function Voices({ id }: { id: string }) {
   );
 }
 
+
+/** Under a quote: the cause it may share, with "Take out"; or "Link to a cause", an inline list. */
+function QuoteCause({ church, voice, open, setOpen, setChurch }: { church: Church; voice: Voice; open: boolean; setOpen: (open: boolean) => void; setChurch: (church: Church) => void }) {
+  const { t } = useI18n();
+  const said = voiceSaid(voice);
+  /* Causes at the place this neighbour named come first. */
+  const causes = liveCauses(church).sort((a, b) => Number(namesPlace(said, b.place)) - Number(namesPlace(said, a.place)));
+  const linked = voice.causeId ? causes.find((cause) => cause.id === voice.causeId) : undefined;
+  async function act(op: "unlink" | "link", causeId?: string) {
+    const result = await causeOp(church.id, op, { voiceId: voice.id, causeId });
+    if (result.data?.church) setChurch(result.data.church);
+    setOpen(false);
+  }
+  if (linked) {
+    return (
+      <span className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink/70">
+        <span className="break-words">{t("pastor.causes.linked", { name: linked.name })}</span>
+        <button type="button" className="tap font-semibold text-leaf" onClick={() => void act("unlink")}>
+          {t("pastor.causes.takeOut")}
+        </button>
+      </span>
+    );
+  }
+  if (!causes.length) return null;
+  return (
+    <span className="mt-1 block text-sm">
+      <button type="button" className="tap font-semibold text-leaf" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {t("pastor.causes.linkTo")}
+      </button>
+      {open ? (
+        <span className="mt-1 flex flex-col items-start gap-1">
+          {causes.slice(0, 12).map((cause) => (
+            <button key={cause.id} type="button" className="tap break-words text-left font-semibold text-ink" onClick={() => void act("link", cause.id)}>
+              {cause.name}
+            </button>
+          ))}
+        </span>
+      ) : null}
+    </span>
+  );
+}

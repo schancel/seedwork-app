@@ -99,4 +99,6 @@ export const mentor = {
   "mentor.question.withdraw": "Take it out of the shared guide",
   "mentor.question.withdrawQ": "Take this answer out of the shared guide? Companions stop citing it.",
   "mentor.question.leaveIt": "Leave it in",
+  /* root causes: added keys */
+  "mentor.home.causes": "{count, plural, one {# likely cause · may explain {percent}% of the last 30 days} other {# likely causes · may explain {percent}% of the last 30 days}}",
 };

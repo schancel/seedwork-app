@@ -51,4 +51,8 @@ export const errors = {
   "errors.approveFirst": "Bvumai danho kutanga.",
   "errors.retiredKey": "Mazwi ekiyi iwayo akabviswa pakuchinjana mufundisi. Haachadzoki.",
   "errors.withdrawFirst": "Ibvisei mugwaro rinogovaniswa kutanga.",
+  /* root causes: added keys (DRAFT) */
+  "errors.cause": "Chikonzero ichocho hachisisipo. Vhurai peji zvakare.",
+  "errors.causeName": "Nyorai chakaputsika.",
+  "errors.causePlace": "Nyorai nzvimbo nemashoko mamwe kusvika matatu, rimwe nerimwe richitanga nebhii guru.",
 } satisfies Partial<Record<keyof typeof en, string>>;

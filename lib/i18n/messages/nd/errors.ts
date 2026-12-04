@@ -51,4 +51,8 @@ export const errors = {
   "errors.approveFirst": "Vumela isigaba kuqala.",
   "errors.retiredKey": "Amazwi alesisikhiye asuswa ekunikezeleni. Kawasoze abuye.",
   "errors.withdrawFirst": "Kuqala yikhuphe embhalweni owabelwanayo.",
+  /* root causes: added keys (DRAFT) */
+  "errors.cause": "Imbangela leyo ayisekho. Vula ikhasi futhi.",
+  "errors.causeName": "Bhala okuphukileyo.",
+  "errors.causePlace": "Bhala indawo ngamabala amalutshwana kuze kube mathathu, ngalinye liqala ngofeleba omkhulu.",
 } satisfies Partial<Record<keyof typeof en, string>>;
