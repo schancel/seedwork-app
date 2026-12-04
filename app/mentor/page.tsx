@@ -122,7 +122,13 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
             onChange={(event) => setCode(event.target.value)}
           />
         </label>
-        <button type="button" disabled={busy || code.replace(/[^A-Za-z0-9]/g, "").length < 12} className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-60" onClick={() => void link()}>
+        <button
+          type="button"
+          disabled={busy || code.replace(/[^A-Za-z0-9]/g, "").length < 12}
+          /* The main action until a church is linked; after that, a quiet one below the totals. */
+          className={`mt-3 min-h-12 rounded-full px-5 font-semibold disabled:opacity-60 ${overview.churches.length ? "border border-line bg-white" : "bg-leaf text-white"}`}
+          onClick={() => void link()}
+        >
           Link
         </button>
         {note ? <p className="mt-2 text-base text-ink/80">{note}</p> : null}
