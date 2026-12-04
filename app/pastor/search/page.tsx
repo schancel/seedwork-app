@@ -34,7 +34,7 @@ function Search({ churchId }: { churchId: string }) {
     }
     const handle = setTimeout(() => {
       void fetch(`/api/search?churchId=${churchId}&q=${encodeURIComponent(q.trim())}`)
-        .then((response) => response.json())
+        .then((response) => response.json() as Promise<{ voices: Hit[]; seeds: Hit[]; playbook: Hit[] }>)
         .then((data: { voices: Hit[]; seeds: Hit[]; playbook: Hit[] }) => {
           setVoices(data.voices);
           setSeeds(data.seeds);

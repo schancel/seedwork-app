@@ -3,30 +3,98 @@
 import { PastorFrame } from "@/components/PastorFrame";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-
-const DEMO_PHRASE = "hills community church key belongs to the people";
+import { useEffect, useState } from "react";
 
 export default function SettingsPage() {
   return <PastorFrame>{(id) => <Settings id={id} />}</PastorFrame>;
 }
 
+async function post(url: string, body: unknown): Promise<{ ok: boolean; data: Record<string, unknown> }> {
+  try {
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    return { ok: response.ok, data };
+  } catch {
+    return { ok: false, data: { error: "Could not reach Seedwork. Try again." } };
+  }
+}
+
+function errorText(data: Record<string, unknown>, fallback: string): string {
+  return typeof data.error === "string" && data.error.length > 8 ? data.error : fallback;
+}
+
 function Settings({ id }: { id: string }) {
-  const router = useRouter();
   const { church, ready, reload } = useChurch(id);
-  const [show, setShow] = useState(false);
+  const [mnemonic, setMnemonic] = useState("");
+  const [keyNote, setKeyNote] = useState("");
   const [phrase, setPhrase] = useState("");
+  const [restoreNote, setRestoreNote] = useState("");
+  const [nostr, setNostr] = useState<boolean | null>(null);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [passNote, setPassNote] = useState("");
+  const [resetNote, setResetNote] = useState("");
+
+  useEffect(() => {
+    void fetch("/api/steward/key", { cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<{ nostrEnabled: boolean }>) : null))
+      .then((data) => setNostr(data ? data.nostrEnabled : false))
+      .catch(() => setNostr(false));
+  }, []);
+
   if (!ready || !church) return <main className="min-h-[40vh]" />;
 
+  async function reveal() {
+    const { ok, data } = await post("/api/steward/key", { op: "reveal" });
+    if (ok && typeof data.mnemonic === "string") {
+      setMnemonic(data.mnemonic);
+      setKeyNote("");
+    } else {
+      setKeyNote(errorText(data, "The key could not be shown."));
+    }
+  }
+
   function download() {
-    const blob = new Blob([JSON.stringify({ seedwork: 1, church: church!.name, phrase: DEMO_PHRASE }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ seedwork: 1, church: church!.name, pubkey: church!.pubkey, phrase: mnemonic }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = "church-key.json";
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function restore() {
+    const { ok, data } = await post("/api/steward/key", { op: "restore", mnemonic: phrase });
+    if (ok) {
+      setPhrase("");
+      setMnemonic("");
+      setRestoreNote("Restored. This church now uses that key.");
+      void reload();
+    } else {
+      setRestoreNote(errorText(data, "That key could not be restored."));
+    }
+  }
+
+  async function toggleNostr(enabled: boolean) {
+    const { ok } = await post("/api/steward/key", { op: "nostr", enabled });
+    if (ok) setNostr(enabled);
+  }
+
+  async function changePassphrase() {
+    const { ok, data } = await post("/api/steward/passphrase", { current, next });
+    if (ok) {
+      setCurrent("");
+      setNext("");
+      setPassNote("Changed. Every other device is now signed out.");
+    } else {
+      setPassNote(errorText(data, "The passphrase was not changed."));
+    }
+  }
+
+  async function signOut() {
+    await post("/api/auth/logout", {});
+    window.location.href = "/pastor";
   }
 
   return (
@@ -36,44 +104,73 @@ function Settings({ id }: { id: string }) {
       </Link>
       <h1 className="mt-6 text-5xl font-semibold tracking-tight">Church key</h1>
       <p className="mt-4 text-xl">This key belongs to the community, and the steward can hand it on.</p>
-      <button type="button" className="mt-6 text-sm font-semibold text-leaf" onClick={() => setShow(true)}>
-        Show the backup phrase
+      <button type="button" className="mt-6 text-sm font-semibold text-leaf" onClick={() => void reveal()}>
+        Show the church key
       </button>
-      {show ? <p className="mt-4 rounded-3xl bg-white p-5 text-2xl leading-snug shadow-card">{DEMO_PHRASE}</p> : null}
-      <button type="button" className="mt-4 block text-sm font-semibold text-leaf" onClick={download}>
-        Download a backup
-      </button>
-      <h2 className="mt-10 text-2xl font-semibold">Hand over to a new steward</h2>
-      <p className="mt-2 text-lg">Give the phrase to the next steward. They restore it on their own phone.</p>
+      {keyNote ? <p className="mt-2 text-base text-ink/80">{keyNote}</p> : null}
+      {mnemonic ? (
+        <>
+          <p className="mt-4 rounded-3xl bg-white p-5 text-2xl leading-snug shadow-card">{mnemonic}</p>
+          <p className="mt-2 text-base text-ink/80">Write these 24 words down and keep them somewhere safe. Anyone with them can sign as this church.</p>
+          <button type="button" className="mt-4 block text-sm font-semibold text-leaf" onClick={download}>
+            Download a backup
+          </button>
+        </>
+      ) : null}
+
+      <h2 className="mt-10 text-2xl font-semibold">Restore a saved key</h2>
+      <p className="mt-2 text-lg">Paste the 24 words to bring back a key this church used before.</p>
       <label className="mt-4 block text-sm font-semibold">
-        Restore
+        Key words
         <textarea className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" value={phrase} onChange={(event) => setPhrase(event.target.value)} />
       </label>
-      <button
-        type="button"
-        className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white"
-        onClick={() => {
-          if (phrase.trim().toLowerCase() === DEMO_PHRASE) {
-            localStorage.setItem("seedwork.church", "hills");
-            router.push("/pastor");
-          }
-        }}
-      >
+      <button type="button" disabled={!phrase.trim()} className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-60" onClick={() => void restore()}>
         Restore
       </button>
-      <button
-        type="button"
-        className="mt-10 min-h-14 rounded-full border border-line bg-white px-6 font-semibold"
-        onClick={() => {
-          void fetch(`/api/church/${church.id}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ reset: true }),
-          }).then(() => reload());
-        }}
-      >
-        Reset demo
+      {restoreNote ? <p className="mt-2 text-base text-ink/80">{restoreNote}</p> : null}
+
+      <h2 className="mt-10 text-2xl font-semibold">Publish to Nostr</h2>
+      <p className="mt-2 text-lg">Public relays keep what they receive for good, and anyone can read it.</p>
+      <label className="mt-4 flex items-center gap-3 text-lg font-semibold">
+        <input type="checkbox" className="h-6 w-6" disabled={nostr === null} checked={nostr === true} onChange={(event) => void toggleNostr(event.target.checked)} />
+        {nostr ? "On" : "Off"}
+      </label>
+
+      <h2 className="mt-10 text-2xl font-semibold">Hand over to a new steward</h2>
+      <p className="mt-2 text-lg">Set a new passphrase and give it to the next steward. Every other device is signed out.</p>
+      <label className="mt-4 block text-sm font-semibold">
+        Current passphrase
+        <input type="password" autoComplete="current-password" className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" value={current} onChange={(event) => setCurrent(event.target.value)} />
+      </label>
+      <label className="mt-4 block text-sm font-semibold">
+        New passphrase
+        <input type="password" autoComplete="new-password" className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" value={next} onChange={(event) => setNext(event.target.value)} />
+      </label>
+      <button type="button" disabled={!current || next.length < 8} className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-60" onClick={() => void changePassphrase()}>
+        Change passphrase
       </button>
+      {passNote ? <p className="mt-2 text-base text-ink/80">{passNote}</p> : null}
+
+      <div className="mt-10 flex flex-wrap gap-3">
+        {church.demo ? (
+          <button
+            type="button"
+            className="min-h-14 rounded-full border border-line bg-white px-6 font-semibold"
+            onClick={() => {
+              void post(`/api/church/${church.id}`, { reset: true }).then(({ ok }) => {
+                setResetNote(ok ? "The demo is back to its starting year." : "The demo could not be reset.");
+                void reload();
+              });
+            }}
+          >
+            Reset demo
+          </button>
+        ) : null}
+        <button type="button" className="min-h-14 rounded-full border border-line bg-white px-6 font-semibold" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </div>
+      {resetNote ? <p className="mt-2 text-base text-ink/80">{resetNote}</p> : null}
     </main>
   );
 }

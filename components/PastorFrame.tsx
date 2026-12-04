@@ -5,37 +5,29 @@ import { Contribution } from "./Progress";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 export function PastorFrame({ children }: { children: (churchId: string) => ReactNode }) {
   const [id, setId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setId(localStorage.getItem("seedwork.church"));
-    setReady(true);
+    let cancel = false;
+    void fetch("/api/auth/me", { cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<{ churchId: string | null }>) : { churchId: null }))
+      .catch(() => ({ churchId: null }))
+      .then((me) => {
+        if (cancel) return;
+        setId(me.churchId);
+        setReady(true);
+      });
+    return () => {
+      cancel = true;
+    };
   }, []);
 
   if (!ready) return <main className="min-h-dvh bg-sand" />;
-  if (!id) {
-    return (
-      <main className="flex min-h-dvh flex-col items-center justify-center bg-sand px-6 text-center">
-        <Logo size={56} />
-        <h1 className="mt-8 max-w-xl font-sans text-5xl font-semibold tracking-tight text-ink">Open the Hills demo.</h1>
-        <p className="mt-4 max-w-md text-xl text-ink/80">One congregation, Harare.</p>
-        <button
-          type="button"
-          className="mt-10 min-h-16 w-full max-w-sm rounded-full bg-leaf text-lg font-semibold text-white"
-          onClick={() => {
-            localStorage.setItem("seedwork.church", "hills");
-            setId("hills");
-          }}
-        >
-          Try the demo
-        </button>
-      </main>
-    );
-  }
+  if (!id) return <SignIn onSignedIn={setId} />;
 
   return (
     <div className="min-h-dvh bg-sand text-ink">
@@ -80,4 +72,69 @@ function Strip({ churchId }: { churchId: string }) {
   }, [reload]);
   if (!church) return null;
   return <Contribution church={church} flash={flash} />;
+}
+
+function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
+  const [code, setCode] = useState("hills");
+  const [passphrase, setPassphrase] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ churchId: code.trim().toLowerCase(), passphrase }),
+      });
+      if (!response.ok) {
+        setError("That church code or passphrase is not right.");
+        return;
+      }
+      const data = (await response.json()) as { churchId: string };
+      onSignedIn(data.churchId);
+    } catch {
+      setError("Could not reach Seedwork. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-sand px-6 text-center">
+      <Logo size={56} />
+      <h1 className="mt-8 max-w-xl font-sans text-5xl font-semibold tracking-tight text-ink">Steward sign in.</h1>
+      <p className="mt-4 max-w-md text-xl text-ink/80">The Hills demo is one congregation in Harare.</p>
+      <form className="mt-10 flex w-full max-w-sm flex-col gap-4 text-left" onSubmit={submit}>
+        <label className="block text-sm font-semibold">
+          Church code
+          <input
+            className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base"
+            autoCapitalize="none"
+            autoComplete="username"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
+        </label>
+        <label className="block text-sm font-semibold">
+          Passphrase
+          <input
+            className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base"
+            type="password"
+            autoComplete="current-password"
+            value={passphrase}
+            onChange={(event) => setPassphrase(event.target.value)}
+          />
+        </label>
+        {error ? <p className="text-base text-ink/80" role="alert">{error}</p> : null}
+        <button type="submit" disabled={busy || !passphrase} className="mt-2 min-h-16 w-full rounded-full bg-leaf text-lg font-semibold text-white disabled:opacity-60">
+          {busy ? "Signing in" : "Sign in"}
+        </button>
+      </form>
+    </main>
+  );
 }

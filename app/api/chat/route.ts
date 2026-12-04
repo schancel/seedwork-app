@@ -1,3 +1,4 @@
+import { requireAnySteward } from "@/lib/auth";
 import { loadTactics } from "@/lib/brain";
 import { fallbackChat } from "@/lib/fallback";
 import { asStrings, completeJson } from "@/lib/llm";
@@ -6,6 +7,8 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const denied = await requireAnySteward(request);
+  if (denied) return denied;
   const body = (await request.json().catch(() => null)) as {
     tacticId?: string;
     problem?: string;

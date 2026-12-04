@@ -11,3 +11,8 @@ out
 .DS_Store
 tsconfig.tsbuildinfo
 brain/.pull-source
+
+# Cloudflare
+.dev.vars
+.open-next
+.wrangler

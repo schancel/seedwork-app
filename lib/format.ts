@@ -14,10 +14,6 @@ export function ago(ts: number, now = Date.now()): string {
   return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
 }
 
-export function uid(prefix: string): string {
-  return `${prefix}-${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`;
-}
-
 export function whatsAppLink(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

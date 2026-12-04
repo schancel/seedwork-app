@@ -1,10 +1,9 @@
 /**
  * Loads simulated church history from the vendored copy at demo/history/export.json.
  * That file is the seedwork-brain bundle (schema in demo/history/SCHEMA.md).
- * It is not fetched at runtime. Schema version 2 is required.
+ * It is bundled at build time, never fetched at runtime. Schema version 2 is required.
  */
-import fs from "node:fs";
-import path from "node:path";
+import vendored from "../demo/history/export.json";
 import { placeLabel, prettyWhen, stewardName, type Church, type Handover, type HistoryEntry, type HistoryKind, type Lesson, type Milestone, type MilestoneTask, type Outcome, type Seed, type Stage, type Voice } from "./domain";
 import { backfillGoal, goalFromLine } from "./harvest-goal";
 import { proposeNext, stageFromMilestones } from "./milestones";
@@ -34,26 +33,17 @@ function presentGarden(seeds: Seed[], voices: Voice[]): void {
   }
 }
 
-const VENDORED = path.join(process.cwd(), "demo", "history", "export.json");
-
 type Loose = Record<string, unknown>;
 
+/** Bump when export.json or the demo shape changes, so a stored demo church reseeds. */
+export const HISTORY_STAMP = "vendored:v11";
+
 export function historyStamp(): string {
-  try {
-    if (fs.existsSync(VENDORED)) {
-      const stat = fs.statSync(VENDORED);
-      return `vendored:v10:${stat.size}:${stat.mtimeMs}`;
-    }
-  } catch {
-    /* fall through */
-  }
-  return "builtin:3";
+  return HISTORY_STAMP;
 }
 
 export function buildDemoChurch(now = Date.now()): Church {
-  if (!fs.existsSync(VENDORED)) throw new Error("Missing demo/history/export.json");
-  const raw = JSON.parse(fs.readFileSync(VENDORED, "utf8")) as unknown;
-  const church = normalizeHistory(raw, now);
+  const church = normalizeHistory(structuredClone(vendored) as unknown, now);
   if (!church) throw new Error("demo/history/export.json must be schema_version 2");
   return church;
 }

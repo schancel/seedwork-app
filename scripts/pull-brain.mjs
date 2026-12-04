@@ -2,6 +2,8 @@
 /**
  * Pull markdown from github.com/tylerkstevens/seedwork-brain into /brain.
  * If the repo is empty, unreachable, or not yet merged, copy /brain-seed.
+ * Then bundle every markdown file under /brain into lib/generated/brain.json,
+ * because the Worker has no filesystem at runtime.
  */
 import { execSync } from "node:child_process";
 import fs from "node:fs";
@@ -77,9 +79,29 @@ function pull() {
   }
 }
 
-try {
+/** Every .md under /brain, keyed by its path relative to /brain (e.g. "playbook/examples/foo.md"). */
+function bundle() {
+  const files = {};
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(p);
+      else if (entry.name.endsWith(".md")) files[path.relative(dest, p).split(path.sep).join("/")] = fs.readFileSync(p, "utf8");
+    }
+  };
+  for (const folder of folders) walk(path.join(dest, folder));
+  const out = path.join(root, "lib", "generated", "brain.json");
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, `${JSON.stringify({ files }, null, 1)}\n`);
+  console.log(`[pull-brain] bundled ${Object.keys(files).length} files into lib/generated/brain.json`);
+}
+
+// `--bundle-only` skips the clone and bundles whatever /brain already holds.
+if (!process.argv.includes("--bundle-only")) try {
   pull();
 } catch (error) {
   const message = error instanceof Error ? error.message.split("\n")[0] : "pull failed";
   console.warn(`[pull-brain] build continues without a refresh (${message})`);
 }
+bundle();

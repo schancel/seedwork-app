@@ -54,7 +54,7 @@ function Plant({ id }: { id: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId: church.id, topicId }),
     })
-      .then((response) => response.json())
+      .then((response) => response.json() as Promise<{ goals?: GoalSuggestion[] }>)
       .then((data: { goals?: GoalSuggestion[] }) => {
         if (data.goals?.length) setGoals(data.goals);
       })

@@ -1,7 +1,6 @@
-import { loadFolder, type BrainFile } from "@/lib/brain";
-import fs from "node:fs";
-import path from "node:path";
-import { getChurch } from "@/lib/cache";
+import { stewardOf, validChurchId } from "@/lib/auth";
+import { loadCases, loadFolder } from "@/lib/brain";
+import { loadChurch } from "@/lib/store";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -9,13 +8,20 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") || "").trim().toLowerCase();
-  const church = getChurch(url.searchParams.get("churchId") || "hills");
+  const churchId = url.searchParams.get("churchId") || "hills";
+  const church = q && validChurchId(churchId) ? await loadChurch(churchId) : null;
   if (!q || !church) return NextResponse.json({ voices: [], seeds: [], playbook: [] });
+  /* Place and time of a voice are for the steward only. */
+  const steward = (await stewardOf(request)) === church.id;
 
   const voices = church.voices
     .filter((voice) => voice.text.toLowerCase().includes(q))
     .slice(0, 6)
-    .map((voice) => ({ id: voice.id, text: voice.text, topicId: voice.topicId, where: voice.where, when: voice.when }));
+    .map((voice) =>
+      steward
+        ? { id: voice.id, text: voice.text, topicId: voice.topicId, where: voice.where, when: voice.when, area: voice.area }
+        : { id: voice.id, text: voice.text, topicId: voice.topicId },
+    );
 
   const seeds = church.seeds
     .filter((seed) => `${seed.name} ${seed.summary} ${seed.story ?? ""} ${seed.winLine}`.toLowerCase().includes(q))
@@ -34,31 +40,6 @@ export async function GET(request: Request) {
     }));
 
   return NextResponse.json({ voices, seeds, playbook });
-}
-
-function loadCases(): BrainFile[] {
-  const dir = path.join(process.cwd(), "brain", "playbook", "examples");
-  if (!fs.existsSync(dir)) return [];
-  let names: string[] = [];
-  try {
-    names = fs.readdirSync(dir);
-  } catch {
-    return [];
-  }
-  const files: BrainFile[] = [];
-  for (const name of names) {
-    if (!name.endsWith(".md") || name === "README.md") continue;
-    try {
-      const raw = fs.readFileSync(path.join(dir, name), "utf8");
-      const id = name.replace(/\.md$/, "");
-      const titleLine = raw.split("\n").find((line) => line.startsWith("title:")) || raw.split("\n").find((line) => line.startsWith("# "));
-      const title = titleLine ? titleLine.replace(/^title:\s*/, "").replace(/^#\s+/, "").replace(/^["']|["']$/g, "") : id;
-      files.push({ folder: "playbook/examples", id, raw, data: { title }, body: raw });
-    } catch {
-      /* skip an unreadable case file */
-    }
-  }
-  return files;
 }
 
 function titleFrom(body: string): string {
