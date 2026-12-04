@@ -1,4 +1,4 @@
-import { isClosed, type Church, type Seed } from "./domain";
+import { isClosed, spoken, type Church, type Seed, type Voice } from "./domain";
 import { topicById } from "./topics";
 import type { VoiceResponseInit } from "./voice-wire";
 
@@ -15,6 +15,11 @@ export function liveSeeds(church: Church, topicId: string, now = Date.now()): Se
 export function seedPlace(seed: Pick<Seed, "summary">): string | null {
   const head = /^([A-Z][\p{L}'-]*(?: [A-Z][\p{L}'-]*){0,2})\. /u.exec(seed.summary.trim());
   return head ? head[1] : null;
+}
+
+/** C10 unit, kept here so the receipt does not pull in the cause module. */
+function countUnit(voices: Pick<Voice, "text" | "createdAt">[]): number {
+  return new Set(voices.map((voice) => `${spoken(voice.text).trim().toLowerCase()}|${new Date(voice.createdAt).toISOString().slice(0, 10)}`)).size;
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -34,8 +39,24 @@ export function namesPlace(said: string, place: string): boolean {
  * when it is the one growing seed on that topic. Anything else is heard, not attached: a wrong
  * seed named back to the neighbour as fact is worse than no seed.
  */
-export function attachSeed(church: Church, topicId: string, confident: boolean, said: string, now = Date.now()): Seed | undefined {
-  if (!confident) return undefined;
+export function attachSeed(church: Church, topicId: string, confident: boolean, said: string, now = Date.now(), causeId?: string): Seed | undefined {
+  const byTopic = confident ? attachByTopic(church, topicId, said, now) : undefined;
+  return byTopic ?? (causeId ? attachByCause(church, causeId, said, now) : undefined);
+}
+
+/**
+ * C14: through a confirmed cause, a voice on another topic joins the work started from it
+ * (a water voice joins a power-cause seed), only while the work grows and only when the
+ * neighbour named the cause's place. The round-1 place gate stands.
+ */
+export function attachByCause(church: Church, causeId: string, said: string, now = Date.now()): Seed | undefined {
+  const cause = church.causes?.find((item) => item.id === causeId);
+  if (!cause || cause.status !== "confirmed" || !namesPlace(said, cause.place)) return undefined;
+  const seeds = church.seeds.filter((item) => item.causeId === causeId && growing(item, now));
+  return seeds.length === 1 ? seeds[0] : undefined;
+}
+
+function attachByTopic(church: Church, topicId: string, said: string, now: number): Seed | undefined {
   const seeds = liveSeeds(church, topicId, now);
   const named = seeds.filter((seed) => {
     const place = seedPlace(seed);
@@ -51,7 +72,7 @@ export function attachSeed(church: Church, topicId: string, confident: boolean, 
  * The same shape whether or not the photo was sent before: `duplicate` is never set, so the
  * receipt cannot tell anyone that this photo is already in the church's record.
  */
-export function receiptFields(church: Church, topicId: string, seedId?: string): VoiceResponseInit {
+export function receiptFields(church: Church, topicId: string, seedId?: string, causeId?: string): VoiceResponseInit {
   const seed = seedId ? church.seeds.find((item) => item.id === seedId) : undefined;
   // Only the voices on this seed: "you and N others raised this" must mean this problem, not the whole topic.
   const neighbours = seed ? church.voices.filter((item) => item.seedId === seed.id).length : 0;
@@ -62,5 +83,17 @@ export function receiptFields(church: Church, topicId: string, seedId?: string):
     seedName: seed?.name,
     neighbours,
     others: Math.max(0, neighbours - 1),
+    ...(seed ? {} : causeLine(church, causeId)),
   };
+}
+
+/**
+ * C15 / G2: a voice that joined the work shows only the seed line. Otherwise, a voice linked to a
+ * confirmed cause hears how many others may share it (C10 unit, never zero). A proposed link adds nothing.
+ */
+function causeLine(church: Church, causeId?: string): { causeOthers?: number } {
+  const cause = causeId ? church.causes?.find((item) => item.id === causeId) : undefined;
+  if (!cause || cause.status !== "confirmed") return {};
+  const others = countUnit(church.voices.filter((item) => item.causeId === cause.id)) - 1;
+  return others > 0 ? { causeOthers: others } : {};
 }

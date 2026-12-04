@@ -18,7 +18,7 @@ import type { T } from "@/lib/i18n";
 import { Scripture } from "@/components/Scripture";
 
 type SendError = "photoFailed" | "tooLong" | "sendFailed";
-type Receipt = { seedName: string | null; seedId: string | null; others: number; text: string; noArea: boolean };
+type Receipt = { seedName: string | null; seedId: string | null; others: number; causeOthers?: number; text: string; noArea: boolean };
 
 /** One short label for something that happened on a seed. */
 function happenedLabel(entry: NeighbourHistory, t: T): string {
@@ -174,6 +174,7 @@ export default function MyVoicePage() {
       seedName: sent.data.seedName || null,
       seedId: sent.data.seedId || null,
       others: sent.data.others,
+      causeOthers: sent.data.causeOthers,
       text: words,
       noArea: shareArea && !area,
     };
@@ -356,6 +357,7 @@ export default function MyVoicePage() {
         <section className="mt-4 rounded-3xl bg-white p-5 shadow-card">
           <h1 className="break-words text-3xl font-semibold">{result.seedName ? t("receipt.addedTo", { seed: result.seedName }) : t("receipt.heard")}</h1>
           <p className="mt-3 text-lg">{result.seedName ? t("receipt.youAndOthers", { count: result.others }) : t("receipt.notInSeed")}</p>
+          {!result.seedName && result.causeOthers ? <p className="mt-2 text-lg">{t("receipt.mayShareCause", { count: result.causeOthers })}</p> : null}
           {result.text ? <blockquote className="mt-4 line-clamp-3 break-words border-l-2 border-sage pl-3 text-lg">{result.text}</blockquote> : null}
           <p className="mt-4 text-base text-ink/70">{t("receipt.pastorReads")}</p>
           {result.noArea ? <p className="mt-1 text-base text-ink/70">{t("receipt.noArea")}</p> : null}

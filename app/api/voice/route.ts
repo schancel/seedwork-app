@@ -7,6 +7,7 @@ import { completeJson } from "@/lib/llm";
 import { allow, clientIp, refuse, tooMany } from "@/lib/rate-limit";
 import { BadImageError, MAX_PHOTO_BYTES, photoKey, photoUrl, preparePhoto, UnsupportedPhotoError } from "@/lib/photo-store";
 import { capVoices, ConflictError, loadChurch, mutateChurch } from "@/lib/store";
+import { keywordType, loadCauseTypes, proposeCause } from "@/lib/causes";
 import { guessTopic } from "@/lib/topics";
 import { attachSeed, receiptFields } from "@/lib/voice-receipt";
 import { decodeVoiceRequest, encodeVoiceResponse, PROTOBUF } from "@/lib/voice-wire";
@@ -24,8 +25,8 @@ function fail(request: Request, status: number, code: string, options?: Paramete
   return refuse(request, status, code, options);
 }
 
-function receipt(church: Church, topicId: string, seedId?: string) {
-  const body = encodeVoiceResponse(receiptFields(church, topicId, seedId));
+function receipt(church: Church, topicId: string, seedId?: string, causeId?: string) {
+  const body = encodeVoiceResponse(receiptFields(church, topicId, seedId, causeId));
   return new Response(body as Uint8Array<ArrayBuffer>, { headers: { "Content-Type": PROTOBUF, "Cache-Control": "no-store" } });
 }
 
@@ -44,18 +45,33 @@ function isUniqueViolation(error: unknown): boolean {
   return error instanceof Error && /UNIQUE constraint failed/i.test(`${error.message} ${String(error.cause ?? "")}`);
 }
 
-/** The topic, and whether it is sure enough to attach the voice to a seed (lib/voice-receipt attachSeed). */
-async function classify(church: Church, said: string): Promise<{ topicId: string; confident: boolean }> {
-  if (!said) return guessTopic("");
+type Classified = { topicId: string; confident: boolean; causeType: string | null };
+
+/**
+ * The topic, whether it is sure enough to attach the voice to a seed (lib/voice-receipt attachSeed),
+ * and a cause hint id from the catalogue (C5, C8). The model's hint must be a catalogue id; with no
+ * model answer, the catalogue keywords pick one (ties give none).
+ */
+async function classify(church: Church, said: string): Promise<Classified> {
+  if (!said) return { ...guessTopic(""), causeType: null };
+  const types = loadCauseTypes();
   const live = await completeJson(
     "classify",
-    JSON.stringify({ text: said, topics: church.topics.map((topic) => ({ id: topic.id, title: topic.title })) }),
+    JSON.stringify({
+      text: said,
+      topics: church.topics.map((topic) => ({ id: topic.id, title: topic.title })),
+      causeTypes: types.map((type) => ({ id: type.id, thing: type.thing, state: type.state, topics: type.topics })),
+    }),
   );
   const known = (value: unknown): value is string => typeof value === "string" && church.topics.some((topic) => topic.id === value);
   /* The model's pick counts only when it chose an existing problem, not a new one. */
-  if (known(live?.nodeId)) return { topicId: live.nodeId, confident: live.isNew !== true };
-  if (known(live?.issueId)) return { topicId: live.issueId, confident: false };
-  return guessTopic(said);
+  const topic = known(live?.nodeId)
+    ? { topicId: live.nodeId, confident: live.isNew !== true }
+    : known(live?.issueId)
+      ? { topicId: live.issueId, confident: false }
+      : guessTopic(said);
+  const hinted = live && "causeType" in live ? (types.some((type) => type.id === live.causeType) ? (live.causeType as string) : null) : keywordType(said, topic.topicId);
+  return { ...topic, causeType: hinted };
 }
 
 export async function POST(request: Request) {
@@ -89,7 +105,7 @@ export async function POST(request: Request) {
 
   const where = body.where.trim().slice(0, MAX_FIELD);
   const said = `${text === PHOTO_ONLY ? "" : text} ${where}`.trim();
-  const { topicId, confident } = await classify(church, said);
+  const { topicId, confident, causeType } = await classify(church, said);
   const { env } = cf();
 
   let photoFields: Pick<Voice, "photo" | "photoThumb"> = {};
@@ -160,7 +176,10 @@ export async function POST(request: Request) {
   let saved;
   try {
     saved = await mutateChurch(church.id, async (fresh) => {
-      voice.seedId = attachSeed(fresh, topicId, confident, said)?.id;
+      /* C5 before attachSeed: the cause link can carry a voice to work on another topic (C14). */
+      delete voice.causeId;
+      proposeCause(fresh, voice, causeType);
+      voice.seedId = attachSeed(fresh, topicId, confident, said, Date.now(), voice.causeId)?.id;
       fresh.voices.unshift(voice);
       await capVoices(fresh);
     });
@@ -175,5 +194,5 @@ export async function POST(request: Request) {
   }
 
   // Nothing about a voice goes to a relay: not its text, photo, area or time.
-  return receipt(saved.church, topicId, voice.seedId);
+  return receipt(saved.church, topicId, voice.seedId, voice.causeId);
 }
