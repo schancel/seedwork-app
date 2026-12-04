@@ -126,8 +126,11 @@ describe("neighbour view", () => {
     const json = JSON.stringify(neighbourView(source, NOW));
     for (const original of Object.keys(NEIGHBOUR_LABELS)) expect(json, original).not.toContain(original);
     expect(json).not.toMatch(/escalat|delegation|evidence|more voices|cultivator|people power/i);
-    /* The church record keeps the originals. */
-    expect(JSON.stringify(source.seeds)).toContain("No reply — escalate");
+    /* The demo history is now neutral at source; an old record with the original titles is still neutralised in the view. */
+    const old = structuredClone(source);
+    const seed = old.seeds.find((item) => item.milestones.length > 0)!;
+    seed.milestones[0].title = "No reply — escalate";
+    expect(JSON.stringify(neighbourView(old, NOW))).not.toContain("No reply — escalate");
   });
 
   it("names the milestone each finished step belongs to", () => {
