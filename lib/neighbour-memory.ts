@@ -52,7 +52,9 @@ export function readRemembered(churchId: string, now = Date.now()): Remembered[]
 
 export function remember(churchId: string, item: Remembered, now = Date.now()): Remembered[] {
   const current = readRemembered(churchId, now);
-  const next = [item, ...current.filter((entry) => (entry.seedId ?? "") !== (item.seedId ?? ""))];
+  /* Speaking into a seed this phone follows keeps it followed. */
+  const followed = item.followed || current.some((entry) => item.seedId && entry.seedId === item.seedId && entry.followed);
+  const next = [{ ...item, ...(followed ? { followed: true } : {}) }, ...current.filter((entry) => (entry.seedId ?? "") !== (item.seedId ?? ""))];
   localStorage.setItem(memoryKey(churchId), JSON.stringify(next));
   return next;
 }
@@ -61,4 +63,49 @@ export function remember(churchId: string, item: Remembered, now = Date.now()): 
 export function latestSince(seed: NeighbourSeed, at: number): NeighbourHistory | undefined {
   const from = dayOf(at);
   return [...seed.history].filter((entry) => entry.at >= from && entry.kind !== "planted").sort((a, b) => b.at - a.at)[0];
+}
+
+/* What this phone did on a seed page, kept so the page reads the same after a reload (round 2, M3, M4). */
+
+const handsKey = (churchId: string) => `seedwork.hands.${churchId}`;
+
+/** Seed id -> the helper id the server stored when this phone lent a hand there. */
+export function lentHands(churchId: string): Record<string, string> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(handsKey(churchId)) ?? "{}") as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  } catch {
+    return {};
+  }
+}
+
+/** Keep the helper id the server returned. The nickname stays on the server only. */
+export function rememberHand(churchId: string, seedId: string, helperId: string): void {
+  localStorage.setItem(handsKey(churchId), JSON.stringify({ ...lentHands(churchId), [seedId]: helperId }));
+}
+
+/** Whether this phone follows the seed: a remembered entry marked followed, still within 30 days. */
+export function isFollowing(churchId: string, seedId: string, now = Date.now()): boolean {
+  return readRemembered(churchId, now).some((item) => item.seedId === seedId && item.followed === true);
+}
+
+export const AREA_CHOICE_KEY = "seedwork.area";
+
+/** The rough-area box is ticked unless the neighbour unticked it on this phone. */
+export function areaChoice(): boolean {
+  try {
+    return localStorage.getItem(AREA_CHOICE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function rememberAreaChoice(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(AREA_CHOICE_KEY);
+    else localStorage.setItem(AREA_CHOICE_KEY, "off");
+  } catch {
+    /* Private mode: the choice lasts for this page only. */
+  }
 }

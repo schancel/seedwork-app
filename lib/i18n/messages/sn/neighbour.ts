@@ -46,7 +46,7 @@ export const neighbour = {
 
   "receipt.addedTo": "Izwi rako rawedzerwa ku{seed}",
   "receipt.heard": "Izwi rako rainzwika.",
-  "receipt.youAndOthers": "{count, plural, one {Iwe nemumwe # makataura izvi.} other {Iwe nevamwe # makataura izvi.}}",
+  "receipt.youAndOthers": "{count, plural, =0 {Ndimi vekutanga kutaura izvi pano.} one {Iwe nemumwe # makataura izvi.} other {Iwe nevamwe # makataura izvi.}}",
   "receipt.neighboursToo": "{count, plural, one {Muvakidzani # ataurawo izvi.} other {Vavakidzani # vataurawo izvi.}}",
   "receipt.openSeed": "Vhura basa",
   "receipt.seeGarden": "Ona munda",
@@ -81,7 +81,7 @@ export const neighbour = {
   "voice.addPhoto": "Wedzera mufananidzo",
   "voice.changePhoto": "Isa mumwe mufananidzo",
   "voice.wherePlaceholder": "Nharaunda, mugwagwa kana pane chiratidzo",
-  "voice.whereHelp": "Taura zita renharaunda, kuti rive pabasa rakakodzera.",
+  "voice.whereHelp": "Taura zita renharaunda. Nemashoko mashoma pamusoro pezvakaipa, rinogona kuiswa pabasa rakakodzera.",
   "voice.areaBeside": "Mufundisi wako chete ndiye anozviona, zvakaenzanisirwa kusvika 1 km.",
   "voice.area.sending": "Hatina kuwana nharaunda yako. Tiri kutumira pasina.",
   "voice.whoReads": "Mufundisi wako chete ndiye anoverenga izvi. Anogona kuratidza mitsara mishoma kumufundisi mukuru kuti awane zano, asi kwete zita rako kana nzvimbo. Mifananidzo inobviswa nzvimbo yayakatorerwa.",

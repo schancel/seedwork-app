@@ -5,12 +5,13 @@ import { ParishTabs } from "@/components/ParishTabs";
 import { Seedling } from "@/components/Seedling";
 import { harvestAt } from "@/lib/domain";
 import { currentMilestone, effortLabel, jumpTask, progressLine, taskProgress, tasksByEase } from "@/lib/milestones";
-import { remember } from "@/lib/neighbour-memory";
+import { isFollowing, lentHands, remember, rememberHand } from "@/lib/neighbour-memory";
 import { WorkStrip } from "@/components/WorkStrip";
 import { useNeighbourView } from "@/lib/use-church";
+import { useArrivalFocus } from "@/lib/focus";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { apiErrorText, useI18n } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
 import { Scripture } from "@/components/Scripture";
@@ -23,15 +24,27 @@ function refused(t: T, data: unknown): string {
 export default function ParishSeedPage() {
   const params = useParams<{ churchId: string; id: string }>();
   const churchId = decodeURIComponent(params.churchId);
-  const { church, ready } = useNeighbourView(churchId);
+  const { church, ready, reload } = useNeighbourView(churchId);
   const { t, date } = useI18n();
   const ids = useId();
   const [nickname, setNickname] = useState("");
   const [lending, setLending] = useState(false);
-  const [done, setDone] = useState("");
+  const [lendError, setLendError] = useState("");
+  /* What this phone did here, read back on every load: the helper id the server stored, and the follow kept on this phone. */
+  const [lent, setLent] = useState<string | null>(null);
+  const [lentHandsNow, setLentHandsNow] = useState<number | null>(null);
   const [following, setFollowing] = useState(false);
   const [joining, setJoining] = useState<string | null>(null);
   const [joined, setJoined] = useState("");
+  /* Set only by the neighbour's own taps, so a page load never moves focus. */
+  const [arrival, setArrival] = useState<string | null>(null);
+  const helpHeading = useArrivalFocus(arrival);
+  const joinedNote = useArrivalFocus<HTMLParagraphElement>(joined);
+
+  useEffect(() => {
+    setLent(lentHands(churchId)[params.id] ?? null);
+    setFollowing(isFollowing(churchId, params.id));
+  }, [churchId, params.id]);
 
   if (!ready || !church) return <main className="min-h-dvh bg-sand" />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -63,23 +76,35 @@ export default function ParishSeedPage() {
   }
 
   async function lend() {
+    setLendError("");
     const response = await fetch("/api/seed", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "join", seedId: seed!.id, nickname, kind: "help" }),
-    });
-    if (!response.ok) {
-      const data = (await response.json().catch(() => ({}))) as { error?: string; code?: string };
-      setDone(refused(t, data));
+    }).catch(() => null);
+    const data = (await response?.json().catch(() => ({}))) as { helperId?: string; hands?: number; error?: string; code?: string } | undefined;
+    if (!response?.ok || typeof data?.helperId !== "string") {
+      setLendError(refused(t, data ?? {}));
       return;
     }
-    setDone(t("seed.oneOfHands", { count: seed!.hands + 1 }));
+    /* The confirmation counts what the server stored, and the page reads it back after a reload. */
+    rememberHand(churchId, seed!.id, data.helperId);
+    setLent(data.helperId);
+    setLentHandsNow(typeof data.hands === "number" ? data.hands : null);
+    setLending(false);
+    setArrival("lent");
+    await reload();
   }
 
   function follow() {
     remember(churchId, { seedId: seed!.id, seedName: seed!.name, at: Date.now(), followed: true });
-    setFollowing(true);
+    setFollowing(isFollowing(churchId, seed!.id));
+    setArrival("following");
   }
+
+  /* Lent here: the stored record has this phone's helper id (or the server just said so). */
+  const mine = Boolean(lent && (seed.helperIds.includes(lent) || lentHandsNow !== null));
+  const handsNow = seed.helperIds.includes(lent ?? "") ? seed.hands : (lentHandsNow ?? seed.hands);
 
   const nicknameField = (
     <div className="grid gap-1">
@@ -141,7 +166,7 @@ export default function ParishSeedPage() {
               </div>
             ))}
             {joined ? (
-              <p className="text-center text-lg" role="status">
+              <p ref={joinedNote} tabIndex={-1} className="scroll-mt-4 text-center text-lg" role="status">
                 {joined}
               </p>
             ) : null}
@@ -150,21 +175,17 @@ export default function ParishSeedPage() {
       })()}
       {open ? (
         <section className="mt-6" aria-labelledby={`${ids}-help`}>
-          <h2 id={`${ids}-help`} className="text-xs font-semibold uppercase tracking-widest text-leaf">
+          <h2 ref={helpHeading} tabIndex={-1} id={`${ids}-help`} className="scroll-mt-4 text-xs font-semibold uppercase tracking-widest text-leaf">
             {t("seed.howToHelp")}
           </h2>
-          {done ? (
-            <div className="mt-2 text-center">
-              <p className="text-lg" role="status">
-                {done}
-              </p>
-              <Link href={`/c/${churchId}/garden`} className="mt-4 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-leaf font-semibold text-white">
-                {t("receipt.seeGarden")}
-              </Link>
-            </div>
-          ) : lending ? (
+          {lending ? (
             <div className="mt-2 grid gap-2">
               {nicknameField}
+              {lendError ? (
+                <p className="rounded-2xl bg-sand px-3 py-2 text-sm" role="alert">
+                  {lendError}
+                </p>
+              ) : null}
               <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white disabled:opacity-40" onClick={() => void lend()} disabled={!nickname.trim()}>
                 {t("common.confirm")}
               </button>
@@ -174,9 +195,27 @@ export default function ParishSeedPage() {
             </div>
           ) : (
             <div className="mt-2 grid gap-2">
-              <button type="button" className={`min-h-12 rounded-full font-semibold ${jumpTask(seed) ? "bg-sage" : "bg-leaf text-white"}`} onClick={() => setLending(true)}>
-                {t("seed.lendHand")}
-              </button>
+              {mine ? (
+                <div className="text-center">
+                  <p className="text-lg" role="status">
+                    {t("seed.oneOfHands", { count: handsNow })}
+                  </p>
+                  <Link href={`/c/${churchId}/garden`} className="mt-3 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-leaf font-semibold text-white">
+                    {t("receipt.seeGarden")}
+                  </Link>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className={`min-h-12 rounded-full font-semibold ${jumpTask(seed) ? "bg-sage" : "bg-leaf text-white"}`}
+                  onClick={() => {
+                    setLending(true);
+                    setArrival("lend-form");
+                  }}
+                >
+                  {t("seed.lendHand")}
+                </button>
+              )}
               {following ? (
                 <p className="text-center text-base" role="status">
                   {t("seed.followDone")}

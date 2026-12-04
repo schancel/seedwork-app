@@ -43,7 +43,7 @@ export const neighbour = {
 
   "receipt.addedTo": "Your voice was added to {seed}",
   "receipt.heard": "Your voice was heard.",
-  "receipt.youAndOthers": "{count, plural, one {You and # other raised this.} other {You and # others raised this.}}",
+  "receipt.youAndOthers": "{count, plural, =0 {You are the first to raise this here.} one {You and # other raised this.} other {You and # others raised this.}}",
   "receipt.neighboursToo": "{count, plural, one {# neighbour raised this too.} other {# neighbours raised this too.}}",
   "receipt.openSeed": "Open seed",
   "receipt.seeGarden": "See the garden",
@@ -78,7 +78,7 @@ export const neighbour = {
   "voice.addPhoto": "Add a photo",
   "voice.changePhoto": "Change the photo",
   "voice.wherePlaceholder": "Suburb, street or landmark",
-  "voice.whereHelp": "Name the suburb, so it can join the right seed.",
+  "voice.whereHelp": "Name the suburb. With a few words about what is wrong, it can join the right seed.",
   "voice.areaBeside": "Only your pastor sees this, rounded to about 1 km.",
   "voice.area.sending": "Couldn't find your area. Sending without it.",
   "voice.whoReads": "Only your pastor reads this. Your pastor may show a few lines to a senior pastor for advice, never your name or place. Photos lose their location.",
