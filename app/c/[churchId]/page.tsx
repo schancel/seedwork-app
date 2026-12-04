@@ -3,6 +3,8 @@
 import { Logo } from "@/components/Logo";
 import { ParishTabs } from "@/components/ParishTabs";
 import { Seedling } from "@/components/Seedling";
+import type { RoughArea } from "@/lib/area";
+import { roughAreaOnce, shrinkImage, submitVoice, type ShrunkPhoto } from "@/lib/client";
 import { growingSeeds, harvestedSeeds } from "@/lib/domain";
 import { jumpTask } from "@/lib/milestones";
 import { useChurch } from "@/lib/use-church";
@@ -18,7 +20,15 @@ export default function MyVoicePage() {
   const { church, ready, reload } = useChurch(churchId);
   const [mode, setMode] = useState<"write" | "photo" | null>(null);
   const [text, setText] = useState("");
-  const [photo, setPhoto] = useState<string | undefined>();
+  const [photo, setPhoto] = useState<ShrunkPhoto | undefined>();
+  const [photoUrl, setPhotoUrl] = useState<string | undefined>();
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [shareArea, setShareArea] = useState(true);
+  const [area, setArea] = useState<RoughArea | null>(null);
+  const [areaNote, setAreaNote] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [where, setWhere] = useState("");
   const [when, setWhen] = useState("");
   const [result, setResult] = useState<{ seedName: string | null; seedId: string | null; others: number; text: string } | null>(null);
@@ -27,6 +37,11 @@ export default function MyVoicePage() {
   const [dropping, setDropping] = useState(false);
   const [memory, setMemory] = useState<Memory | null>(null);
   const sendingRef = useRef(false);
+
+  useEffect(() => {
+    if (!photoUrl) return;
+    return () => URL.revokeObjectURL(photoUrl);
+  }, [photoUrl]);
 
   useEffect(() => {
     const key = `seedwork.spoken.${churchId}`;
@@ -67,23 +82,82 @@ export default function MyVoicePage() {
   const growing = growingSeeds(church);
   const wins = harvestedSeeds(church).slice(0, 4);
 
+  function clearPhoto() {
+    setPhoto(undefined);
+    setPhotoUrl(undefined);
+  }
+
+  async function pickPhoto(file: File) {
+    clearPhoto();
+    setPhotoError(null);
+    setSendError(null);
+    setPreparing(true);
+    const shrunk = await shrinkImage(file);
+    setPreparing(false);
+    if (!shrunk) {
+      setPhotoError("This photo couldn't be prepared. Try another.");
+      return;
+    }
+    setPhoto(shrunk);
+    setPhotoUrl(URL.createObjectURL(shrunk.blob));
+    // Rough area is on by default; the neighbour can untick it before sending.
+    if (shareArea && !area) void toggleArea(true);
+  }
+
+  async function toggleArea(on: boolean) {
+    setShareArea(on);
+    if (!on) {
+      setArea(null);
+      setAreaNote(null);
+      return;
+    }
+    setAreaNote("Finding your rough area…");
+    setLocating(true);
+    const found = await roughAreaOnce();
+    setLocating(false);
+    if (!found) {
+      setShareArea(false);
+      setAreaNote("Couldn't find your area. You can still send without it.");
+      return;
+    }
+    setArea(found);
+    setAreaNote("Rough area added, to about 1 km.");
+  }
+
   async function send() {
     if (sendingRef.current) return;
     sendingRef.current = true;
     setSending(true);
+    setSendError(null);
     const spoken = text.trim() || "A photo from the neighbourhood.";
-    const response = await fetch("/api/voice", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, text: spoken, photo, where, when }),
+    const sent = await submitVoice({
+      churchId,
+      text: spoken,
+      photo: photo?.bytes,
+      photoType: photo?.type ?? "",
+      where,
+      when,
+      area: mode === "photo" && shareArea && area ? area : undefined,
     });
-    const data = (await response.json()) as { seedName: string | null; seedId: string | null; others: number };
-    const next = { seedName: data.seedName, seedId: data.seedId, others: data.others ?? 0, text: spoken };
+    if (!sent.ok) {
+      setSendError(
+        sent.status === 415
+          ? "This photo couldn't be prepared. Try another."
+          : sent.status === 413
+            ? "That's too long to send. Try a shorter message or another photo."
+            : "That didn't send. Check your connection and try again.",
+      );
+      setSending(false);
+      sendingRef.current = false;
+      return;
+    }
+    const data = { seedName: sent.data.seedName ?? null, seedId: sent.data.seedId ?? null, others: sent.data.others };
+    const next = { seedName: data.seedName, seedId: data.seedId, others: data.others, text: spoken };
     const remembered: Memory = {
       text: spoken,
       seedId: data.seedId,
       seedName: data.seedName,
-      others: data.others ?? 0,
+      others: data.others,
       note: data.seedName ? "It's growing." : "Pastor sees it in Listening.",
     };
     localStorage.setItem(`seedwork.spoken.${churchId}`, JSON.stringify(remembered));
@@ -178,19 +252,24 @@ export default function MyVoicePage() {
                 capture="environment"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
+                  event.target.value = "";
                   if (!file) return;
                   setMode("photo");
-                  const reader = new FileReader();
-                  reader.onload = () => setPhoto(typeof reader.result === "string" ? reader.result : undefined);
-                  reader.readAsDataURL(file);
+                  void pickPhoto(file);
                 }}
               />
             </label>
           </div>
-          {photo ? (
+          {preparing ? <p className="mt-4 text-sm text-ink/60" aria-live="polite">Preparing your photo…</p> : null}
+          {photoError ? (
+            <p className="mt-4 rounded-2xl bg-sand px-3 py-2 text-sm" role="alert">
+              {photoError}
+            </p>
+          ) : null}
+          {photo && photoUrl ? (
             <div className="relative mt-4 h-24 w-24">
-              <img src={photo} alt="" className="h-24 w-24 rounded-2xl object-cover" />
-              <button type="button" aria-label="Remove photo" className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-lg shadow-card" onClick={() => setPhoto(undefined)}>
+              <img src={photoUrl} alt="" className="h-24 w-24 rounded-2xl object-cover" />
+              <button type="button" aria-label="Remove photo" className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-lg shadow-card" onClick={clearPhoto}>
                 ×
               </button>
             </div>
@@ -209,9 +288,25 @@ export default function MyVoicePage() {
                 When? <span className="font-normal text-ink/50">(optional)</span>
                 <input className="mt-1 w-full rounded-2xl border border-line px-3 py-3 font-normal" placeholder="When?" value={when} onChange={(event) => setWhen(event.target.value)} />
               </label>
+              <label className="flex min-h-12 items-start gap-3 text-sm">
+                <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-leaf" checked={shareArea} onChange={(event) => void toggleArea(event.target.checked)} />
+                <span>
+                  Add my rough area <span className="text-ink/50">(only your pastor sees it)</span>
+                  {areaNote ? (
+                    <span className="mt-1 block text-ink/60" aria-live="polite">
+                      {areaNote}
+                    </span>
+                  ) : null}
+                </span>
+              </label>
             </div>
           ) : null}
-          <button type="button" disabled={sending || (!text.trim() && !photo)} className="mt-4 min-h-14 w-full rounded-full bg-leaf font-semibold text-white disabled:opacity-40" onClick={() => void send()}>
+          {sendError ? (
+            <p className="mt-4 rounded-2xl bg-sand px-3 py-2 text-sm" role="alert">
+              {sendError}
+            </p>
+          ) : null}
+          <button type="button" disabled={sending || preparing || locating || (!text.trim() && !photo)} className="mt-4 min-h-14 w-full rounded-full bg-leaf font-semibold text-white disabled:opacity-40" onClick={() => void send()}>
             Send
           </button>
         </section>

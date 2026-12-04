@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package seedwork.v1;
+
+// A rough area, already rounded to two decimals (about 1 km) on the phone.
+message Area {
+  double lat = 1;
+  double lng = 2;
+}
+
+// POST /api/voice, Content-Type application/x-protobuf.
+message SubmitVoiceRequest {
+  string church_id = 1;
+  string text = 2;
+  // Re-encoded on the phone (canvas JPEG), so camera EXIF never leaves it.
+  optional bytes photo = 3;
+  string photo_type = 4;
+  string where = 5;
+  string when = 6;
+  optional Area area = 7;
+}
+
+// The church is not returned; the page reloads it with GET /api/church.
+message SubmitVoiceResponse {
+  string topic_id = 1;
+  string topic_title = 2;
+  optional string seed_id = 3;
+  optional string seed_name = 4;
+  uint32 neighbours = 5;
+  uint32 others = 6;
+  bool duplicate = 7;
+}

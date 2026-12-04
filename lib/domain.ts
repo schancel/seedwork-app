@@ -7,11 +7,14 @@ export type Voice = {
   text: string;
   topicId: string;
   seedId?: string;
+  /** Full-size photo URL: /api/photo/<churchId>/<uuid>, or a static demo path. */
   photo?: string;
+  /** 320px thumbnail URL: /api/photo/<churchId>/<uuid>-thumb. Older voices have only `photo`. */
+  photoThumb?: string;
+  /** Opt-in rough area, "lat,lng" rounded to two decimals. Steward-only: the public view strips it; never sent to cultivators or relays. */
+  area?: string;
   where?: string;
   when?: string;
-  /** Steward-only note of the area. Never sent to cultivators. */
-  area?: string;
   createdAt: number;
 };
 
