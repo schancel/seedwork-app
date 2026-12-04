@@ -1,5 +1,6 @@
 "use client";
 
+import { Folded } from "./Folded";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -115,7 +116,7 @@ export function AskMentor({ seedId }: { seedId: string }) {
               <p className="text-xs font-semibold uppercase tracking-widest text-leaf">
                 {when(question.createdAt)} · You asked {question.mentorName}
               </p>
-              <p className="mt-1 text-lg">{question.body}</p>
+              <Folded text={question.body} className="mt-1 text-lg" />
               {question.status === "answered" ? (
                 <>
                   <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-leaf">{when(question.answeredAt ?? question.createdAt)} · Answer</p>

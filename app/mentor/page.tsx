@@ -60,7 +60,7 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
                   <span className="block text-sm text-ink/60">
                     {question.churchName} · {question.seed} · {shortDate(question.createdAt)}
                   </span>
-                  <span className="mt-1 block text-lg">{question.body}</span>
+                  <span className="mt-1 line-clamp-3 block whitespace-pre-wrap break-words text-lg">{question.body}</span>
                   <span className="mt-2 block text-sm font-semibold text-leaf">Answer →</span>
                 </Link>
               </li>

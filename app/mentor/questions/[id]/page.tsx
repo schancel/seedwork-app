@@ -1,7 +1,8 @@
 "use client";
 
+import { Folded } from "@/components/Folded";
 import { MentorFrame, shortDate } from "@/components/MentorFrame";
-import type { QuestionContext } from "@/lib/mentor";
+import { distinctTexts, type QuestionContext } from "@/lib/mentor";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -34,6 +35,7 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showSeed, setShowSeed] = useState(false);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/mentor/questions/${encodeURIComponent(params.id)}`, { cache: "no-store" }).catch(() => null);
@@ -88,6 +90,9 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
   }
   if (!view) return <main className="min-h-[50vh]" />;
   const context = view.context;
+  /* Questions saved before the summary dropped repeats can still carry them. */
+  const notes = distinctTexts(context.notes);
+  const voices = context.voices ? distinctTexts(context.voices) : [];
 
   return (
     <main className="mx-auto max-w-2xl px-5 pb-16 md:px-8">
@@ -97,44 +102,52 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
       <p className="mt-4 text-sm text-ink/60">
         {view.churchName} · {shortDate(view.createdAt)}
       </p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">{view.body}</h1>
+      <Folded as="h1" text={view.body} className="mt-1 text-3xl font-semibold tracking-tight" />
 
-      <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">About the seed</h2>
-        <p className="mt-2 text-xl font-semibold">{context.seed}</p>
-        <p className="mt-1 text-lg">Harvest when {goalClause(context.harvestGoal)}.</p>
-        {context.milestone ? <p className="mt-1 text-lg">Now: {context.milestone}</p> : null}
-        {context.notes.length ? (
-          <>
-            <h3 className="mt-4 text-sm font-semibold">What happened lately</h3>
-            <ul className="mt-1 space-y-1">
-              {context.notes.map((text, index) => (
-                <li key={index} className="border-l-2 border-sage pl-3 text-base">
-                  {text}
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        {context.voices?.length ? (
-          <>
-            <h3 className="mt-4 text-sm font-semibold">Neighbours' words, shared by the steward</h3>
-            <ul className="mt-1 space-y-1">
-              {context.voices.map((text, index) => (
-                <li key={index} className="border-l-2 border-sage pl-3 text-base">
-                  {text}
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
+      <section className="mt-4 rounded-3xl bg-white px-5 py-3 shadow-card" aria-labelledby="about-seed">
+        <h2 id="about-seed" className="pt-1 text-sm font-semibold uppercase tracking-widest text-leaf">
+          About the seed
+        </h2>
+        <p className="mt-1 text-lg font-semibold">{context.seed}</p>
+        {voices.length > 0 && !showSeed ? <p className="mt-1 text-sm text-ink/70">The steward added neighbours' words.</p> : null}
+        <div id="seed-detail" hidden={!showSeed}>
+          <p className="mt-1 text-lg">Harvest when {goalClause(context.harvestGoal)}.</p>
+          {context.milestone ? <p className="mt-1 text-lg">Now: {context.milestone}</p> : null}
+          {notes.length ? (
+            <>
+              <h3 className="mt-4 text-sm font-semibold">What happened lately</h3>
+              <ul className="mt-1 space-y-1">
+                {notes.map((text, index) => (
+                  <li key={index} className="border-l-2 border-sage pl-3 text-base">
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {voices.length ? (
+            <>
+              <h3 className="mt-4 text-sm font-semibold">Neighbours' words, shared by the steward</h3>
+              <ul className="mt-1 space-y-1">
+                {voices.map((text, index) => (
+                  <li key={index} className="border-l-2 border-sage pl-3 text-base">
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
+        <button type="button" aria-expanded={showSeed} aria-controls="seed-detail" className="flex min-h-11 items-center text-sm font-semibold text-leaf" onClick={() => setShowSeed(!showSeed)}>
+          {showSeed ? "Hide the seed" : "Show the seed"}
+        </button>
       </section>
 
       {view.status === "open" || editing ? (
-        <section className="mt-6">
+        <section className="mt-5">
           <label className="block text-sm font-semibold">
             Your answer
-            <textarea className="mt-2 min-h-40 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={answer} onChange={(event) => setAnswer(event.target.value)} />
+            <textarea className="mt-2 min-h-32 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={answer} onChange={(event) => setAnswer(event.target.value)} />
           </label>
           <p className="mt-1 text-sm text-ink/60">Facts, questions and options. The steward decides.</p>
           <button
@@ -153,7 +166,7 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
           </button>
         </section>
       ) : (
-        <section className="mt-6 rounded-3xl bg-sage p-5">
+        <section className="mt-5 rounded-3xl bg-sage p-5">
           <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Your answer · {shortDate(view.answeredAt ?? 0)}</p>
           <p className="mt-2 whitespace-pre-wrap text-lg">{view.answer}</p>
           <button type="button" className="tap mt-3 text-sm font-semibold text-leaf" onClick={() => setEditing(true)}>
