@@ -2,7 +2,7 @@
 
 import { PastorFrame } from "@/components/PastorFrame";
 import { voiceCount } from "@/lib/domain";
-import { useChurch, waLink } from "@/lib/use-church";
+import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -19,7 +19,6 @@ function Plant({ id }: { id: string }) {
   const [winLine, setWinLine] = useState("");
   const [named, setNamed] = useState(false);
   const [seedId, setSeedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
 
   useEffect(() => {
     if (!church || topicId) return;
@@ -54,22 +53,20 @@ function Plant({ id }: { id: string }) {
       body: JSON.stringify({ churchId: church!.id, op: "plant", topicId, name, need, winLine }),
     });
     const data = (await response.json()) as { seedId: string };
-    const link = `${window.location.origin}/c/${church!.id}/seed/${data.seedId}`;
     setSeedId(data.seedId);
-    setDraft(`${church!.name} planted “${name || "a seed"}”. ${link}`);
   }
 
   if (seedId) {
     return (
       <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-6 text-center">
         <h1 className="text-5xl font-semibold tracking-tight">Planted.</h1>
-        <p className="mt-4 text-xl">{draft}</p>
-        <Link href={`/pastor/seed/${seedId}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
+        <p className="mt-4 text-xl">{church.name} planted “{name || "a seed"}”.</p>
+        <Link href={`/pastor/share?seed=${seedId}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
+          Share this seed
+        </Link>
+        <Link href={`/pastor/seed/${seedId}`} className="mt-4 text-sm font-semibold text-leaf">
           Open the seed
         </Link>
-        <a href={waLink(draft)} className="mt-4 text-sm font-semibold text-leaf">
-          Share to WhatsApp
-        </a>
       </main>
     );
   }
@@ -110,9 +107,10 @@ function Plant({ id }: { id: string }) {
             <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           <label className="mt-4 block text-sm font-semibold">
-            What does harvest look like?
-            <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={winLine} placeholder="Council fixes the Mukuvisi sewage line" onChange={(event) => setWinLine(event.target.value)} />
+            Harvest when
+            <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={winLine} placeholder="The council will fix the line" onChange={(event) => setWinLine(event.target.value)} />
           </label>
+          <p className="mt-2 text-sm text-ink/60">Write the goal in the future tense.</p>
           <button type="button" disabled={!name.trim() || !winLine.trim()} className="mt-6 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => setNamed(true)}>
             Continue
           </button>

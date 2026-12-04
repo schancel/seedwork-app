@@ -18,10 +18,6 @@ export default function MyVoicePage() {
   const [where, setWhere] = useState("");
   const [when, setWhen] = useState("");
   const [result, setResult] = useState<{ seedName: string | null; seedId: string | null; others: number } | null>(null);
-  const [stay, setStay] = useState<"no" | "posted" | "help" | null>(null);
-  const [nickname, setNickname] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
-  const [done, setDone] = useState("");
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
 
@@ -55,21 +51,10 @@ export default function MyVoicePage() {
     await reload();
   }
 
-  async function involve(kind: "posted" | "help") {
-    if (result?.seedId) {
-      await fetch("/api/seed", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ churchId, op: "join", seedId: result.seedId, kind, nickname, whatsapp }),
-      });
-    }
-    const hands = (church?.seeds.find((item) => item.id === result?.seedId)?.helpers.filter((helper) => helper.kind === "help").length ?? 0) + 1;
-    setDone(kind === "help" ? `You're one of ${hands} hands.` : "We'll send news to that number.");
-  }
-
   return (
     <main className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-6">
       <p className="text-sm font-semibold text-leaf">{church.name}</p>
+      <p className="mt-1 text-base text-ink/80">Your voice is anonymous, and the Steward listens.</p>
       <Contribution church={church} />
       {!result ? (
         <section className="rise mt-4 rounded-3xl bg-white p-5 shadow-card">
@@ -119,46 +104,17 @@ export default function MyVoicePage() {
             {result.seedName ? `You and ${result.others} others raised this.` : `${result.others} neighbours raised this too.`}
           </p>
           {result.seedId ? (
-            <Link href={`/c/${churchId}/seed/${result.seedId}`} className="mt-4 inline-flex min-h-12 items-center font-semibold text-leaf">
+            <Link href={`/c/${churchId}/seed/${result.seedId}`} className="mt-6 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-leaf font-semibold text-white">
               Open seed
             </Link>
-          ) : null}
-          <p className="mt-6 text-lg font-semibold">Stay involved?</p>
-          {done ? (
-            <p className="mt-3 text-lg">{done}</p>
           ) : (
-            <div className="mt-3 grid gap-2">
-              <button type="button" className="min-h-12 rounded-full bg-sage font-semibold" onClick={() => setDone("Thank you.")}>
-                No thanks
-              </button>
-              <button type="button" className="min-h-12 rounded-full bg-sage font-semibold" onClick={() => setStay("posted")}>
-                Keep me posted
-              </button>
-              <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white" onClick={() => setStay("help")}>
-                I want to help
-              </button>
-              {stay ? (
-                <div className="grid gap-2 pt-2">
-                  {stay === "help" ? (
-                    <input className="rounded-2xl border border-line px-3 py-3" placeholder="Nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} />
-                  ) : null}
-                  <input className="rounded-2xl border border-line px-3 py-3" placeholder="WhatsApp number" value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} />
-                  <button
-                    type="button"
-                    className="min-h-12 rounded-full bg-leaf font-semibold text-white"
-                    onClick={() => {
-                      if (stay === "posted" || stay === "help") void involve(stay);
-                    }}
-                  >
-                    Save
-                  </button>
-                </div>
-              ) : null}
-            </div>
+            <Link href={`/c/${churchId}/garden`} className="mt-6 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-leaf font-semibold text-white">
+              See the garden
+            </Link>
           )}
         </section>
       )}
-      <Link href={`/c/${churchId}/garden`} className="mt-4 block rounded-3xl bg-sage px-4 py-4 font-semibold">
+      <Link href={`/c/${churchId}/garden`} className="mt-4 flex min-h-14 w-full items-center justify-center rounded-full bg-white text-lg font-semibold shadow-card">
         Seeds growing ({growing.length})
       </Link>
       <ParishTabs churchId={churchId} tab="voice" />

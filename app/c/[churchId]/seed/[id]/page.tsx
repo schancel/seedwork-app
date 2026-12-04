@@ -14,8 +14,7 @@ export default function ParishSeedPage() {
   const { church, ready } = useChurch(churchId);
   const [nickname, setNickname] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [open, setOpen] = useState(false);
-  const [level, setLevel] = useState<"voice" | "posted" | "help" | null>(null);
+  const [level, setLevel] = useState<"posted" | "help" | null>(null);
   const [done, setDone] = useState("");
 
   if (!ready || !church) return <main className="min-h-dvh bg-sand" />;
@@ -53,17 +52,18 @@ export default function ParishSeedPage() {
       </div>
       {seed.action ? <p className="mt-6 rounded-3xl bg-sage px-4 py-4 text-lg font-semibold">{seed.action.text}</p> : null}
       {done ? (
-        <p className="mt-4 text-lg">{done}</p>
-      ) : seed.action ? (
-        <div className="mt-4">
-          {!open ? (
-            <button type="button" className="min-h-14 w-full rounded-full bg-leaf font-semibold text-white" onClick={() => setOpen(true)}>
-              I’m in
-            </button>
-          ) : !level ? (
-            <div className="grid gap-2">
-              <button type="button" className="min-h-12 rounded-full bg-sage font-semibold" onClick={() => void join("voice").then(() => setLevel("voice"))}>
-                Voice only
+        <div className="mt-4 text-center">
+          <p className="text-lg">{done}</p>
+          <Link href={`/c/${churchId}/garden`} className="mt-4 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-leaf font-semibold text-white">
+            See the garden
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-2">
+          {!level ? (
+            <>
+              <button type="button" className="min-h-12 rounded-full bg-sage font-semibold" onClick={() => void join("voice")}>
+                Add your voice
               </button>
               <button type="button" className="min-h-12 rounded-full bg-sage font-semibold" onClick={() => setLevel("posted")}>
                 Keep me posted
@@ -71,20 +71,20 @@ export default function ParishSeedPage() {
               <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white" onClick={() => setLevel("help")}>
                 Lend a hand
               </button>
-            </div>
-          ) : level === "voice" ? null : (
-            <div className="grid gap-2">
+            </>
+          ) : (
+            <>
               {level === "help" ? (
                 <input className="rounded-2xl border border-line bg-white px-3 py-3" placeholder="Nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} />
               ) : null}
               <input className="rounded-2xl border border-line bg-white px-3 py-3" placeholder="WhatsApp, if you want" value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} />
-              <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white" onClick={() => void join(level)}>
+              <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white" onClick={() => void join(level)} disabled={level === "help" && !nickname.trim()}>
                 Confirm
               </button>
-            </div>
+            </>
           )}
         </div>
-      ) : null}
+      )}
       <ParishTabs churchId={churchId} tab="garden" />
     </main>
   );

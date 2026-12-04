@@ -29,6 +29,7 @@ function Harvest({ churchId }: { churchId: string }) {
   if (!seed) return <main className="px-8 py-10 text-3xl">Missing seed.</main>;
   const recent = church.voices
     .filter((voice) => voice.topicId === seed.topicId)
+    .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, 3)
     .map((voice) => ({ ...voice, tone: toneOf(voice.text) }));
 
@@ -59,11 +60,25 @@ function Harvest({ churchId }: { churchId: string }) {
         Back
       </Link>
       <h1 className="mt-6 text-4xl font-semibold">Did they deliver?</h1>
-      <p className="mt-4 text-xl">{seed.winLine}</p>
+      <p className="mt-4 text-xl">Harvest when: {seed.winLine}</p>
       <textarea className="mt-4 w-full rounded-3xl border border-line bg-white px-4 py-3 text-lg" rows={2} placeholder="The short story" value={story} onChange={(event) => setStory(event.target.value)} />
-      <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void confirm()}>
-        Harvest
-      </button>
+      {recent.some((voice) => voice.tone === "Not yet") ? (
+        <>
+          <p className="mt-4 text-lg">Recent voices say it is not finished.</p>
+          <div className="mt-4 flex flex-col items-start gap-3">
+            <Link href={`/pastor/seed/${seed.id}`} className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
+              Follow up
+            </Link>
+            <button type="button" className="text-sm font-semibold text-ink/50" onClick={() => void confirm()}>
+              Harvest anyway
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void confirm()}>
+          Harvest
+        </button>
+      )}
       <ul className="mt-6 space-y-2">
         {recent.map((voice) => (
           <li key={voice.id} className="rounded-2xl bg-white px-4 py-3">

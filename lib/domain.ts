@@ -67,6 +67,8 @@ export type Seed = {
   signups?: number;
   story?: string;
   history: HistoryEntry[];
+  /** Planned steps. A step already in the timeline is no longer next. */
+  plan?: string[];
   createdAt: number;
 };
 
@@ -217,4 +219,36 @@ export function handsRaised(church: Church): number {
 
 export function stepsTaken(church: Church): number {
   return church.seeds.reduce((sum, seed) => sum + seed.history.filter((entry) => entry.kind === "step").length, 0);
+}
+
+export function outcomeCopy(outcome: Outcome): { title: string; sentence: string } {
+  if (outcome === "worked") return { title: "Worked", sentence: "This step worked." };
+  if (outcome === "partly") return { title: "Partly", sentence: "It helped, but it's not done." };
+  return { title: "Didn't", sentence: "This step didn't work." };
+}
+
+const BARE_CODE = /^(worked|partly|didnt|didn't|did not)$/i;
+
+export function entryText(entry: HistoryEntry): string {
+  const raw = entry.text.trim().replace(/\s+(worked|partly|didnt|didn't)\.?$/i, "").trim();
+  if (!raw || BARE_CODE.test(raw)) return entry.outcome ? outcomeCopy(entry.outcome).sentence : "";
+  return raw;
+}
+
+export function placeLabel(where?: string): string {
+  if (!where) return "";
+  return where.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+}
+
+export function prettyWhen(when?: string): string {
+  if (!when) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(when)) {
+    const at = Date.parse(when);
+    if (!Number.isNaN(at)) return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+  return when;
+}
+
+export function stewardName(name: string): string {
+  return name.replace(/\s*\(demo\)/gi, "").trim();
 }

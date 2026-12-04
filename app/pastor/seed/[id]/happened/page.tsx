@@ -1,8 +1,8 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
-import { Seedling, stageLabel } from "@/components/Seedling";
-import type { Outcome, Stage } from "@/lib/domain";
+import { Seedling } from "@/components/Seedling";
+import { outcomeCopy, type Outcome, type Stage } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -27,7 +27,6 @@ function Happened({ churchId }: { churchId: string }) {
   const [answer, setAnswer] = useState("");
   const [asked, setAsked] = useState(false);
   const [grown, setGrown] = useState<Stage | null>(null);
-  const [summary, setSummary] = useState("");
 
   if (!ready || !church) return <main className="min-h-[50vh]" />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -50,18 +49,21 @@ function Happened({ churchId }: { churchId: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "happened", seedId: seed!.id, outcome, note, answer }),
     });
-    const data = (await response.json()) as { stage: Stage; summary: string };
-    setSummary(data.summary);
+    const data = (await response.json()) as { stage: Stage };
     setGrown(data.stage);
   }
 
-  if (grown) {
+  if (grown && outcome) {
+    const copy = outcomeCopy(outcome);
     return (
       <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-6 text-center">
         <Seedling stage={grown} pulse size={240} />
-        <h1 className="mt-4 text-5xl font-semibold">It grew.</h1>
-        <p className="mt-4 max-w-xl text-xl">{summary}</p>
-        <Link href={`/pastor/seed/${params.id}/rest`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
+        <p className="mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-leaf">{copy.title}</p>
+        <h1 className="mt-3 text-5xl font-semibold">{copy.sentence}</h1>
+        <Link href={`/pastor/seed/${params.id}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
+          Choose the next step
+        </Link>
+        <Link href={`/pastor/seed/${params.id}/rest`} className="mt-4 text-sm font-semibold text-ink/50">
           Rest this seed
         </Link>
       </main>

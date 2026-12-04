@@ -8,7 +8,11 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Church, Handover, HistoryEntry, HistoryKind, Lesson, Outcome, Seed, Stage, Voice } from "./domain";
 import { generateSimulatedChurch } from "./demo-history";
+import { placeLabel, prettyWhen, stewardName } from "./domain";
 import { TOPICS, canonicalTopic, matchTopic } from "./topics";
+
+/** Demo history stops on 3 Dec 2026. Later bundle dates are not shown as if they happened. */
+const HISTORY_CUTOFF = Date.UTC(2026, 11, 3, 23, 59, 59);
 
 const VENDORED = path.join(process.cwd(), "demo", "history", "export.json");
 
@@ -18,7 +22,7 @@ export function historyStamp(): string {
   try {
     if (fs.existsSync(VENDORED)) {
       const stat = fs.statSync(VENDORED);
-      return `vendored:${stat.size}:${stat.mtimeMs}`;
+      return `vendored:v4:${stat.size}:${stat.mtimeMs}`;
     }
   } catch {
     /* fall through */
@@ -101,7 +105,7 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
   return {
     id: "hills",
     name: pickString(root, ["church", "name"], "Hills Community Church"),
-    pastorName: current ? pickString(current, ["name"], "Steward") : "Steward",
+    pastorName: current ? stewardName(pickString(current, ["name"], "Steward")) : "Steward",
     suburb: pickString(root, ["place", "suburb"], "Harare"),
     pubkey: "",
     demo: true,
@@ -112,8 +116,8 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
       previous && current && previous !== current
         ? {
             at: pickTime(current, ["from"], Date.UTC(2025, 2, 16)),
-            from: pickString(previous, ["name"], "Previous steward"),
-            to: pickString(current, ["name"], "Current steward"),
+            from: stewardName(pickString(previous, ["name"], "Previous steward")),
+            to: stewardName(pickString(current, ["name"], "Current steward")),
             note: "The church key was handed on.",
           }
         : undefined,
@@ -136,14 +140,18 @@ function brainSeed(row: unknown, index: number, now: number): Seed | null {
   const closed = status === "partial" ? "partial" : status === "failed" ? "failed" : status === "abandoned" ? "abandoned" : undefined;
   const started = pickTime(item, ["started", "createdAt"], Date.UTC(2024, 0, 8));
   const history: HistoryEntry[] = [];
+  const plan: string[] = [];
+  const keep = (at: number) => at <= HISTORY_CUTOFF;
   stages.forEach((entry, entryIndex) => {
     const stageName = pickString(entry, ["stage"]);
     const text = pickString(entry, ["note"], stageName || "A stage");
+    const at = pickTime(entry, ["date", "at"], started);
+    if (!keep(at)) return;
     history.push({
       id: `b-${index}-stage-${entryIndex}`,
-      at: pickTime(entry, ["date", "at"], started),
+      at,
       kind: stageName === "harvest" ? "harvest" : stageName === "seed" ? "planted" : "step",
-      text,
+      text: stageName === "seed" ? `Planted. Harvest when: ${pickString(item, ["win_line", "winLine"], name)}` : text,
     });
   });
   asArray(item.steps).forEach((entry, entryIndex) => {
@@ -151,16 +159,21 @@ function brainSeed(row: unknown, index: number, now: number): Seed | null {
     if (!step) return;
     const text = pickString(step, ["step", "text", "note"]);
     if (!text) return;
-    history.push({ id: `b-${index}-step-${entryIndex}`, at: pickTime(step, ["date", "at"], started), kind: "step", text });
+    plan.push(text);
+    const at = pickTime(step, ["date", "at"], started);
+    if (!keep(at)) return;
+    history.push({ id: `b-${index}-step-${entryIndex}`, at, kind: "step", text });
   });
   asArray(item.happened).forEach((entry, entryIndex) => {
     const step = asRecord(entry);
     if (!step) return;
     const text = pickString(step, ["note", "text"]);
     if (!text) return;
+    const at = pickTime(step, ["date", "at"], started);
+    if (!keep(at)) return;
     history.push({
       id: `b-${index}-happened-${entryIndex}`,
-      at: pickTime(step, ["date", "at"], started),
+      at,
       kind: "step",
       text,
       outcome: normalizeOutcome(pickString(step, ["result", "outcome"])),
@@ -172,22 +185,24 @@ function brainSeed(row: unknown, index: number, now: number): Seed | null {
   if (fallow) {
     fallowNote = pickString(fallow, ["why", "note"]);
     const end = pickTime(fallow, ["end"], 0);
-    history.push({ id: `b-${index}-fallow`, at: pickTime(fallow, ["start"], started), kind: "fallow", text: fallowNote || "Rested." });
+    const fallowAt = pickTime(fallow, ["start"], started);
+    if (fallowAt <= HISTORY_CUTOFF) history.push({ id: `b-${index}-fallow`, at: fallowAt, kind: "fallow", text: fallowNote || "Rested." });
     if (end > now && !closed) fallowUntil = end;
   }
   const replant = asRecord(item.replant);
   if (replant) {
-    history.push({
-      id: `b-${index}-replant`,
-      at: pickTime(replant, ["date", "at"], started),
-      kind: "replant",
-      text: pickString(replant, ["why", "note"], "Replanted."),
-    });
+    const replantAt = pickTime(replant, ["date", "at"], started);
+    if (replantAt <= HISTORY_CUTOFF) {
+      history.push({
+        id: `b-${index}-replant`,
+        at: replantAt,
+        kind: "replant",
+        text: pickString(replant, ["why", "note"], "Replanted."),
+      });
+    }
   }
   if (!history.length) history.push({ id: `b-${index}-planted`, at: started, kind: "planted", text: `Planted. ${name}` });
-  const steps = asArray(item.steps).map((entry) => asRecord(entry)).filter((entry): entry is Loose => Boolean(entry));
-  const lastStep = steps[steps.length - 1];
-  const area = pickString(item, ["area"]);
+  const area = placeLabel(pickString(item, ["area"]));
   const winLine = pickString(item, ["win_line", "winLine"], name);
   const seed: Seed = {
     id: pickString(item, ["id"], `import-seed-${index}`),
@@ -203,12 +218,13 @@ function brainSeed(row: unknown, index: number, now: number): Seed | null {
     closed,
     fallowUntil,
     fallowNote,
+    plan,
     history: history.sort((a, b) => a.at - b.at),
-    createdAt: started,
+    createdAt: Math.min(started, HISTORY_CUTOFF),
   };
-  if (!closed && seed.stage !== "harvest" && lastStep) {
-    const text = pickString(lastStep, ["step", "text"]);
-    if (text) seed.action = { tacticId: "written-request", text, draft: text };
+  const next = plan.find((step) => !history.some((entry) => entry.text.toLowerCase().includes(step.toLowerCase())));
+  if (!closed && seed.stage !== "harvest" && next) {
+    seed.action = { tacticId: "written-request", text: next, draft: next };
   }
   return seed;
 }
@@ -226,9 +242,9 @@ function brainVoice(row: unknown, index: number, now: number): Voice | null {
     topicId,
     seedId: pickString(item, ["matched_seed", "seedId"]) || undefined,
     photo: item.has_photo === true ? PHOTO[topicId] : undefined,
-    where: pickString(item, ["area", "where"]) || undefined,
-    when: pickString(item, ["date"]) || undefined,
-    createdAt: at,
+    where: placeLabel(pickString(item, ["area", "where"])) || undefined,
+    when: prettyWhen(pickString(item, ["date"])) || undefined,
+    createdAt: Math.min(at, HISTORY_CUTOFF),
   };
 }
 

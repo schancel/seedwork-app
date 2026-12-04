@@ -1,7 +1,7 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
-import { meterLabel, monthlySeries, readiness, spoken, voiceCount } from "@/lib/domain";
+import { meterLabel, monthlySeries, placeLabel, prettyWhen, readiness, spoken, voiceCount } from "@/lib/domain";
 import { Spark } from "@/components/Progress";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
@@ -43,7 +43,10 @@ function Voices({ id }: { id: string }) {
           return (
             <article key={topic.id} className="rise rounded-3xl bg-white p-6 shadow-card">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 className="text-2xl font-semibold">{topic.title}</h2>
+                <h2 className="text-2xl font-semibold">
+                  {topic.title}
+                  <span className="ml-2 text-base font-medium text-ink/60">{count} voices</span>
+                </h2>
                 <span className="flex items-center gap-3 font-semibold text-leaf">
                   <Spark values={series} />
                   {planted ? "Planted" : meterLabel(meter)}
@@ -53,7 +56,7 @@ function Voices({ id }: { id: string }) {
                 {quotes.map((voice) => (
                   <li key={voice.id} className="border-l-2 border-sage pl-3">
                     {spoken(voice.text)}
-                    {voice.where ? <span className="mt-1 block text-sm text-ink/60">{voice.where} · {voice.when}</span> : null}
+                    {voice.where ? <span className="mt-1 block text-sm text-ink/60">{placeLabel(voice.where)}{prettyWhen(voice.when) ? ` · ${prettyWhen(voice.when)}` : ""}</span> : null}
                   </li>
                 ))}
               </ul>

@@ -40,6 +40,20 @@ export async function POST(request: Request) {
       !isClosed(item) &&
       !(typeof item.fallowUntil === "number" && item.fallowUntil > Date.now()),
   );
+  if (body?.photo && church.voices.some((item) => item.photo === body.photo)) {
+    const topic = topicById(topicId);
+    const neighbours = church.voices.filter((item) => item.topicId === topicId).length;
+    return NextResponse.json({
+      church,
+      topicId,
+      topicTitle: topic.title,
+      seedId: seed?.id ?? null,
+      seedName: seed?.name ?? null,
+      neighbours,
+      others: Math.max(0, neighbours - 1),
+      duplicate: true,
+    });
+  }
   const voice = {
     id: `v-${Date.now().toString(36)}`,
     text,

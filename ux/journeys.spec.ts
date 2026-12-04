@@ -41,11 +41,10 @@ for (const viewport of [
       await expect(page.getByText("Your voice was added to")).toBeVisible();
       await shot(page, "receipt");
       await page.getByRole("link", { name: "Open seed" }).click();
-      await expect(page.getByRole("button", { name: /I.m in/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Lend a hand" })).toBeVisible();
       await shot(page, "seed");
-      await page.getByRole("button", { name: /I.m in/ }).click();
-      await shot(page, "levels");
       await page.getByRole("button", { name: "Lend a hand" }).click();
+      await shot(page, "levels");
       await page.getByPlaceholder("Nickname").fill("Rudo");
       await page.getByRole("button", { name: "Confirm" }).click();
       await expect(page.getByText(/You're one of \d+ hands/)).toBeVisible();
@@ -96,16 +95,18 @@ for (const viewport of [
       await expect(page.getByRole("heading", { name: "Listening" })).toBeVisible();
       await shot(page, "listening");
       await page.getByRole("link", { name: "Plant", exact: true }).first().click();
-      await expect(page.getByText("What does harvest look like?")).toBeVisible();
+      await expect(page.getByText("Harvest when")).toBeVisible();
       await shot(page, "win-line");
       await page.locator("input").nth(1).fill("The vlei edge stays free of new plots.");
       await page.getByRole("button", { name: "Continue" }).click();
       await page.getByRole("button", { name: "Gather helpers" }).click();
       await page.getByRole("button", { name: "Plant" }).click();
       await expect(page.getByRole("heading", { name: "Planted." })).toBeVisible();
+      await expect(page.getByText("127.0.0.1")).toHaveCount(0);
       await shot(page, "planted");
-      await page.goto("/pastor/share");
-      await expect(page.getByRole("heading", { name: "Share your church link" })).toBeVisible();
+      await page.getByRole("link", { name: "Share this seed" }).click();
+      await expect(page.getByRole("heading", { name: "Share this seed" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back" })).toBeVisible();
       await shot(page, "share");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
@@ -117,10 +118,10 @@ for (const viewport of [
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
       await expect(page.getByRole("heading", { name: "Budiriro sewer burst" })).toBeVisible();
       await shot(page, "timeline");
-      for (const [label, file] of [
-        ["Worked", "worked"],
-        ["Partly", "partly"],
-        [/Didn/, "didnt"],
+      for (const [label, file, headline] of [
+        ["Worked", "worked", "This step worked."],
+        ["Partly", "partly", "It helped, but it's not done."],
+        [/Didn/, "didnt", "This step didn't work."],
       ] as const) {
         await page.goto("/pastor/seed/hcc-2026-35-sewage/happened");
         await page.getByRole("button", { name: label }).click();
@@ -129,9 +130,10 @@ for (const viewport of [
         await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
         await page.locator("textarea").fill("Noted.");
         await page.getByRole("button", { name: "Save" }).click();
-        await expect(page.getByRole("heading", { name: "It grew." })).toBeVisible();
+        await expect(page.getByRole("heading", { name: headline })).toBeVisible();
         await shot(page, file);
       }
+      await page.getByRole("link", { name: "Choose the next step" }).click();
       await page.getByRole("link", { name: "Rest this seed" }).click();
       await page.getByRole("button", { name: "2 weeks" }).click();
       await expect(page.getByRole("heading", { name: "Resting." })).toBeVisible();
@@ -143,7 +145,7 @@ for (const viewport of [
       await page.getByRole("link", { name: "Harvest" }).click();
       await expect(page.getByRole("heading", { name: "Did they deliver?" })).toBeVisible();
       await shot(page, "confirm");
-      await page.getByRole("button", { name: "Harvest" }).click();
+      await page.getByRole("button", { name: "Harvest anyway" }).click();
       await expect(page.getByRole("heading", { name: "Harvested." })).toBeVisible();
       await shot(page, "harvested");
       await page.getByRole("link", { name: "See the win" }).click();

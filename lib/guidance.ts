@@ -21,12 +21,40 @@ export function tacticRecord(church: Church, tacticId: string): string {
   return `Worked ${worked} of ${rows.length} times.`;
 }
 
+function norm(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function alreadyLogged(seed: Seed, text: string): boolean {
+  const key = norm(text);
+  if (!key) return false;
+  return seed.history.some((entry) => {
+    const hay = norm(entry.text);
+    return hay === key || hay.includes(key);
+  });
+}
+
+export function remainingPlan(seed: Seed): string[] {
+  return (seed.plan ?? []).filter((step) => !alreadyLogged(seed, step));
+}
+
+export function openStep(seed: Seed): Offer {
+  const next = remainingPlan(seed)[0];
+  if (next) return { tacticId: "written-request", text: next };
+  if (seed.action && !alreadyLogged(seed, seed.action.text)) {
+    return { tacticId: seed.action.tacticId, text: seed.action.text };
+  }
+  const fresh = LADDER.find((offer) => !alreadyLogged(seed, offer.text));
+  return fresh ?? LADDER[0];
+}
+
 export function suggestions(seed: Seed): { now: Offer; alternatives: Offer[] } {
-  const hands = seed.need === "hands";
-  const now = hands ? LADDER[2] : LADDER[0];
-  const alternatives = hands ? [LADDER[1], LADDER[3]] : [LADDER[2], LADDER[4]];
-  if (seed.stage === "plant") {
-    return { now: LADDER[4], alternatives: [LADDER[3], LADDER[5]] };
+  const now = openStep(seed);
+  const alternatives = LADDER.filter((offer) => offer.text !== now.text && !alreadyLogged(seed, offer.text)).slice(0, 2);
+  while (alternatives.length < 2) {
+    const extra = LADDER.find((offer) => offer.text !== now.text && !alternatives.some((item) => item.text === offer.text));
+    if (!extra) break;
+    alternatives.push(extra);
   }
   return { now, alternatives };
 }

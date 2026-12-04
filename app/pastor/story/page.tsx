@@ -1,7 +1,7 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
-import { firstSeed, winsByYear } from "@/lib/domain";
+import { firstSeed, stewardName, winsByYear } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 
@@ -54,7 +54,7 @@ function Story({ id }: { id: string }) {
         <section className="mt-8">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">The key</h2>
           <p className="mt-2 text-xl">
-            In {when(handover.at)}, {handover.from} handed the church key to {handover.to}.
+            In {when(handover.at)}, {stewardName(handover.from)} handed the church key to {stewardName(handover.to)}.
           </p>
           <p className="mt-1 text-ink/70">{handover.note}</p>
         </section>

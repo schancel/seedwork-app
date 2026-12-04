@@ -1,12 +1,13 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
-import { spoken } from "@/lib/domain";
+import { placeLabel, prettyWhen, spoken } from "@/lib/domain";
+import { topicById } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type Hit = { id: string; text?: string; name?: string; summary?: string; title?: string; folder?: string; topicId?: string };
+type Hit = { id: string; text?: string; name?: string; summary?: string; title?: string; folder?: string; topicId?: string; where?: string; when?: string };
 
 export default function SearchPage() {
   return <PastorFrame>{(id) => <Search churchId={id} />}</PastorFrame>;
@@ -57,7 +58,14 @@ function Search({ churchId }: { churchId: string }) {
         aria-label="Search"
       />
       {empty ? <p className="mt-8 text-lg">Nothing matched that.</p> : null}
-      <Group title="Voices" rows={voices.map((row) => ({ id: row.id, title: spoken(row.text ?? ""), meta: row.topicId }))} />
+      <Group
+        title="Voices"
+        rows={voices.map((row) => ({
+          id: row.id,
+          title: spoken(row.text ?? ""),
+          meta: [topicById(row.topicId || "water").title, placeLabel(row.where), prettyWhen(row.when)].filter(Boolean).join(" · "),
+        }))}
+      />
       <Group
         title="Seeds"
         rows={seeds.map((row) => ({ id: row.id, title: row.name ?? "", meta: row.summary, href: `/pastor/seed/${row.id}` }))}

@@ -1,5 +1,5 @@
 import { getChurch, saveChurch } from "@/lib/cache";
-import type { Outcome } from "@/lib/domain";
+import { outcomeCopy, type Outcome } from "@/lib/domain";
 import { completeJson } from "@/lib/llm";
 import { publishNote } from "@/lib/sign";
 import { NextResponse } from "next/server";
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
           id: `planted-${Date.now().toString(36)}`,
           at: Date.now(),
           kind: "planted" as const,
-          text: `Planted. Harvest looks like: ${winLine || topic.title}.`,
+          text: `Planted. Harvest when: ${winLine || topic.title}.`,
         },
       ],
       createdAt: Date.now(),
@@ -152,10 +152,9 @@ export async function POST(request: Request) {
       "reflect",
       JSON.stringify({ phase: "lesson", outcome, note, answer: body.answer, problem: seed.name }),
     );
-    const summary =
-      typeof live?.summary === "string"
-        ? live.summary
-        : `${outcome === "worked" ? "This step worked." : outcome === "partly" ? "This step partly worked." : "This step did not move it."} ${note}`.trim();
+    const copy = outcomeCopy(outcome);
+    const bare = /^(worked|partly|didnt|didn't|did not)$/i.test(note);
+    const summary = bare || !note ? copy.sentence : note;
     const previous = seed.stage;
     seed.stage = seed.stage === "seed" ? "sprout" : seed.stage === "sprout" ? "plant" : seed.stage;
     seed.history.push({ id: `step-${Date.now().toString(36)}`, at: Date.now(), kind: "step", text: summary, outcome });

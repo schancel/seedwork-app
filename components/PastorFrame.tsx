@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 import { Contribution } from "./Progress";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 export function PastorFrame({ children }: { children: (churchId: string) => ReactNode }) {
@@ -44,7 +45,9 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
           <span className="text-sm font-semibold">Hills Community Church</span>
         </Link>
         <Strip churchId={id} />
-        <nav className="flex gap-4 text-sm font-semibold text-leaf">
+        <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-leaf">
+          <Link href="/pastor/voices">Listening</Link>
+          <Link href="/pastor/seeds">Garden</Link>
           <Link href="/pastor/search">Search</Link>
           <Link href="/pastor/story">Story</Link>
           <Link href="/pastor/settings">Settings</Link>
@@ -56,7 +59,11 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
 }
 
 function Strip({ churchId }: { churchId: string }) {
-  const { church } = useChurch(churchId);
+  const { church, reload } = useChurch(churchId);
+  const pathname = usePathname();
+  useEffect(() => {
+    void reload();
+  }, [pathname, reload]);
   if (!church) return null;
   return <Contribution church={church} />;
 }

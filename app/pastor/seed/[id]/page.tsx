@@ -3,7 +3,7 @@
 import { PastorFrame } from "@/components/PastorFrame";
 import { Path } from "@/components/Progress";
 import { Seedling, stageLabel } from "@/components/Seedling";
-import { handsOn, isClosed, isResting, pathIndex, similarSeeds, spoken } from "@/lib/domain";
+import { entryText, handsOn, isClosed, isResting, outcomeCopy, pathIndex, placeLabel, prettyWhen, similarSeeds, spoken } from "@/lib/domain";
 import { toolboxFor } from "@/lib/facts";
 import { suggestions, tacticRecord } from "@/lib/guidance";
 import { topicById } from "@/lib/topics";
@@ -85,7 +85,8 @@ function SeedView({ churchId }: { churchId: string }) {
         <Seedling stage={seed.stage} size={112} />
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{isClosed(seed) ? (seed.closed === "failed" ? "Didn't hold" : seed.closed === "partial" ? "Part way" : "Set aside") : stageLabel(seed.stage)}</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">{seed.name}</h1>
-        <p className="mt-3 text-xl text-ink/80">{seed.summary}</p>
+        <p className="mt-3 text-xl text-ink/80">{seed.summary.replace(seed.winLine, "").replace(/^[\s.]+|[\s.]+$/g, "") || seed.name}</p>
+        <p className="mt-2 text-lg">Harvest when: {seed.winLine}</p>
       </div>
       <div className="mt-6 flex flex-col items-start gap-3">
         {isClosed(seed) ? null : seed.stage === "harvest" ? (
@@ -119,9 +120,9 @@ function SeedView({ churchId }: { churchId: string }) {
             <li key={entry.id} className="rounded-2xl bg-white px-4 py-3 shadow-card">
               <span className="text-xs font-semibold uppercase tracking-widest text-ink/50">
                 {new Date(entry.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                {entry.outcome ? ` · ${entry.outcome === "didnt" ? "Didn’t" : entry.outcome === "partly" ? "Partly" : "Worked"}` : ""}
+                {entry.outcome ? ` · ${outcomeCopy(entry.outcome).title}` : ""}
               </span>
-              <span className="mt-1 block text-base">{entry.text}</span>
+              <span className="mt-1 block text-base">{entryText(entry)}</span>
             </li>
           ))}
         </ol>
@@ -130,6 +131,7 @@ function SeedView({ churchId }: { churchId: string }) {
         {quotes.map((voice) => (
           <li key={voice.id} className="rounded-2xl bg-white px-4 py-3 text-lg shadow-card">
             {spoken(voice.text)}
+            {voice.where ? <span className="mt-1 block text-sm text-ink/60">{placeLabel(voice.where)}{prettyWhen(voice.when) ? ` · ${prettyWhen(voice.when)}` : ""}</span> : null}
           </li>
         ))}
       </ul>
@@ -180,7 +182,7 @@ function SeedView({ churchId }: { churchId: string }) {
             setEditing(true);
           }}
         >
-          <span className="block text-2xl font-semibold">{seed.action?.text || offers.now.text}</span>
+          <span className="block text-2xl font-semibold">{offers.now.text}</span>
           {record ? <span className="mt-1 block text-sm">{record}</span> : null}
         </button>
         <div className="mt-3 grid gap-2">

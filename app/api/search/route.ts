@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const voices = church.voices
     .filter((voice) => `${voice.text} ${voice.where ?? ""}`.toLowerCase().includes(q))
     .slice(0, 6)
-    .map((voice) => ({ id: voice.id, text: voice.text, topicId: voice.topicId, where: voice.where }));
+    .map((voice) => ({ id: voice.id, text: voice.text, topicId: voice.topicId, where: voice.where, when: voice.when }));
 
   const seeds = church.seeds
     .filter((seed) => `${seed.name} ${seed.summary} ${seed.story ?? ""} ${seed.winLine}`.toLowerCase().includes(q))
@@ -30,6 +30,7 @@ export async function GET(request: Request) {
       folder: file.folder,
       title: file.data.name || file.data.title || titleFrom(file.body) || file.id,
       text: snippet(file.body),
+      topic: file.data.title || "",
     }));
 
   return NextResponse.json({ voices, seeds, playbook });
@@ -56,9 +57,10 @@ function titleFrom(body: string): string {
 }
 
 function snippet(body: string): string {
-  const line = body
+  const text = body.replace(/^---[\s\S]*?---/, "");
+  const line = text
     .split("\n")
     .map((item) => item.trim())
-    .find((item) => item && !item.startsWith("#"));
+    .find((item) => item && !item.startsWith("#") && !/^[A-Za-z0-9_]+:\s/.test(item) && !item.includes("mentioned only"));
   return (line ?? "").slice(0, 180);
 }
