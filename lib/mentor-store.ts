@@ -9,6 +9,13 @@ function db(): D1Database {
   return cf().env.DB;
 }
 
+/** An invite code works for this long after the steward makes it. */
+export const INVITE_DAYS = 7;
+
+function inviteCutoff(now = Date.now()): number {
+  return now - INVITE_DAYS * 86400000;
+}
+
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /** Twelve characters, about 60 bits, shown as XXXX-XXXX-XXXX. */
@@ -29,6 +36,8 @@ async function codeHash(code: string): Promise<string> {
 export type StewardLink = { id: string; status: "invited" | "active"; mentorId: string | null; mentorName: string | null; shareDetail: boolean; createdAt: number };
 
 export async function stewardLinks(churchId: string): Promise<StewardLink[]> {
+  /* Expired invites can never be used; drop them so they are not listed. */
+  await db().prepare("DELETE FROM mentor_links WHERE church_id = ? AND status = 'invited' AND created_at < ?").bind(churchId, inviteCutoff()).run();
   const { results } = await db()
     .prepare(
       `SELECT l.id, l.status, l.mentor_id, m.name AS mentor_name, l.share_detail, l.created_at
@@ -57,12 +66,12 @@ export async function createInvite(churchId: string): Promise<string> {
   return code;
 }
 
-/** Use a code. The church id when it worked (also when already linked), null for an unknown or used code. */
+/** Use a code. The church id when it worked (also when already linked), null for an unknown, used or expired code. */
 export async function redeemInvite(mentorId: string, code: string): Promise<string | null> {
   const hash = await codeHash(code);
   const row = await db()
-    .prepare("SELECT id, church_id FROM mentor_links WHERE invite_code_hash = ? AND status = 'invited'")
-    .bind(hash)
+    .prepare("SELECT id, church_id FROM mentor_links WHERE invite_code_hash = ? AND status = 'invited' AND created_at >= ?")
+    .bind(hash, inviteCutoff())
     .first<{ id: string; church_id: string }>();
   if (!row) return null;
   const existing = await activeLink(mentorId, row.church_id);
