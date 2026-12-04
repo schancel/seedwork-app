@@ -71,7 +71,7 @@ function Seeds() {
                 <ol className="space-y-1">
                   {seed.milestones.map((milestone) => (
                     <li key={milestone.n} className="text-base">
-                      {milestone.n}. {milestoneLabel(milestone.title)} <span className="text-ink/60">({t(`mentor.milestone.${milestone.status as "done" | "now" | "proposed" | "next"}`)})</span>
+                      {milestone.n}. {milestoneLabel(milestone.title, t.locale)} <span className="text-ink/60">({t(`mentor.milestone.${milestone.status as "done" | "now" | "proposed" | "next"}`)})</span>
                     </li>
                   ))}
                 </ol>

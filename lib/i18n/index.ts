@@ -36,7 +36,7 @@ export const AVAILABLE_LOCALES: LanguageCode[] = [
 ].filter((code) => coverage(code) >= MIN_COVERAGE);
 
 export type Locale = LanguageCode;
-export type T = (key: MessageKey, vars?: Vars) => string;
+export type T = ((key: MessageKey, vars?: Vars) => string) & { locale?: LanguageCode };
 
 export function isAvailable(code: unknown): code is LanguageCode {
   return isLanguageCode(code) && AVAILABLE_LOCALES.includes(code);
@@ -49,7 +49,9 @@ export function message(locale: LanguageCode, key: MessageKey): string {
 }
 
 export function makeT(locale: LanguageCode): T {
-  return (key, vars) => formatMessage(message(locale, key), vars, locale);
+  const t: T = (key, vars) => formatMessage(message(locale, key), vars, locale);
+  t.locale = locale;
+  return t;
 }
 
 /** English, for server code and tests that have no reader. */

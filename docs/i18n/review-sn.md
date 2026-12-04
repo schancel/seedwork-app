@@ -17,7 +17,7 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `mentor.home.causes` | {count, plural, one {# likely cause · may explain {percent}% of reports in the last 30 days} other {# likely causes · may explain {percent}% of reports in the last 30 days}} | {count, plural, one {Chikonzero # chingangoita · chingatsanangura {percent}% yezvakataurwa mumazuva 30 apfuura} other {Zvikonzero # zvingangoita · zvingatsanangura {percent}% yezvakataurwa mumazuva 30 apfuura}} | |
 | [ ] | `mentor.home.line` | Totals only, unless your pastor shares a seed or includes neighbours' words in a question. | Huwandu chete, kunze kwekunge mufundisi wenyu agovana basa kana kuisa manzwi evavakidzani mumubvunzo. | |
 | [ ] | `mentor.link.line` | Enter the code your pastor gave you. It works once. | Isai kodhi yamakapihwa nemufundisi wenyu. Inoshanda kamwe chete. | |
-| [ ] | `mentor.kept.who` | This list is yours and your pastor's. Answers marked “In the shared guide” can be cited by any church's companion, without names. | Runyorwa urwu ndherwenyu nemufundisi wenyu. Mhinduro dzakanzi “Mugwaro rinogovaniswa” dzinogona kushandiswa nechechi ipi neipi, pasina mazita. | |
+| [ ] | `mentor.kept.who` | Only the mentor and the pastor of that church see this list. Answers marked “In the shared guide” can be cited by any church's companion, without names. | Runyorwa urwu runoonekwa nemupi wezano nemufundisi wechechi iyoyo chete. Mhinduro dzakanzi “Mugwaro rinogovaniswa” dzinogona kushandiswa nechechi ipi neipi, pasina mazita. | |
 | [ ] | `mentor.church.notShared` | Your pastor has not shared the seed list. | Mufundisi wenyu haasati agovana runyorwa rwemabasa. | |
 | [ ] | `mentor.church.shared` | Your pastor shared the seed list. Neighbours' words and helpers stay private. | Mufundisi agovera rondedzero yemabasa. Mashoko evavakidzani nevabatsiri anoramba ari pakavanzika. | |
 | [ ] | `mentor.question.addedWords` | Your pastor added neighbours' words. | Mufundisi awedzera mashoko evavakidzani. | |
@@ -105,8 +105,12 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | --- | --- | --- | --- | --- |
 | [ ] | `pastor.nostr.title` | Public record | Zvinyorwa zvinoonekwa nevese | |
 | [ ] | `pastor.nostr.line` | On: your plant, step and harvest notes are posted to public servers (Nostr). Anyone can read them, and they stay for good. Neighbours' words are never posted. | Zvakabatidzwa: zvinyorwa zvenyu zvekutanga, zvenhanho nezvekugadziriswa zvinoiswa pamaseva anoonekwa nevese (Nostr). Ani naani anogona kuzviverenga, uye zvinogara zvachose. Manzwi evavakidzani haaiswi. | |
+| [ ] | `pastor.nostr.ifOn` | If you turn it on, your plant, step and harvest notes are posted to public servers (Nostr). Anyone can read them, and they stay for good. Neighbours' words are never posted. | Kana mukazvibatidza, zvinyorwa zvenyu zvekutanga, zvenhanho nezvekugadziriswa zvinoiswa pamaseva anoonekwa nevese (Nostr). Ani naani anogona kuzviverenga, uye zvinogara zvachose. Manzwi evavakidzani haaiswi. | |
+| [ ] | `pastor.nostr.offLine` | Off. Nothing about your seeds leaves Seedwork. | Zvakadzimwa. Hapana chinobuda muSeedwork pamusoro pemabasa enyu. | |
 | [ ] | `pastor.nostr.on` | On | Yakabatidzwa | |
 | [ ] | `pastor.nostr.off` | Off | Yakadzimwa | |
+| [ ] | `errors.publicBlame` | Leave out words that blame or accuse anyone, and party names. Neighbours and the public can read this. | Siyai mashoko anopomera kana kupa munhu mhosva, nemazita emapato. Vavakidzani nevanhu vose vanogona kuverenga izvi. | |
+| [ ] | `errors.causeBlame` | Name the broken thing and where it is, not a person or a wrong. For example: “Water pump without power in Budiriro”. | Taura chinhu chakaputsika uye pachiri, kwete munhu kana mhosva. Semuenzaniso: “Pombi yemvura isina magetsi muBudiriro”. | |
 
 ## 5. Simulated / demo labels
 
@@ -119,6 +123,8 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `pastor.story.simulated` | Simulated demo history, {from} to {to}. | Nhoroondo yemuedzo (hazvisi zvechokwadi), {from} kusvika {to}. | |
 | [ ] | `pastor.causes.simulatedTag` | Simulated | Zvemuedzo (hazvisi zvechokwadi) | |
 | [ ] | `pastor.causes.simulated` | Simulated: built from the demo history, not real reports. | Zvemuedzo (hazvisi zvechokwadi): zvakavakwa kubva panhoroondo yemuedzo. | |
+| [ ] | `seed.visitorPlant` | Planted in the shared demo by a visitor. Only pastor sessions of the demo see it. | Rakatangwa mumuedzo unogovaniswa nemushanyi. Vanopinda semufundisi mumuedzo chete ndivo vanoriona. | |
+| [ ] | `scripture.inEnglish` | (English) | (muChirungu) | |
 
 ## 6. The word for cause (chikonzero / imbangela): NEEDS NATIVE-SPEAKER CHECK
 
@@ -132,4 +138,67 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `pastor.causes.yes` | Yes, likely one cause | Hongu, chingangova chikonzero chimwe | |
 | [ ] | `pastor.causes.warn` | If you start the work from it, neighbours may see this name. Naming the broken thing is safer. | Kana mukatanga basa nacho, vavakidzani vangaona zita iri. Kudoma chinhu chakaputsika kwakachengeteka. | |
 | [ ] | `pastor.causes.none` | No clear physical cause found. | Hapana chikonzero chinooneka chawanikwa. | |
+| [ ] | `pastor.causes.found` | Found a possible shared cause: {name}. | Chikonzero chingave chakafanana chawanikwa: {name}. | |
+| [ ] | `pastor.causes.already` | Already listed: {name}. It is marked on the card. | Yatonyorwa: {name}. Yakaratidzwa pakadhi. | |
+| [ ] | `pastor.causes.nameFor` | {thing} {state} in {place} | {thing} {state} ku{place} | |
 | [ ] | `pastor.seed.likelyCause` | Likely cause: {name} | Chikonzero chingangoita: {name} | |
+
+## 7. Cause catalogue (brain/causes): DRAFT, check the register and that nothing names a person or a wrong
+
+| OK | Item | English | Draft | Reviewer note |
+| --- | --- | --- | --- | --- |
+| [ ] | borehole-broken name | Borehole broken | Chibhorani chakafa | |
+| [ ] | borehole-broken how to check | Does the borehole handle move with no water coming? How long are the queues now? | Mubato wechibhorani unofamba asi mvura haibudi here? Mitsetse yakareba zvakadii parizvino? | |
+| [ ] | drain-blocked name | Storm drain blocked | Mugero wemvura wakavharika | |
+| [ ] | drain-blocked how to check | Does water stand in the road after rain? Is the drain full of sand or bags? | Mvura inomira mumugwagwa mushure memvura here? Mugero wakazara jecha kana mabhegi here? | |
+| [ ] | feeder-off name | Power off longer than the schedule | Magetsi anodzima kupfuura nguva yakatarwa | |
+| [ ] | feeder-off how to check | Do the cuts last longer than the posted schedule? Is the whole area dark at once, not one street? | Kudzima kunopfuura nguva yakanyorwa here? Nzvimbo yose inosviba panguva imwe, kwete mugwagwa mumwe chete here? | |
+| [ ] | pump-station-no-power name | Water pump station without power | Imba yepombi yemvura isina magetsi | |
+| [ ] | pump-station-no-power how to check | Do the taps fail at the same hours the power is off? Is the pump house on this street silent? | Pombi dzinomira panguva imwe chete iyo magetsi asipo here? Imba yepombi iri mumugwagwa uyu yakanyarara here? | |
+| [ ] | refuse-not-collected name | Refuse not collected | Marara asina kutorwa | |
+| [ ] | refuse-not-collected how to check | On which days did the truck not come? Where do the bags pile up? | Ndeapi mazuva asina kuuya rori? Mabhegi anounganidzwa kupi? | |
+| [ ] | road-washed-out name | Road washed out | Mugwagwa wakakukurwa nemvura | |
+| [ ] | road-washed-out how to check | Can a car or kombi reach the clinic after rain? Where is the worst stretch? | Motokari kana kombi inosvika kukiriniki mushure memvura here? Ndepapi pakaipisisa? | |
+| [ ] | sewer-blocked name | Sewer blocked | Pombi yetsvina yakavharika | |
+| [ ] | sewer-blocked how to check | Do the toilets back up on this street? Is a manhole overflowing? | Zvimbuzi zvinodzokera mumugwagwa uyu here? Pane manhole irikufashukira here? | |
+| [ ] | sewer-burst name | Sewer burst | Pombi yetsvina yakaputika | |
+| [ ] | sewer-burst how to check | Is sewage coming up from one spot? Is it near a water pipe or a tap? | Tsvina iri kubuda panzvimbo imwe chete here? Iri pedyo nepombi yemvura kana tepi here? | |
+| [ ] | transformer-broken name | Transformer broken | Thiransifoma yakafa | |
+| [ ] | transformer-broken how to check | Is one street or block dark while the next one has power? Did people hear a bang or see sparks at the pole? | Mugwagwa mumwe wakasviba asi unotevera une magetsi here? Vanhu vakanzwa kuputika kana kuona mwenje padanda here? | |
+| [ ] | water-main-burst name | Water main burst | Pombi huru yemvura yakaputika | |
+| [ ] | water-main-burst how to check | Is clean water running along the road from one spot? Did the taps drop at the same time? | Mvura yakachena iri kuyerera mumugwagwa ichibva panzvimbo imwe here? Pombi dzakaderera panguva imwe chete here? | |
+| [ ] | wetland-filled name | Wetland ground filled | Bani rakavharwa nevhu | |
+| [ ] | wetland-filled how to check | Is wet ground being filled or graded? Does water now stand where it used to soak in? | Pasi pakanyorova pari kuvharwa kana kutsetsenurwa here? Mvura yava kumira pairimo kunyura here? | |
+
+## 8. Milestone and task labels (lib/seed-facts.ts LOCAL_LABELS): DRAFT
+
+| OK | Item | English | Draft | Reviewer note |
+| --- | --- | --- | --- | --- |
+| [ ] | Agree the goal in one sentence | Agree the goal in one sentence | Bvumiranai chinangwa mumutsara mumwe | |
+| [ ] | Ask again | Ask again | Bvunzai zvakare | |
+| [ ] | Attend the hall meeting | Attend the hall meeting | Pindai kumusangano wechechi muhoro | |
+| [ ] | Bring one photo or one date | Bring one photo or one date | Uyai nemufananidzo mumwe kana zuva rimwe | |
+| [ ] | Check the promised fix | Check the promised fix | Ongororai kugadzirisa kwakavimbiswa | |
+| [ ] | Confirm the fix on the ground | Confirm the fix on the ground | Simbisai kuti zvagadziriswa chaizvo panzvimbo | |
+| [ ] | Count the households affected | Count the households affected | Verengai mhuri dzakabatwa | |
+| [ ] | Draft the one-page letter | Draft the one-page letter | Nyorai tsamba ine peji rimwe | |
+| [ ] | First meeting in the church hall | First meeting in the church hall | Musangano wekutanga muhoro yechechi | |
+| [ ] | Gather the facts | Gather the facts | Unganidzai chokwadi | |
+| [ ] | Hand it to the councillor or the office | Hand it to the councillor or the office | Ipai kanzura kana hofisi | |
+| [ ] | Hear from more neighbours | Hear from more neighbours | Inzwai kubva kuvavakidzani vakawanda | |
+| [ ] | Look on the promised day | Look on the promised day | Tarisai pazuva rakavimbiswa | |
+| [ ] | Meeting at the office | Meeting at the office | Musangano kuhofisi | |
+| [ ] | Name the street or the clinic | Name the street or the clinic | Taurai zita remugwagwa kana rekiriniki | |
+| [ ] | Neighbours tell the pastor | Neighbours tell the pastor | Vavakidzani vanoudza mufundisi | |
+| [ ] | Say whether the harvest goal is met | Say whether the harvest goal is met | Taurai kana chinangwa chekugadziriswa chazadzikiswa | |
+| [ ] | Send a dated note of what failed | Send a dated note of what failed | Tumirai chinyorwa chine zuva chezvakakundikana | |
+| [ ] | Send a dated photo | Send a dated photo | Tumirai mufananidzo une zuva | |
+| [ ] | Send a photo of the site | Send a photo of the site | Tumirai mufananidzo wenzvimbo | |
+| [ ] | Send one follow-up | Send one follow-up | Tumirai chiyeuchidzo chimwe | |
+| [ ] | Start the work and tell those who raised it | Start the work and tell those who raised it | Tangai basa uye muudze vakazvitaura | |
+| [ ] | Take notes of what was promised | Take notes of what was promised | Nyorai zvakavimbiswa | |
+| [ ] | Tell each person the harvest goal | Tell each person the harvest goal | Udzai munhu wese chinangwa chekugadziriswa | |
+| [ ] | Two neighbours check a week later | Two neighbours check a week later | Vavakidzani vaviri vanoongorora mushure mevhiki | |
+| [ ] | Visit the office | Visit the office | Shanyirai hofisi | |
+| [ ] | Write a second letter | Write a second letter | Nyorai tsamba yechipiri | |
+| [ ] | Write it up and hand it in | Write it up and hand it in | Zvinyorei muzviise | |

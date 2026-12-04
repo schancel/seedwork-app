@@ -44,9 +44,50 @@ export const MILESTONE_LABELS: Record<string, string> = {
   "Write the report and submit it": "Write it up and hand it in",
 };
 
-export function milestoneLabel(title: string): string {
+/**
+ * The same labels in chiShona and isiNdebele, keyed by the English label (DRAFT, in the glossary's
+ * register: danho / isigaba, basa / umsebenzi, kugadziriswa / ukulungiswa; awaiting native review in
+ * docs/i18n/review-sn.md and review-nd.md). Every built-in path title and every demo milestone and
+ * task label must be here: test/i18n.test.ts fails otherwise. A title the pastor wrote has no entry
+ * and is shown as written.
+ */
+export const LOCAL_LABELS: Record<string, { sn: string; nd: string }> = {
+  "Agree the goal in one sentence": { sn: "Bvumiranai chinangwa mumutsara mumwe", nd: "Livumelane ngenjongo ngomutsho owodwa" },
+  "Ask again": { sn: "Bvunzai zvakare", nd: "Buzani njalo" },
+  "Attend the hall meeting": { sn: "Pindai kumusangano wechechi muhoro", nd: "Yanini emhlanganweni webandla ehholo" },
+  "Bring one photo or one date": { sn: "Uyai nemufananidzo mumwe kana zuva rimwe", nd: "Lethani isithombe esisodwa kumbe usuku olulodwa" },
+  "Check the promised fix": { sn: "Ongororai kugadzirisa kwakavimbiswa", nd: "Hlolani ukulungiswa okwathenjiswayo" },
+  "Confirm the fix on the ground": { sn: "Simbisai kuti zvagadziriswa chaizvo panzvimbo", nd: "Qinisekisani ukulungiswa endaweni uqobo" },
+  "Count the households affected": { sn: "Verengai mhuri dzakabatwa", nd: "Balani imizi ethintekayo" },
+  "Draft the one-page letter": { sn: "Nyorai tsamba ine peji rimwe", nd: "Bhalani incwadi yekhasi elilodwa" },
+  "First meeting in the church hall": { sn: "Musangano wekutanga muhoro yechechi", nd: "Umhlangano wokuqala ehholo lebandla" },
+  "Gather the facts": { sn: "Unganidzai chokwadi", nd: "Qoqani amaqiniso" },
+  "Hand it to the councillor or the office": { sn: "Ipai kanzura kana hofisi", nd: "Kunikeni ukhansela kumbe ihovisi" },
+  "Hear from more neighbours": { sn: "Inzwai kubva kuvavakidzani vakawanda", nd: "Zwanini komakhelwane abanengi" },
+  "Look on the promised day": { sn: "Tarisai pazuva rakavimbiswa", nd: "Khangelani ngosuku olwathenjiswayo" },
+  "Meeting at the office": { sn: "Musangano kuhofisi", nd: "Umhlangano ehovisi" },
+  "Name the street or the clinic": { sn: "Taurai zita remugwagwa kana rekiriniki", nd: "Bizani igama lomgwaqo kumbe lekliniki" },
+  "Neighbours tell the pastor": { sn: "Vavakidzani vanoudza mufundisi", nd: "Omakhelwane batshela umfundisi" },
+  "Say whether the harvest goal is met": { sn: "Taurai kana chinangwa chekugadziriswa chazadzikiswa", nd: "Tshonini ukuthi injongo yokulungiswa ifinyelelwe yini" },
+  "Send a dated note of what failed": { sn: "Tumirai chinyorwa chine zuva chezvakakundikana", nd: "Thumelani umbhalo olosuku wokwehlulekayo" },
+  "Send a dated photo": { sn: "Tumirai mufananidzo une zuva", nd: "Thumelani isithombe esilosuku" },
+  "Send a photo of the site": { sn: "Tumirai mufananidzo wenzvimbo", nd: "Thumelani isithombe sendawo" },
+  "Send one follow-up": { sn: "Tumirai chiyeuchidzo chimwe", nd: "Thumelani isikhumbuzo esisodwa" },
+  "Start the work and tell those who raised it": { sn: "Tangai basa uye muudze vakazvitaura", nd: "Qalani umsebenzi litshele abakuphakamisayo" },
+  "Take notes of what was promised": { sn: "Nyorai zvakavimbiswa", nd: "Bhalani okwathenjiswayo" },
+  "Tell each person the harvest goal": { sn: "Udzai munhu wese chinangwa chekugadziriswa", nd: "Tshelani umuntu wonke injongo yokulungiswa" },
+  "Two neighbours check a week later": { sn: "Vavakidzani vaviri vanoongorora mushure mevhiki", nd: "Omakhelwane ababili bahlola ngemva kweviki" },
+  "Visit the office": { sn: "Shanyirai hofisi", nd: "Vakatshelani ihovisi" },
+  "Write a second letter": { sn: "Nyorai tsamba yechipiri", nd: "Bhalani incwadi yesibili" },
+  "Write it up and hand it in": { sn: "Zvinyorei muzviise", nd: "Kubhaleni likunikele" },
+};
+
+/** The display label in the reader's language. Works on a stored title or on a label already made. */
+export function milestoneLabel(title: string, locale: string = "en"): string {
   const raw = title.trim();
-  return MILESTONE_LABELS[raw] ?? MILESTONE_LABELS[plainWords(raw)] ?? plainWords(raw);
+  const label = MILESTONE_LABELS[raw] ?? MILESTONE_LABELS[plainWords(raw)] ?? plainWords(raw);
+  if (locale === "sn" || locale === "nd") return LOCAL_LABELS[label]?.[locale] ?? label;
+  return label;
 }
 
 export type MilestoneFact = { id: string; n: number; status: MilestoneStatus; label: string };

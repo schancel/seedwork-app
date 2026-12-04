@@ -1,4 +1,5 @@
 "use client";
+import { milestoneLabel } from "@/lib/seed-facts";
 
 import { Logo } from "@/components/Logo";
 import { ParishTabs } from "@/components/ParishTabs";
@@ -27,7 +28,7 @@ function happenedLabel(entry: NeighbourHistory, t: T): string {
   if (entry.kind === "fallow") return t("history.fallow");
   if (entry.kind === "woke") return t("history.woke");
   if (entry.kind === "replant") return t("story.replanted");
-  return entry.title || (entry.outcome ? t(`outcome.${entry.outcome}.sentence`) : t("story.step"));
+  return entry.title ? milestoneLabel(entry.title, t.locale) : entry.outcome ? t(`outcome.${entry.outcome}.sentence`) : t("story.step");
 }
 
 function SinceYouSpoke({ churchId, church, items }: { churchId: string; church: NeighbourView; items: Remembered[] }) {

@@ -200,6 +200,7 @@ export const pastor = {
   "pastor.restore.button": "Restore",
   "pastor.nostr.title": "Public record",
   "pastor.nostr.line": "On: your plant, step and harvest notes are posted to public servers (Nostr). Anyone can read them, and they stay for good. Neighbours' words are never posted.",
+  "pastor.nostr.ifOn": "If you turn it on, your plant, step and harvest notes are posted to public servers (Nostr). Anyone can read them, and they stay for good. Neighbours' words are never posted.",
   "pastor.nostr.on": "On",
   "pastor.nostr.off": "Off",
   "pastor.handover.title": "Hand over to a new pastor",

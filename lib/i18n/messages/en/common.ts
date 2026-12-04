@@ -146,4 +146,5 @@ export const common = {
   "common.loading": "Loading…",
   "milestone.progressNext": "{done} of {total} done. Next: {next}",
   "enter.pastor": "I’m the pastor",
+  "scripture.inEnglish": "(English)",
 };

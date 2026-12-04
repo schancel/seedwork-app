@@ -189,6 +189,7 @@ export const pastor = {
   "pastor.restore.button": "Buyisa",
   "pastor.nostr.title": "Imibhalo ebonwa yibo bonke",
   "pastor.nostr.line": "Kuvuliwe: imibhalo yakho yokuqala, yezinyathelo leyokulungiswa ifakwa kumaseva abonwa yibo bonke (Nostr). Loba ngubani angayibala, njalo ihlala kokuphela. Amazwi omakhelwane kawafakwa.",
+  "pastor.nostr.ifOn": "Nxa ukuvula, imibhalo yakho yokuqala, yezinyathelo leyokulungiswa ifakwa kumaseva abonwa yibo bonke (Nostr). Loba ngubani angayibala, njalo ihlala kokuphela. Amazwi omakhelwane kawafakwa.",
   "pastor.nostr.on": "Kuvuliwe",
   "pastor.nostr.off": "Kuvaliwe",
   "pastor.handover.title": "Nikezela kumfundisi omutsha",

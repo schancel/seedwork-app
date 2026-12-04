@@ -144,5 +144,6 @@ export const common = {
   /* r1-stewards: added keys */
   "common.loading": "Kuyalayisha…",
   "milestone.progressNext": "{done} ku-{total} sekwenziwe. Okulandelayo: {next}",
+  "scripture.inEnglish": "(ngesiNgisi)",
   "enter.pastor": "Ngingumfundisi",
 } satisfies Partial<Record<keyof typeof en, string>>;

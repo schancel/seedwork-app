@@ -10,14 +10,18 @@ import { verseReference, VERSES, type VerseId } from "@/lib/scripture";
  * follows the reader's language. See lib/scripture.ts.
  */
 export function Scripture({ id, className = "mt-10" }: { id: VerseId; className?: string }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const verse = VERSES[id];
   return (
     <figure className={`${className} mx-auto max-w-md px-2 text-center text-sm leading-snug text-ink/60`} data-scripture={id}>
       <blockquote lang="en" className="italic">
         “{verse.kjv}”
       </blockquote>
-      <figcaption className="mt-1">{verseReference(id, locale)}</figcaption>
+      {/* In sn and nd the KJV text stays English on purpose (never machine-translated scripture); the caption says so. */}
+      <figcaption className="mt-1">
+        {verseReference(id, locale)}
+        {locale === "en" ? null : ` ${t("scripture.inEnglish")}`}
+      </figcaption>
     </figure>
   );
 }

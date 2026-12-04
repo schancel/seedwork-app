@@ -172,7 +172,15 @@ function Settings({ id }: { id: string }) {
       <h2 className="mt-10 text-2xl font-semibold">{t("pastor.nostr.title")}</h2>
       {nostr || publicOpen ? (
         <>
-          <p className="mt-2 text-lg">{t("pastor.nostr.line")}</p>
+          {/* The current state comes first, so "On: …" is never read while the switch is Off (round 3, M9). */}
+          {nostr ? (
+            <p className="mt-2 text-lg">{t("pastor.nostr.line")}</p>
+          ) : (
+            <>
+              <p className="mt-2 text-lg font-semibold">{t("pastor.nostr.offLine")}</p>
+              <p className="mt-1 text-lg">{t("pastor.nostr.ifOn")}</p>
+            </>
+          )}
           <label className="mt-4 flex min-h-11 items-center gap-3 text-lg font-semibold">
             <input type="checkbox" className="h-6 w-6 shrink-0 accent-leaf" disabled={nostr === null} checked={nostr === true} onChange={(event) => void toggleNostr(event.target.checked)} />
             {nostr ? t("pastor.nostr.on") : t("pastor.nostr.off")}

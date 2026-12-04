@@ -17,7 +17,7 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `mentor.home.causes` | {count, plural, one {# likely cause · may explain {percent}% of reports in the last 30 days} other {# likely causes · may explain {percent}% of reports in the last 30 days}} | {count, plural, one {Imbangela # engaba khona · ingachaza {percent}% yemibiko ensukwini ezingu-30 ezedlulileyo} other {Izimbangela # ezingaba khona · zingachaza {percent}% yemibiko ensukwini ezingu-30 ezedlulileyo}} | |
 | [ ] | `mentor.home.line` | Totals only, unless your pastor shares a seed or includes neighbours' words in a question. | Amanani kuphela, ngaphandle kokuthi umfundisi wakho abelane ngomsebenzi loba afake amazwi omakhelwane embuzweni. | |
 | [ ] | `mentor.link.line` | Enter the code your pastor gave you. It works once. | Faka ikhodi oyiphiwe ngumfundisi wakho. Isebenza kanye kuphela. | |
-| [ ] | `mentor.kept.who` | This list is yours and your pastor's. Answers marked “In the shared guide” can be cited by any church's companion, without names. | Uhlu lolu ngolwakho lolomfundisi wakho. Izimpendulo ezithi “Embhalweni owabelwanayo” zingasetshenziswa yiloba yiliphi ibandla, ngaphandle kwamabizo. | |
+| [ ] | `mentor.kept.who` | Only the mentor and the pastor of that church see this list. Answers marked “In the shared guide” can be cited by any church's companion, without names. | Uhlu lolu lubonwa ngumeluleki lomfundisi webandla lelo kuphela. Izimpendulo ezithi “Embhalweni owabelwanayo” zingasetshenziswa yiloba yiliphi ibandla, ngaphandle kwamabizo. | |
 | [ ] | `mentor.church.notShared` | Your pastor has not shared the seed list. | Umfundisi wakho kakabelani uhlu lwemisebenzi. | |
 | [ ] | `mentor.church.shared` | Your pastor shared the seed list. Neighbours' words and helpers stay private. | Umfundisi wabelane ngohlu lwemisebenzi. Amazwi omakhelwane labasizi ahlala eyimfihlo. | |
 | [ ] | `mentor.question.addedWords` | Your pastor added neighbours' words. | Umfundisi wengeze amazwi omakhelwane. | |
@@ -105,8 +105,12 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | --- | --- | --- | --- | --- |
 | [ ] | `pastor.nostr.title` | Public record | Imibhalo ebonwa yibo bonke | |
 | [ ] | `pastor.nostr.line` | On: your plant, step and harvest notes are posted to public servers (Nostr). Anyone can read them, and they stay for good. Neighbours' words are never posted. | Kuvuliwe: imibhalo yakho yokuqala, yezinyathelo leyokulungiswa ifakwa kumaseva abonwa yibo bonke (Nostr). Loba ngubani angayibala, njalo ihlala kokuphela. Amazwi omakhelwane kawafakwa. | |
+| [ ] | `pastor.nostr.ifOn` | If you turn it on, your plant, step and harvest notes are posted to public servers (Nostr). Anyone can read them, and they stay for good. Neighbours' words are never posted. | Nxa ukuvula, imibhalo yakho yokuqala, yezinyathelo leyokulungiswa ifakwa kumaseva abonwa yibo bonke (Nostr). Loba ngubani angayibala, njalo ihlala kokuphela. Amazwi omakhelwane kawafakwa. | |
+| [ ] | `pastor.nostr.offLine` | Off. Nothing about your seeds leaves Seedwork. | Kuvaliwe. Kakukho okuphuma ku-Seedwork ngemisebenzi yakho. | |
 | [ ] | `pastor.nostr.on` | On | Kuvuliwe | |
 | [ ] | `pastor.nostr.off` | Off | Kuvaliwe | |
+| [ ] | `errors.publicBlame` | Leave out words that blame or accuse anyone, and party names. Neighbours and the public can read this. | Tshiya amazwi abeka umuntu icala, lamabizo amaqembu. Omakhelwane labantu bonke bangakubala lokhu. | |
+| [ ] | `errors.causeBlame` | Name the broken thing and where it is, not a person or a wrong. For example: “Water pump without power in Budiriro”. | Bala into ephukileyo lalapho ekhona, hatshi umuntu kumbe icala. Isibonelo: “Impompi yamanzi engelagesi eBudiriro”. | |
 
 ## 5. Simulated / demo labels
 
@@ -119,6 +123,8 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `pastor.story.simulated` | Simulated demo history, {from} to {to}. | Umlando wesibonelo (akusikho okweqiniso), {from} kuya ku-{to}. | |
 | [ ] | `pastor.causes.simulatedTag` | Simulated | Okokuhlola (akusikho okweqiniso) | |
 | [ ] | `pastor.causes.simulated` | Simulated: built from the demo history, not real reports. | Okokuhlola (akusikho okweqiniso): kwakhiwe kusukela emlandweni wesibonelo. | |
+| [ ] | `seed.visitorPlant` | Planted in the shared demo by a visitor. Only pastor sessions of the demo see it. | Luqalwe esibonisweni esabelwana ngumvakatshi. Ngabangena njengomfundisi esibonisweni kuphela abalubonayo. | |
+| [ ] | `scripture.inEnglish` | (English) | (ngesiNgisi) | |
 
 ## 6. The word for cause (chikonzero / imbangela): NEEDS NATIVE-SPEAKER CHECK
 
@@ -132,4 +138,67 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `pastor.causes.yes` | Yes, likely one cause | Yebo, mhlawumbe yimbangela eyodwa | |
 | [ ] | `pastor.causes.warn` | If you start the work from it, neighbours may see this name. Naming the broken thing is safer. | Nxa uqala umsebenzi ngayo, omakhelwane bangalibona leli bizo. Ukwetha into ephukileyo kuphephile. | |
 | [ ] | `pastor.causes.none` | No clear physical cause found. | Ayikho imbangela ecacileyo etholakeleyo. | |
+| [ ] | `pastor.causes.found` | Found a possible shared cause: {name}. | Kutholakale imbangela engaba ngefanayo: {name}. | |
+| [ ] | `pastor.causes.already` | Already listed: {name}. It is marked on the card. | Sekubhaliwe: {name}. Ibonakaliswe ekhadini. | |
+| [ ] | `pastor.causes.nameFor` | {thing} {state} in {place} | {thing} {state} e{place} | |
 | [ ] | `pastor.seed.likelyCause` | Likely cause: {name} | Imbangela engaba khona: {name} | |
+
+## 7. Cause catalogue (brain/causes): DRAFT, check the register and that nothing names a person or a wrong
+
+| OK | Item | English | Draft | Reviewer note |
+| --- | --- | --- | --- | --- |
+| [ ] | borehole-broken name | Borehole broken | Ibhorehole liphukile | |
+| [ ] | borehole-broken how to check | Does the borehole handle move with no water coming? How long are the queues now? | Isibambo sebhorehole siyanyakaza kodwa amanzi kawaphumi yini? Imigqa yinde kangakanani khathesi? | |
+| [ ] | drain-blocked name | Storm drain blocked | Umsele wamanzi uvalekile | |
+| [ ] | drain-blocked how to check | Does water stand in the road after rain? Is the drain full of sand or bags? | Amanzi ayema emgwaqweni ngemva kwezulu yini? Umsele ugcwele isihlabathi kumbe amasaka yini? | |
+| [ ] | feeder-off name | Power off longer than the schedule | Ugesi ucima isikhathi eside kulohlelo | |
+| [ ] | feeder-off how to check | Do the cuts last longer than the posted schedule? Is the whole area dark at once, not one street? | Ukucima kwedlula isikhathi esibhaliweyo yini? Indawo yonke iba mnyama ngesikhathi esisodwa, hatshi umgwaqo owodwa yini? | |
+| [ ] | pump-station-no-power name | Water pump station without power | Indlu yempompi yamanzi engelagesi | |
+| [ ] | pump-station-no-power how to check | Do the taps fail at the same hours the power is off? Is the pump house on this street silent? | Amathephu ayema ngesikhathi esifanayo lapho ugesi ungekho yini? Indlu yempompi kulo mgwaqo ithule yini? | |
+| [ ] | refuse-not-collected name | Refuse not collected | Izibi kazithathwanga | |
+| [ ] | refuse-not-collected how to check | On which days did the truck not come? Where do the bags pile up? | Yiziphi insuku ilori engezanga ngazo? Amasaka aqongelelana ngaphi? | |
+| [ ] | road-washed-out name | Road washed out | Umgwaqo ukhukhulwe ngamanzi | |
+| [ ] | road-washed-out how to check | Can a car or kombi reach the clinic after rain? Where is the worst stretch? | Imota kumbe ikhombi iyafika ekliniki ngemva kwezulu yini? Ndawoni embi kakhulu? | |
+| [ ] | sewer-blocked name | Sewer blocked | Ipayipi lendle livalekile | |
+| [ ] | sewer-blocked how to check | Do the toilets back up on this street? Is a manhole overflowing? | Izindlu zangasese ziyabuyisela emuva kulo mgwaqo yini? Kukhona umgodi wendle ophuphumayo yini? | |
+| [ ] | sewer-burst name | Sewer burst | Ipayipi lendle liqhumile | |
+| [ ] | sewer-burst how to check | Is sewage coming up from one spot? Is it near a water pipe or a tap? | Indle iphuma endaweni eyodwa yini? Iseduze lepayipi lamanzi kumbe ithephu yini? | |
+| [ ] | transformer-broken name | Transformer broken | Ithransifoma iphukile | |
+| [ ] | transformer-broken how to check | Is one street or block dark while the next one has power? Did people hear a bang or see sparks at the pole? | Umgwaqo owodwa umnyama kodwa olandelayo ulogesi yini? Abantu bezwa ukuqhuma kumbe babona inhlansi esigodweni yini? | |
+| [ ] | water-main-burst name | Water main burst | Ipayipi elikhulu lamanzi liqhumile | |
+| [ ] | water-main-burst how to check | Is clean water running along the road from one spot? Did the taps drop at the same time? | Amanzi ahlanzekileyo agobhoza emgwaqweni evela endaweni eyodwa yini? Amathephu ehla ngesikhathi esisodwa yini? | |
+| [ ] | wetland-filled name | Wetland ground filled | Ixhaphozi ligcwaliswe ngomhlabathi | |
+| [ ] | wetland-filled how to check | Is wet ground being filled or graded? Does water now stand where it used to soak in? | Umhlabathi omanzi uyagcwaliswa kumbe uyalinganiswa yini? Amanzi asema lapho ayetshona khona yini? | |
+
+## 8. Milestone and task labels (lib/seed-facts.ts LOCAL_LABELS): DRAFT
+
+| OK | Item | English | Draft | Reviewer note |
+| --- | --- | --- | --- | --- |
+| [ ] | Agree the goal in one sentence | Agree the goal in one sentence | Livumelane ngenjongo ngomutsho owodwa | |
+| [ ] | Ask again | Ask again | Buzani njalo | |
+| [ ] | Attend the hall meeting | Attend the hall meeting | Yanini emhlanganweni webandla ehholo | |
+| [ ] | Bring one photo or one date | Bring one photo or one date | Lethani isithombe esisodwa kumbe usuku olulodwa | |
+| [ ] | Check the promised fix | Check the promised fix | Hlolani ukulungiswa okwathenjiswayo | |
+| [ ] | Confirm the fix on the ground | Confirm the fix on the ground | Qinisekisani ukulungiswa endaweni uqobo | |
+| [ ] | Count the households affected | Count the households affected | Balani imizi ethintekayo | |
+| [ ] | Draft the one-page letter | Draft the one-page letter | Bhalani incwadi yekhasi elilodwa | |
+| [ ] | First meeting in the church hall | First meeting in the church hall | Umhlangano wokuqala ehholo lebandla | |
+| [ ] | Gather the facts | Gather the facts | Qoqani amaqiniso | |
+| [ ] | Hand it to the councillor or the office | Hand it to the councillor or the office | Kunikeni ukhansela kumbe ihovisi | |
+| [ ] | Hear from more neighbours | Hear from more neighbours | Zwanini komakhelwane abanengi | |
+| [ ] | Look on the promised day | Look on the promised day | Khangelani ngosuku olwathenjiswayo | |
+| [ ] | Meeting at the office | Meeting at the office | Umhlangano ehovisi | |
+| [ ] | Name the street or the clinic | Name the street or the clinic | Bizani igama lomgwaqo kumbe lekliniki | |
+| [ ] | Neighbours tell the pastor | Neighbours tell the pastor | Omakhelwane batshela umfundisi | |
+| [ ] | Say whether the harvest goal is met | Say whether the harvest goal is met | Tshonini ukuthi injongo yokulungiswa ifinyelelwe yini | |
+| [ ] | Send a dated note of what failed | Send a dated note of what failed | Thumelani umbhalo olosuku wokwehlulekayo | |
+| [ ] | Send a dated photo | Send a dated photo | Thumelani isithombe esilosuku | |
+| [ ] | Send a photo of the site | Send a photo of the site | Thumelani isithombe sendawo | |
+| [ ] | Send one follow-up | Send one follow-up | Thumelani isikhumbuzo esisodwa | |
+| [ ] | Start the work and tell those who raised it | Start the work and tell those who raised it | Qalani umsebenzi litshele abakuphakamisayo | |
+| [ ] | Take notes of what was promised | Take notes of what was promised | Bhalani okwathenjiswayo | |
+| [ ] | Tell each person the harvest goal | Tell each person the harvest goal | Tshelani umuntu wonke injongo yokulungiswa | |
+| [ ] | Two neighbours check a week later | Two neighbours check a week later | Omakhelwane ababili bahlola ngemva kweviki | |
+| [ ] | Visit the office | Visit the office | Vakatshelani ihovisi | |
+| [ ] | Write a second letter | Write a second letter | Bhalani incwadi yesibili | |
+| [ ] | Write it up and hand it in | Write it up and hand it in | Kubhaleni likunikele | |

@@ -189,6 +189,7 @@ export const pastor = {
   "pastor.restore.button": "Dzosera",
   "pastor.nostr.title": "Zvinyorwa zvinoonekwa nevese",
   "pastor.nostr.line": "Zvakabatidzwa: zvinyorwa zvenyu zvekutanga, zvenhanho nezvekugadziriswa zvinoiswa pamaseva anoonekwa nevese (Nostr). Ani naani anogona kuzviverenga, uye zvinogara zvachose. Manzwi evavakidzani haaiswi.",
+  "pastor.nostr.ifOn": "Kana mukazvibatidza, zvinyorwa zvenyu zvekutanga, zvenhanho nezvekugadziriswa zvinoiswa pamaseva anoonekwa nevese (Nostr). Ani naani anogona kuzviverenga, uye zvinogara zvachose. Manzwi evavakidzani haaiswi.",
   "pastor.nostr.on": "Yakabatidzwa",
   "pastor.nostr.off": "Yakadzimwa",
   "pastor.handover.title": "Chinjanai nemufundisi mutsva",

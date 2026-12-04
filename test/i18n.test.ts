@@ -18,7 +18,11 @@ import {
 } from "@/lib/i18n";
 import { en } from "@/lib/i18n/messages/en";
 import { entryText, meterLabel, outcomeCopy } from "@/lib/domain";
-import { progressLine } from "@/lib/milestones";
+import { PATH_TEXT, progressLine } from "@/lib/milestones";
+import { causeText } from "@/lib/cause-core";
+import { loadCauseTypes } from "@/lib/causes";
+import { buildDemoChurch } from "@/lib/import-history";
+import { LOCAL_LABELS, milestoneLabel } from "@/lib/seed-facts";
 
 const DRAFTS = ["sn", "nd"] as const;
 
@@ -166,5 +170,57 @@ describe("domain copy", () => {
     expect(meterLabel({ count: 3, weeks: 1, ready: false })).toBe("3 of 10 voices");
     expect(progressLine({ milestones: [{ status: "done", title: "Gather evidence" }, { status: "now", title: "Meet" }] })).toBe("1 of 2 done. Next: Meet");
     expect(progressLine({ milestones: [{ status: "done", title: "Gather evidence" }] })).toBe("Milestone 1 of 1 done. Gather the facts");
+  });
+});
+
+/*
+ * Round 3, root cause G: translation covered UI strings but not catalogue or stored text, so the cause
+ * card and milestone names stayed English in sn and nd. These fail when a cause type, a built-in path
+ * title or a demo milestone or task label lacks a chiShona or isiNdebele draft.
+ */
+describe("catalogue and stored text (round 3, G)", () => {
+  it("every cause type has sn and nd thing, state and how-to-check", () => {
+    const types = loadCauseTypes();
+    expect(types.length).toBeGreaterThan(0);
+    for (const type of types) {
+      for (const code of DRAFTS) {
+        expect(type.local[code].thing, `${type.id} ${code} thing`).toBeTruthy();
+        expect(type.local[code].state, `${type.id} ${code} state`).toBeTruthy();
+        expect(type.local[code].howToCheck, `${type.id} ${code} howToCheck`).toBeTruthy();
+        expect(type.local[code].howToCheck, `${type.id} ${code} howToCheck is not the English`).not.toBe(type.howToCheck);
+      }
+    }
+  });
+
+  it("every catalogue cause in the demo renders in sn and nd, never the English name", () => {
+    const church = buildDemoChurch(Date.UTC(2026, 11, 4));
+    expect((church.causes ?? []).length).toBeGreaterThan(0);
+    for (const cause of church.causes ?? []) {
+      for (const code of DRAFTS) {
+        const t = makeT(code);
+        const shown = causeText(cause, code, (vars) => t("pastor.causes.nameFor", vars));
+        expect(shown.name, `${cause.name} in ${code}`).not.toBe(cause.name);
+        expect(shown.name).toContain(cause.place);
+      }
+    }
+  });
+
+  it("every built-in path title and every demo milestone and task label has sn and nd", () => {
+    const church = buildDemoChurch(Date.UTC(2026, 11, 4));
+    const titles = new Set<string>(PATH_TEXT);
+    for (const seed of church.seeds) for (const milestone of seed.milestones) [milestone.title, ...milestone.tasks.map((task) => task.title)].forEach((title) => titles.add(title));
+    for (const title of titles) {
+      const label = milestoneLabel(title);
+      for (const code of DRAFTS) {
+        expect(LOCAL_LABELS[label]?.[code], `${code}: "${label}"`).toBeTruthy();
+        expect(milestoneLabel(title, code)).not.toBe(label);
+      }
+    }
+    /* Labelling an already-made label again, in any language, gives the same text (the /c pages label the view's labels). */
+    expect(milestoneLabel(milestoneLabel("Voices reach the steward"), "sn")).toBe(milestoneLabel("Voices reach the steward", "sn"));
+  });
+
+  it("progress lines label milestones in the reader's language", () => {
+    expect(progressLine({ milestones: [{ status: "done", title: "Gather evidence" }] }, makeT("sn"))).toContain(LOCAL_LABELS["Gather the facts"].sn);
   });
 });

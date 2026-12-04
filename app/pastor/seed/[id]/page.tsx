@@ -21,6 +21,7 @@ import { DAY_ZONE } from "@/lib/calendar";
 import { looksLikeActivity } from "@/lib/harvest-goal";
 import type { Church } from "@/lib/domain";
 import { useI18n } from "@/lib/i18n/client";
+import { causeText } from "@/lib/cause-core";
 
 export default function SeedPage() {
   return <PastorFrame>{(id) => <SeedView churchId={id} />}</PastorFrame>;
@@ -153,7 +154,7 @@ function SeedView({ churchId }: { churchId: string }) {
         <h1 className="break-words text-4xl font-semibold tracking-tight md:text-5xl">{seed.name}</h1>
         {seed.visitorPlant ? <p className="mt-1 rounded-full bg-amber-100 px-3 py-0.5 text-sm font-semibold text-amber-900">{t("seed.visitorPlant")}</p> : null}
         <p className="mt-1 text-base text-ink/70">{progressLine(seed, t)}</p>
-        {cause && cause.name !== seed.name ? <p className="mt-1 break-words text-base font-semibold text-ink/80">{t("pastor.seed.likelyCause", { name: cause.name })}</p> : null}
+        {cause && cause.name !== seed.name ? <p className="mt-1 break-words text-base font-semibold text-ink/80">{t("pastor.seed.likelyCause", { name: causeText(cause, t.locale ?? "en", (vars) => t("pastor.causes.nameFor", vars)).name })}</p> : null}
         {current && !isResting(seed) ? (
           renaming === null ? (
             <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setRenaming(current.title)}>
@@ -281,7 +282,7 @@ function SeedView({ churchId }: { churchId: string }) {
           </Link>
         ) : null}
       </div>
-      <SeedStory seed={seed} voices={church.voices} next={(current ?? proposed) ? milestoneLabel((current ?? proposed)!.title) : t("pastor.seed.chooseNextMilestone")} />
+      <SeedStory seed={seed} voices={church.voices} next={(current ?? proposed) ? milestoneLabel((current ?? proposed)!.title, t.locale) : t("pastor.seed.chooseNextMilestone")} />
       {joined.length ? (
         <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.seed.joined")}</h2>
@@ -344,7 +345,7 @@ function SeedView({ churchId }: { churchId: string }) {
         <div className="mt-3 grid gap-2">
           {tasks.map((task) => (
             <button key={task.id} type="button" className="rounded-3xl bg-sage px-5 py-4 text-left" onClick={() => void choose({ tacticId: task.tacticId || "written-request", text: task.title, id: task.id })}>
-              <span className="block text-xl font-semibold">{milestoneLabel(task.title)}</span>
+              <span className="block text-xl font-semibold">{milestoneLabel(task.title, t.locale)}</span>
               <span className="mt-1 block text-sm text-ink/70">{effortLabel(task.effort, t)} · {taskProgress(task, t)}</span>
               {task.signups.length ? <span className="mt-1 block text-sm">{t("pastor.seed.areIn", { names: task.signups.map((person) => stewardName(person.nickname)).join(", "), count: task.signups.length })}</span> : null}
               <span className="mt-1 block text-sm text-ink/60">{t("pastor.seed.toward", { goal: goalLine })}</span>

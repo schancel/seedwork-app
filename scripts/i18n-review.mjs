@@ -96,8 +96,8 @@ export const MORE = {
     "pastor.settings.reset",
     "pastor.settings.resetDone",
   ],
-  "4. Nostr warning": ["pastor.nostr.title", "pastor.nostr.line", "pastor.nostr.on", "pastor.nostr.off"],
-  "5. Simulated / demo labels": ["pastor.map.simulated", "pastor.story.simulated", "pastor.causes.simulatedTag", "pastor.causes.simulated"],
+  "4. Nostr warning": ["pastor.nostr.title", "pastor.nostr.line", "pastor.nostr.ifOn", "pastor.nostr.offLine", "pastor.nostr.on", "pastor.nostr.off", "errors.publicBlame", "errors.causeBlame"],
+  "5. Simulated / demo labels": ["pastor.map.simulated", "pastor.story.simulated", "pastor.causes.simulatedTag", "pastor.causes.simulated", "seed.visitorPlant", "scripture.inEnglish"],
   "6. The word for cause (chikonzero / imbangela): NEEDS NATIVE-SPEAKER CHECK": [
     "mentor.home.causes",
     "pastor.causes.headline",
@@ -106,9 +106,35 @@ export const MORE = {
     "pastor.causes.yes",
     "pastor.causes.warn",
     "pastor.causes.none",
+    "pastor.causes.found",
+    "pastor.causes.already",
+    "pastor.causes.nameFor",
     "pastor.seed.likelyCause",
   ],
 };
+
+/** Catalogue drafts in brain/causes (thing, state, how to check), round 3 G. */
+function causeRows(code) {
+  const dir = path.join(ROOT, "brain/causes");
+  const rows = [];
+  for (const file of fs.readdirSync(dir).sort()) {
+    if (file === "README.md") continue;
+    const text = fs.readFileSync(path.join(dir, file), "utf8");
+    const field = (name) => (text.match(new RegExp(`^${name}:\\s*(.*)$`, "m")) ?? [])[1]?.trim() ?? "";
+    const section = (heading) => (text.match(new RegExp(`^## ${heading}\\s*\\n([^]*?)(?=^## |$(?![\\s\\S]))`, "m")) ?? [])[1]?.trim() ?? "";
+    const id = file.replace(/\.md$/, "");
+    rows.push([`${id} name`, `${field("thing")} ${field("state")}`, `${field(`thing_${code}`)} ${field(`state_${code}`)}`.trim()]);
+    rows.push([`${id} how to check`, section("How to check"), section(`How to check \\(${code}\\)`)]);
+  }
+  return rows;
+}
+
+/** Milestone and task labels (lib/seed-facts.ts LOCAL_LABELS), round 3 G. */
+function labelRows(code) {
+  const text = fs.readFileSync(path.join(ROOT, "lib/seed-facts.ts"), "utf8");
+  const block = text.slice(text.indexOf("export const LOCAL_LABELS"));
+  return [...block.matchAll(/^\s*"((?:[^"\\]|\\.)*)": \{ sn: "((?:[^"\\]|\\.)*)", nd: "((?:[^"\\]|\\.)*)" \},$/gm)].map((m) => [m[1], m[1], code === "sn" ? m[2] : m[3]]);
+}
 
 function load(code) {
   const dir = path.join(ROOT, "lib/i18n/messages", code);
@@ -149,6 +175,17 @@ for (const code of process.argv.slice(2)) {
       if (!en[key]) throw new Error(`unknown key ${key}`);
       if (!draft[key]) missing += 1;
       lines.push(`| [ ] | \`${key}\` | ${cell(en[key])} | ${cell(draft[key] ?? "**MISSING: shows English**")} | |`);
+    }
+    lines.push("");
+  }
+  for (const [section, rows] of [
+    ["7. Cause catalogue (brain/causes): DRAFT, check the register and that nothing names a person or a wrong", causeRows(code)],
+    ["8. Milestone and task labels (lib/seed-facts.ts LOCAL_LABELS): DRAFT", labelRows(code)],
+  ]) {
+    lines.push(`## ${section}`, "", "| OK | Item | English | Draft | Reviewer note |", "| --- | --- | --- | --- | --- |");
+    for (const [item, english, local] of rows) {
+      if (!local) missing += 1;
+      lines.push(`| [ ] | ${cell(item)} | ${cell(english)} | ${cell(local || "**MISSING: shows English**")} | |`);
     }
     lines.push("");
   }

@@ -1,4 +1,5 @@
 "use client";
+import { milestoneLabel } from "@/lib/seed-facts";
 
 import { ParishTabs } from "@/components/ParishTabs";
 import { Contribution } from "@/components/Progress";
@@ -40,7 +41,7 @@ export default function GardenPage() {
                 {seed.resting
                   ? t("garden.restingUntil", { date: date(seed.restingUntil || 0, "dayMonth") })
                   : jumpTask(seed)
-                    ? t("garden.jumpIn", { task: jumpTask(seed)?.title ?? "" })
+                    ? t("garden.jumpIn", { task: milestoneLabel(jumpTask(seed)?.title ?? "", t.locale) })
                     : progressLine(seed, t)}
               </span>
               <span className="block text-sm text-ink/70">

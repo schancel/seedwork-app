@@ -75,6 +75,9 @@ const PATH: Template[] = [
   },
 ];
 
+/** Every milestone and task title the built-in path can propose (test/i18n.test.ts holds each to sn and nd labels). */
+export const PATH_TEXT: readonly string[] = PATH.flatMap((template) => [template.title, ...template.tasks.map((task) => task.title)]);
+
 const ORDER: Effort[] = ["easy", "medium", "bigger"];
 
 function makeTasks(seedId: string, n: number, template: Template, finished: boolean): MilestoneTask[] {
@@ -176,9 +179,9 @@ export function progressLine(seed: { milestones?: { status: MilestoneStatus; tit
   const next = milestones.find((item) => item.status === "now") ?? milestones.find((item) => item.status === "proposed");
   /* A proposal is not yet part of the path, so the count is the same before and after harvest drops it (round 3, L10). */
   const total = Math.max(milestones.filter((item) => item.status !== "proposed").length, done.length);
-  if (next) return t("milestone.progressNext", { done: done.length, total, next: milestoneLabel(next.title) });
+  if (next) return t("milestone.progressNext", { done: done.length, total, next: milestoneLabel(next.title, t.locale) });
   const latest = done[done.length - 1];
-  const detail = latest ? milestoneLabel(latest.title) : t("milestone.moving");
+  const detail = latest ? milestoneLabel(latest.title, t.locale) : t("milestone.moving");
   return t("milestone.progress", { done: done.length, total, detail });
 }
 

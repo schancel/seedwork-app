@@ -1,4 +1,5 @@
 "use client";
+import { milestoneLabel } from "@/lib/seed-facts";
 
 import { NeighbourStory } from "@/components/NeighbourStory";
 import { ParishTabs } from "@/components/ParishTabs";
@@ -147,7 +148,7 @@ export default function ParishSeedPage() {
           <div className="mt-4 grid gap-2">
             {tasks.map((task) => (
               <div key={task.id} className="rounded-3xl bg-white p-4 shadow-card">
-                <p className="font-semibold">{task.title}</p>
+                <p className="font-semibold">{milestoneLabel(task.title, t.locale)}</p>
                 <p className="text-sm text-ink/70">
                   {effortLabel(task.effort, t)} · {taskProgress(task, t)}
                 </p>

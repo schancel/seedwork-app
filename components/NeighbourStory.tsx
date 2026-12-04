@@ -1,4 +1,5 @@
 "use client";
+import { milestoneLabel } from "@/lib/seed-facts";
 
 import { MilestoneLadder } from "@/components/Progress";
 import { useI18n } from "@/lib/i18n/client";
@@ -20,7 +21,8 @@ export function NeighbourStory({ seed }: { seed: NeighbourSeed }) {
   const beats = seed.history.filter((entry) => entry.kind !== "planted" && entry.kind !== "harvest");
   const harvest = seed.history.find((entry) => entry.kind === "harvest");
   const fixed = seed.stage === "harvest";
-  const next = currentMilestone(seed)?.title;
+  const current = currentMilestone(seed)?.title;
+  const next = current ? milestoneLabel(current, t.locale) : undefined;
   return (
     <ol className="mt-8 space-y-5 border-l-2 border-sage pl-5">
       <li>
@@ -42,7 +44,7 @@ export function NeighbourStory({ seed }: { seed: NeighbourSeed }) {
               ? t("story.resting")
               : entry.kind === "woke"
                 ? t("story.awake")
-                : entry.title || t("story.step");
+                : entry.title ? milestoneLabel(entry.title, t.locale) : t("story.step");
         return (
           <li key={entry.id}>
             <p className="text-xs font-semibold uppercase tracking-widest text-leaf">

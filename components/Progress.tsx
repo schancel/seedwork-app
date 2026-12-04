@@ -48,7 +48,7 @@ export function MilestoneLadder({ seed }: { seed: { milestones?: { id: string; s
             <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${milestone.status === "done" ? "bg-leaf" : milestone.status === "now" || milestone.status === "proposed" ? "bg-leaf" : "bg-line"}`} />
             <span>
               <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{label}</span>
-              <span className={`block text-lg ${milestone.status === "next" ? "text-ink/50" : "font-semibold"}`}>{milestoneLabel(milestone.title)}</span>
+              <span className={`block text-lg ${milestone.status === "next" ? "text-ink/50" : "font-semibold"}`}>{milestoneLabel(milestone.title, t.locale)}</span>
               {milestone.note ? <span className="mt-1 block text-sm text-ink/70">{milestone.note}</span> : null}
             </span>
           </li>
