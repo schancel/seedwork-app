@@ -6,7 +6,7 @@ import { sha256Hex, sniffImage } from "@/lib/image-bytes";
 import { completeJson } from "@/lib/llm";
 import { allow, clientIp, tooMany } from "@/lib/rate-limit";
 import { BadImageError, MAX_PHOTO_BYTES, photoKey, photoUrl, preparePhoto, UnsupportedPhotoError } from "@/lib/photo-store";
-import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
+import { capVoices, ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 import { matchTopic, topicById } from "@/lib/topics";
 import { decodeVoiceRequest, encodeVoiceResponse, PROTOBUF } from "@/lib/voice-wire";
 
@@ -76,6 +76,7 @@ export async function POST(request: Request) {
   }
   const text = body.text.trim();
   if (!body.churchId || !text) return fail(400, "missing");
+  if (!(await allow("VOICE_CHURCH_LIMIT", body.churchId))) return tooMany();
   if (text.length > MAX_TEXT) return fail(413, `Keep it under ${MAX_TEXT} characters.`);
   const church = await loadChurch(body.churchId);
   if (!church) return fail(404, "That church link is not open.");
@@ -153,9 +154,10 @@ export async function POST(request: Request) {
   };
   let saved;
   try {
-    saved = await mutateChurch(church.id, (fresh) => {
+    saved = await mutateChurch(church.id, async (fresh) => {
       voice.seedId = liveSeed(fresh, topicId)?.id;
       fresh.voices.unshift(voice);
+      await capVoices(fresh);
     });
   } catch (error) {
     await forget();

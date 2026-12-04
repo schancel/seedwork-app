@@ -12,6 +12,7 @@ export async function POST(request: Request) {
   const passphrase = typeof body?.passphrase === "string" ? body.passphrase : "";
   if (!validMentorId(mentorId) || !passphrase || passphrase.length > 512) return WRONG();
   if (!(await allow("LOGIN_LIMIT", `mentor:${mentorId}|${clientIp(request)}`))) return tooMany();
+  if (!(await allow("LOGIN_ID_LIMIT", `mentor:${mentorId}`))) return tooMany();
   const row = await mentorRow(mentorId);
   if (!row || !(await verifyMentorPassphrase(passphrase, row.pass_hash))) return WRONG();
   const response = NextResponse.json({ mentorId: row.id, name: row.name });

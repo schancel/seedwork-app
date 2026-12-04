@@ -14,6 +14,8 @@ export async function POST(request: Request) {
   const passphrase = typeof body?.passphrase === "string" ? body.passphrase : "";
   if (!validChurchId(churchId) || !passphrase || passphrase.length > 512) return WRONG();
   if (!(await allow("LOGIN_LIMIT", `${churchId}|${clientIp(request)}`))) return tooMany();
+  /* Also per church alone, so guesses spread over many IPs stay slow. */
+  if (!(await allow("LOGIN_ID_LIMIT", churchId))) return tooMany();
 
   /* Seeds the demo row on first use. */
   const church = await loadChurch(churchId);

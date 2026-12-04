@@ -2,6 +2,7 @@ import { requireSteward, stewardOf, validChurchId } from "@/lib/auth";
 import type { Church } from "@/lib/domain";
 import { completeJson } from "@/lib/llm";
 import { publish } from "@/lib/nostr";
+import { allow, clientIp, tooMany } from "@/lib/rate-limit";
 import { followUp, OpError, outcomeOf, PUBLIC_OPS, SEED_OPS, type OpResult, type SeedBody } from "@/lib/seed-ops";
 import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 import { NextResponse } from "next/server";
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
   let steward = false;
   if (PUBLIC_OPS.has(op)) {
     steward = (await stewardOf(request)) === churchId;
+    if (!steward && !((await allow("SEED_IP_LIMIT", clientIp(request))) && (await allow("SEED_CHURCH_LIMIT", churchId)))) return tooMany();
   } else {
     const denied = await requireSteward(request, churchId);
     if (denied) return denied;
