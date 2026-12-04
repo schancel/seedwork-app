@@ -116,6 +116,8 @@ function ChurchMap({ churchId }: { churchId: string }) {
         }
       });
       map.current = instance;
+      /* The UX journeys find a dot's pixel through the instance. */
+      (box.current as HTMLDivElement & { map?: MapLibreMap }).map = instance;
     });
     return () => {
       cancelled = true;
@@ -191,7 +193,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
         ))}
       </div>
       {data.voices.length ? (
-        <div ref={box} className="mt-4 h-[60vh] min-h-[22rem] w-full overflow-hidden rounded-3xl bg-sage shadow-card" />
+        <div ref={box} data-map className="mt-4 h-[60vh] min-h-[22rem] w-full overflow-hidden rounded-3xl bg-sage shadow-card" />
       ) : (
         <p className="mt-6 rounded-3xl bg-white p-5 text-lg shadow-card">No neighbour has shared a rough area yet.</p>
       )}
@@ -213,7 +215,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
           )}
           <ul className="mt-3 space-y-3">
             {here.slice(0, 20).map((voice) => (
-              <li key={voice.id} className="border-l-4 pl-3" style={{ borderColor: topicColour(voice.topicId) }}>
+              <li key={voice.id} data-voice-id={voice.id} className="border-l-4 pl-3" style={{ borderColor: topicColour(voice.topicId) }}>
                 <p className="text-lg">{voice.text}</p>
                 <p className="text-sm text-ink/60">
                   {data.topics.find((topic) => topic.id === voice.topicId)?.title ?? voice.topicId} · {when(voice.createdAt)}
