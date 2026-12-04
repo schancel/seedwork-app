@@ -3,7 +3,8 @@ import { goalFromLine } from "./harvest-goal";
 import { newId } from "./ids";
 import { OTHER_TOPIC } from "./topics";
 import { causeType, voiceSaid } from "./causes";
-import { accuses } from "./cause-core";
+import { OpError } from "./op-error";
+import { gateOps, publicText, type PublicKind } from "./public-text";
 import { namesPlace } from "./voice-receipt";
 import { approveMilestone, currentMilestone, dropProposals, freshPlan, joinTask, recordOutcome } from "./milestones";
 import { adoptVoices } from "./voice-receipt";
@@ -41,17 +42,7 @@ export type SeedBody = {
 
 export type OpResult = { fields: Record<string, unknown>; note?: { tag: string; text: string } };
 
-/** Stops the op without saving. The dispatcher answers with this status. */
-export class OpError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    /** errors.<key> for a refusal a neighbour reads; the API sends it translated, with `code: key`. */
-    public key?: string,
-  ) {
-    super(code);
-  }
-}
+export { OpError };
 
 type Handler = (church: Church, body: SeedBody) => OpResult;
 
@@ -85,7 +76,6 @@ function outcomeOf(value: unknown): Outcome {
 }
 
 const plant: Handler = (church, body) => {
-  if (typeof body.name === "string" && accuses(body.name)) throw new OpError(400, "name", "causeBlame");
   const cause = body.causeId ? church.causes?.find((item) => item.id === body.causeId) : undefined;
   if (body.causeId && cause?.status !== "confirmed") throw new OpError(400, "cause", "cause");
   /* A seed still needs one topic: from a cause, the most common topic among its linked voices. */
@@ -106,7 +96,8 @@ const plant: Handler = (church, body) => {
   const seed: Seed = {
     id,
     topicId: topic.id,
-    name: clip(body.name, 200) || cause?.name || topic.title,
+    /* A name taken from the cause (stored before the gate, perhaps) passes the same gate as a typed one. */
+    name: publicText("seedName", clip(body.name, 200) || cause?.name || topic.title),
     /* "{place}. " so seedPlace reads the place back and the round-1 place gate holds (C12). */
     summary: cause ? `${cause.place}. ${goal.line}` : goal.line,
     winLine: goal.line,
@@ -271,14 +262,34 @@ const rename: Handler = (church, body) => {
   const current = currentMilestone(seed);
   const title = clip(body.text, 200);
   if (!current || !title) throw new OpError(400, "milestone");
-  if (accuses(title)) throw new OpError(400, "name", "causeBlame");
   current.title = title;
   current.origin = "steward_edited";
   return { fields: { milestone: current } };
 };
 
-/** Ops that change the church. `question` is read-only and handled in the route. */
-export const SEED_OPS: Record<string, Handler> = { plant, approve, task, action, fallow, wake, harvest, replant, join, happened, goal, rename };
+/**
+ * What each free-text body field becomes in public. Any other string field is screened as plain
+ * public text (lib/public-text screenBody), so a new field is never let through by default.
+ */
+export const SEED_TEXT: Readonly<Record<string, PublicKind>> = {
+  name: "seedName",
+  winLine: "goalLine",
+  "goal.who": "goalLine",
+  "goal.what": "goalLine",
+  "goal.measure": "goalLine",
+  "goal.byWhen": "goalLine",
+  "goal.line": "goalLine",
+  story: "harvestNote",
+  note: "stepNote",
+  text: "milestoneTitle",
+  draft: "shareText",
+  nickname: "nickname",
+  whatsapp: "nickname",
+  answer: "stepNote",
+};
+
+/** Ops that change the church, every one behind the public-text gate. `question` is read-only and handled in the route. */
+export const SEED_OPS: Record<string, Handler> = gateOps<SeedBody, Handler>(SEED_TEXT, { plant, approve, task, action, fallow, wake, harvest, replant, join, happened, goal, rename });
 
 export function followUp(outcome: Outcome): string {
   if (outcome === "worked") return "What changed that you could point to?";

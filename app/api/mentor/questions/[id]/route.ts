@@ -1,7 +1,8 @@
 import { refuse } from "@/lib/rate-limit";
 import { mentorOf } from "@/lib/auth";
 import { answerQuestion, keepAnswer, mentorQuestion, shareLesson, withdrawLesson } from "@/lib/mentor-store";
-import { guidePlaces, guideTitleProblem } from "@/lib/mentor";
+import { guidePlaces } from "@/lib/mentor";
+import { publicTextProblem } from "@/lib/public-text";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
 
@@ -65,7 +66,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!question.keep || !question.answer) return refuse(request, 400, "keepFirst");
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
     if (!title) return refuse(request, 400, "lessonTitle");
-    const problem = guideTitleProblem(title, question.body, guidePlaces(await loadChurch(question.churchId)));
+    /* The one public-text gate (lib/public-text): no blame, no quote of the question, no place. */
+    const problem = publicTextProblem("guideTitle", title, { question: question.body, places: guidePlaces(await loadChurch(question.churchId)) });
     if (problem) return refuse(request, 400, problem);
     await shareLesson(id, title, question.answer);
   } else if (body?.op === "withdraw") {

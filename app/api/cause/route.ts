@@ -1,12 +1,12 @@
 import { requireSteward, validChurchId } from "@/lib/auth";
 import { CAUSE_OPS, type CauseBody, type CauseResult } from "@/lib/cause-ops";
 import { applyReasoned, reasonCause, type ApplyOutcome } from "@/lib/cause-reason";
-import { placeShapeOk } from "@/lib/cause-core";
+import { placeShapeOk, suburbOf } from "@/lib/cause-core";
 import { loadCauseTypes } from "@/lib/causes";
 import type { Church } from "@/lib/domain";
 import { json } from "@/lib/http";
 import { allow, refuse, tooMany } from "@/lib/rate-limit";
-import { OpError } from "@/lib/seed-ops";
+import { OpError } from "@/lib/op-error";
 import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -35,8 +35,9 @@ export async function POST(request: Request) {
   if (!(await allow(op === "reason" ? "MODEL_LIMIT" : "SEED_CHURCH_LIMIT", churchId))) return tooMany(request);
 
   if (op === "reason") {
-    const place = (body.place ?? "").trim();
-    if (!placeShapeOk(place)) return refuse(request, 400, "causePlace");
+    const raw = (body.place ?? "").trim();
+    if (!placeShapeOk(raw)) return refuse(request, 400, "causePlace");
+    const place = suburbOf(raw);
     const church = await loadChurch(churchId);
     if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
     /* The model and the news run outside mutateChurch (it may retry); only the result is saved. */

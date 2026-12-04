@@ -1,7 +1,8 @@
-import { lintName, placeShapeOk } from "./cause-core";
+import { placeShapeOk, suburbOf } from "./cause-core";
+import { gateOps, type PublicKind } from "./public-text";
 import type { Cause, Church } from "./domain";
 import { newId } from "./ids";
-import { OpError } from "./seed-ops";
+import { OpError } from "./op-error";
 
 /**
  * The /api/cause operations (C7). Steward only. Each runs inside mutateChurch, so no side
@@ -65,19 +66,22 @@ const link: Handler = (church, body) => {
 };
 
 /**
- * The pastor names a cause. The place must fit the suburb shape (G4, blocking). A name that hits
- * the banned list is saved anyway with `warn` (C7: a note, not a block; the pastor owns the voice).
+ * The pastor names a cause. The place must fit the suburb shape (G4, blocking); a section number
+ * ("Kuwadzana 2") is accepted and the suburb kept. A name with blame in it never gets here (round 3, H1).
  */
 const create: Handler = (church, body, now) => {
   const name = (body.name ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
   const place = (body.place ?? "").replace(/\s+/g, " ").trim();
   if (!name) throw new OpError(400, "name", "causeName");
   if (!placeShapeOk(place)) throw new OpError(400, "place", "causePlace");
-  // A cause names a broken thing, never a person or a wrong: refused, not just warned (round 3, H1).
-  if (!lintName(name)) throw new OpError(400, "name", "causeBlame");
-  const cause: Cause = { id: newId("cause"), typeId: null, place, name, status: "confirmed", origin: "pastor", createdAt: now };
+  /* The name already passed the public-text gate (causeName: no blame, actors, parties or officials). */
+  const cause: Cause = { id: newId("cause"), typeId: null, place: suburbOf(place), name, status: "confirmed", origin: "pastor", createdAt: now };
   church.causes = [...(church.causes ?? []), cause];
-  return { causeId: cause.id, warn: !lintName(name) || undefined };
+  return { causeId: cause.id };
 };
 
-export const CAUSE_OPS: Record<string, Handler> = { confirm, reject, unlink, link, create };
+/** A cause name is the naming rule's own case; the place must also be clean (it is shown in names). */
+export const CAUSE_TEXT: Readonly<Record<string, PublicKind>> = { name: "causeName", place: "place" };
+
+/** Every cause op behind the public-text gate (lib/public-text gateOps). */
+export const CAUSE_OPS: Record<string, Handler> = gateOps<CauseBody, Handler>(CAUSE_TEXT, { confirm, reject, unlink, link, create });

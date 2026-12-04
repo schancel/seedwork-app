@@ -54,22 +54,31 @@ export const BANNED = [
 
 const BANNED_RE = new RegExp(`(^|[^\\p{L}])(${BANNED.join("|")})`, "iu");
 
-/** True when the text is free of every banned word. */
 /** Words that accuse someone. Never allowed in any text that can reach neighbours (seed names, milestone names, causes). */
 const ACCUSE_RE = /(^|[^\p{L}])(vandal|theft|thie|steal|stole|loot|sabotag|illegal|unlawful|corrupt|brib|mismanag|neglect|negligen|incompeten|greed|blame|embezzl|fraud|crook|criminal)/iu;
 export function accuses(text: string): boolean {
   return ACCUSE_RE.test(text);
 }
 
+/** True when the text is free of every banned word. */
 export function lintName(text: string): boolean {
   return !BANNED_RE.test(text);
 }
 
-const PLACE_SHAPE = /^[A-Z][\p{L}'-]*(?: [A-Z][\p{L}'-]*){0,2}$/u;
+const PLACE_SHAPE = /^[A-Z][\p{L}'-]*(?: [A-Z][\p{L}'-]*){0,2}(?: \d{1,2}[A-Za-z]?)?$/u;
+const SECTION = /\s+\d{1,2}[A-Za-z]?$/;
 
-/** One suburb: one to three words, each starting with a capital letter (the shape seedPlace reads). */
+/**
+ * One suburb: one to three words, each starting with a capital letter (the shape seedPlace reads),
+ * with an optional section number as neighbours write it ("Kuwadzana 2", "Budiriro 5", "Glen View 1").
+ */
 export function placeShapeOk(text: string): boolean {
   return PLACE_SHAPE.test(text.trim());
+}
+
+/** The suburb without its section number: places are matched by suburb everywhere (cleanPlace does the same). */
+export function suburbOf(text: string): string {
+  return text.trim().replace(SECTION, "");
 }
 
 /** Whole cities, never a place for a cause: a city-wide "place" would merge voices 20 km apart (R1). */

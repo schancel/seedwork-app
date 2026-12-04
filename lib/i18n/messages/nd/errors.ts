@@ -58,4 +58,5 @@ export const errors = {
   "errors.titleQuotes": "Bhala isihloko ngamazwi akho. Kasifanele siphinde umbuzo womfundisi.",
   "errors.titlePlace": "Ungafaki amabizo ezindawo esihlokweni. Umbhalo owabelwanayo kawuveli usho ukuthi ibandla likuphi.",
   "errors.causeBlame": "Bala into ephukileyo lalapho ekhona, hatshi umuntu kumbe icala. Isibonelo: “Impompi yamanzi engelagesi eBudiriro”.",
+  "errors.publicBlame": "Tshiya amazwi abeka umuntu icala, lamabizo amaqembu. Omakhelwane labantu bonke bangakubala lokhu.",
 } satisfies Partial<Record<keyof typeof en, string>>;

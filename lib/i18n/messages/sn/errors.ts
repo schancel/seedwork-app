@@ -58,4 +58,5 @@ export const errors = {
   "errors.titleQuotes": "Nyorai musoro nemashoko enyu. Haufaniri kudzokorora mubvunzo wemufundisi.",
   "errors.titlePlace": "Musaisa mazita enzvimbo mumusoro. Gwaro rinogovaniswa harimbotauri kuti chechi iri kupi.",
   "errors.causeBlame": "Taura chinhu chakaputsika uye pachiri, kwete munhu kana mhosva. Semuenzaniso: “Pombi yemvura isina magetsi muBudiriro”.",
+  "errors.publicBlame": "Siyai mashoko anopomera kana kupa munhu mhosva, nemazita emapato. Vavakidzani nevanhu vose vanogona kuverenga izvi.",
 } satisfies Partial<Record<keyof typeof en, string>>;

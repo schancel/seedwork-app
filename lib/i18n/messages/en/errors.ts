@@ -60,4 +60,5 @@ export const errors = {
   "errors.titleQuotes": "Write the title in your own words. It must not repeat the pastor's question.",
   "errors.titlePlace": "Leave place names out of the title. The shared guide never says where a church is.",
   "errors.causeBlame": "Name the broken thing and where it is, not a person or a wrong. For example: “Water pump without power in Budiriro”.",
+  "errors.publicBlame": "Leave out words that blame or accuse anyone, and party names. Neighbours and the public can read this.",
 };

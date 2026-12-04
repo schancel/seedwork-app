@@ -192,16 +192,7 @@ export function orderMentorSeeds(seeds: MentorSeed[]): MentorSeed[] {
   return [...seeds].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
 }
 
-/** Four words in a row from the question are a quote, not a title. */
-export const TITLE_QUOTE_WORDS = 4;
-
-function words(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s']/gu, " ")
-    .split(/\s+/)
-    .filter(Boolean);
-}
+export { guideTitleProblem, TITLE_QUOTE_WORDS } from "./public-text";
 
 /** Place names a shared-guide title must leave out: the suburbs the app knows, the church's suburb and its seeds' places. */
 export function guidePlaces(church: Pick<Church, "suburb" | "seeds"> | null): string[] {
@@ -209,17 +200,3 @@ export function guidePlaces(church: Pick<Church, "suburb" | "seeds"> | null): st
   return [...new Set([...KNOWN_PLACES, ...own].filter((place): place is string => Boolean(place && place.trim())))];
 }
 
-/**
- * Why a title for the shared guide cannot be used, or null. The guide promises that the pastor's
- * question and the church's place stay out (round 2, H2), so the server checks it, not only the form:
- * no run of four or more of the question's words, and no known place name.
- */
-export function guideTitleProblem(title: string, question: string, places: readonly string[]): "titleQuotes" | "titlePlace" | null {
-  const said = words(question);
-  const runs = new Set<string>();
-  for (let i = 0; i + TITLE_QUOTE_WORDS <= said.length; i += 1) runs.add(said.slice(i, i + TITLE_QUOTE_WORDS).join(" "));
-  const mine = words(title);
-  for (let i = 0; i + TITLE_QUOTE_WORDS <= mine.length; i += 1) if (runs.has(mine.slice(i, i + TITLE_QUOTE_WORDS).join(" "))) return "titleQuotes";
-  if (places.some((place) => namesPlace(title, place))) return "titlePlace";
-  return null;
-}

@@ -74,6 +74,15 @@ describe("shared-guide title (route)", () => {
     expect(shared).toEqual([]);
   });
 
+  it("refuses blame and party names through the one public-text gate (round 3, A)", async () => {
+    for (const title of ["When officials steal the money", "Dealing with ZANU-PF", "Corrupt clerks"]) {
+      const response = await share(title);
+      expect(response.status, title).toBe(400);
+      expect(((await response.json()) as { code: string }).code, title).toBe("publicBlame");
+    }
+    expect(shared).toEqual([]);
+  });
+
   it("shares a title in the mentor's own words", async () => {
     const response = await share("Hold an official to a promised date");
     expect(response.status).toBe(200);

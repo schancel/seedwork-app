@@ -2,6 +2,7 @@ import { lintName, placeShapeOk } from "./cause-core";
 import { causeType, findCause, keywordType, loadCauseTypes, nameFor, placeCluster, voiceSaid } from "./causes";
 import { spoken, type Cause, type CauseEvidence, type Church, type Voice } from "./domain";
 import { newId } from "./ids";
+import { publicTextProblem } from "./public-text";
 import { completeJson, hasModel } from "./llm";
 import { gatherNews, type NewsItem } from "./news";
 
@@ -57,6 +58,8 @@ export function validateReasoned(raw: Record<string, unknown> | null, place: str
   const reasoning = twoSentences(str(raw.reasoning, 600));
   const howToCheck = str(raw.howToCheck, 240);
   if (![thing, state, reasoning, howToCheck].every(lintName)) return null;
+  /* The name it builds passes the same public-text gate as a name the pastor types. */
+  if (publicTextProblem("causeName", nameFor(thing, state, place))) return null;
   const cited = Array.isArray(raw.evidence) ? raw.evidence : [];
   const evidence: CauseEvidence[] = [];
   for (const entry of cited) {
