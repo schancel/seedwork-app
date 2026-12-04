@@ -140,4 +140,5 @@ export const common = {
   "steps.choose": "Sarudza",
   "steps.act": "Ita",
   "steps.record": "Nyora",
+  "demo.hills": "Muedzo weHills",
 } satisfies Partial<Record<keyof typeof en, string>>;

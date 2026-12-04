@@ -141,4 +141,5 @@ export const common = {
   "steps.choose": "Choose",
   "steps.act": "Act",
   "steps.record": "Record",
+  "demo.hills": "Hills demo",
 };
