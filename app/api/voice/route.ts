@@ -4,7 +4,7 @@ import type { Church, Voice } from "@/lib/domain";
 import { newId } from "@/lib/ids";
 import { sha256Hex, sniffImage } from "@/lib/image-bytes";
 import { completeJson } from "@/lib/llm";
-import { allow, clientIp, tooMany } from "@/lib/rate-limit";
+import { allow, clientIp, refuse, tooMany } from "@/lib/rate-limit";
 import { BadImageError, MAX_PHOTO_BYTES, photoKey, photoUrl, preparePhoto, UnsupportedPhotoError } from "@/lib/photo-store";
 import { capVoices, ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 import { matchTopic } from "@/lib/topics";
@@ -18,8 +18,9 @@ const MAX_FIELD = 200;
 /** Photo plus text and a little protobuf framing. */
 const MAX_BODY = MAX_PHOTO_BYTES + 64 * 1024;
 
-function fail(status: number, error: string) {
-  return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+/** `{ error, code }` in the reader's language (lib/rate-limit refuse). */
+function fail(request: Request, status: number, code: string, options?: Parameters<typeof refuse>[3]) {
+  return refuse(request, status, code, options);
 }
 
 function receipt(church: Church, topicId: string) {
@@ -53,31 +54,31 @@ async function classify(church: Church, text: string): Promise<string> {
 }
 
 export async function POST(request: Request) {
-  if (!(await allow("VOICE_LIMIT", clientIp(request)))) return tooMany();
-  if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith(PROTOBUF)) return fail(415, "Send application/x-protobuf.");
+  if (!(await allow("VOICE_LIMIT", clientIp(request)))) return tooMany(request);
+  if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith(PROTOBUF)) return fail(request, 415, "sendProtobuf");
   const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_BODY) return fail(413, "That photo is too large.");
+  if (declared > MAX_BODY) return fail(request, 413, "photoTooLarge");
   const raw = new Uint8Array(await request.arrayBuffer());
-  if (raw.byteLength > MAX_BODY) return fail(413, "That photo is too large.");
+  if (raw.byteLength > MAX_BODY) return fail(request, 413, "photoTooLarge");
 
   let body;
   try {
     body = decodeVoiceRequest(raw);
   } catch {
-    return fail(400, "That message could not be read.");
+    return fail(request, 400, "unreadable");
   }
   const text = body.text.trim();
-  if (!body.churchId || !text) return fail(400, "missing");
-  if (!(await allow("VOICE_CHURCH_LIMIT", body.churchId))) return tooMany();
-  if (text.length > MAX_TEXT) return fail(413, `Keep it under ${MAX_TEXT} characters.`);
+  if (!body.churchId || !text) return fail(request, 400, "missing", { error: "missing" });
+  if (!(await allow("VOICE_CHURCH_LIMIT", body.churchId))) return tooMany(request);
+  if (text.length > MAX_TEXT) return fail(request, 413, "textTooLong", { vars: { max: MAX_TEXT } });
   const church = await loadChurch(body.churchId);
-  if (!church) return fail(404, "That church link is not open.");
+  if (!church) return fail(request, 404, "churchNotOpen");
 
   const photo = body.photo && body.photo.byteLength > 0 ? body.photo : undefined;
   const kind = photo ? sniffImage(photo) : null;
   if (photo) {
-    if (photo.byteLength > MAX_PHOTO_BYTES) return fail(413, "That photo is too large.");
-    if (!kind) return fail(415, "Send a JPEG, PNG, WebP or HEIC photo.");
+    if (photo.byteLength > MAX_PHOTO_BYTES) return fail(request, 413, "photoTooLarge");
+    if (!kind) return fail(request, 415, "photoType");
   }
 
   const topicId = await classify(church, text);
@@ -94,8 +95,8 @@ export async function POST(request: Request) {
     try {
       prepared = await preparePhoto(env, photo, kind);
     } catch (error) {
-      if (error instanceof UnsupportedPhotoError) return fail(415, error.message);
-      if (error instanceof BadImageError) return fail(415, "This photo couldn't be read.");
+      if (error instanceof UnsupportedPhotoError) return fail(request, 415, "photoJpegOnly");
+      if (error instanceof BadImageError) return fail(request, 415, "photoUnreadable");
       throw error;
     }
     const uuid = crypto.randomUUID();
@@ -157,12 +158,12 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     await forget();
-    if (error instanceof ConflictError) return fail(409, error.message);
+    if (error instanceof ConflictError) return fail(request, 409, "busy");
     throw error;
   }
   if (!saved) {
     await forget();
-    return fail(404, "That church link is not open.");
+    return fail(request, 404, "churchNotOpen");
   }
 
   // Nothing about a voice goes to a relay: not its text, photo, area or time.

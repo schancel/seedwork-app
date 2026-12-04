@@ -1,3 +1,5 @@
+import { formatDate, tEn, type LanguageCode, type MessageKey, type T } from "./i18n";
+
 export type Stage = "seed" | "sprout" | "plant" | "harvest";
 export type Need = "voice" | "hands";
 export type Outcome = "worked" | "partly" | "didnt";
@@ -280,13 +282,14 @@ export function readiness(church: Church, topicId: string): { count: number; wee
   return { count: rows.length, weeks, ready: rows.length >= VOICE_GOAL && weeks >= WEEK_GOAL };
 }
 
-export function meterLabel(topic: { count: number; weeks: number; ready: boolean }): string {
-  if (topic.ready) return "Ready to plant";
-  if (topic.count < VOICE_GOAL) return `${topic.count} of ${VOICE_GOAL} voices`;
-  return `${topic.weeks} of ${WEEK_GOAL} weeks`;
+export function meterLabel(topic: { count: number; weeks: number; ready: boolean }, t: T = tEn): string {
+  if (topic.ready) return t("meter.ready");
+  if (topic.count < VOICE_GOAL) return t("meter.voices", { count: topic.count, goal: VOICE_GOAL });
+  return t("meter.weeks", { count: topic.weeks, goal: WEEK_GOAL });
 }
 
-export const PATH = ["Seed", "Sprout", "Plant", "Harvest"] as const;
+/** The four stages in order. Labels: t(`stage.${stage}`). */
+export const PATH = STAGES;
 
 export function pathIndex(seed: Seed): number {
   if (seed.stage === "harvest") return 3;
@@ -338,17 +341,35 @@ export function milestonesReached(church: Church): number {
   return church.seeds.reduce((sum, seed) => sum + (seed.milestones ?? []).filter((item) => item.status === "done").length, 0);
 }
 
-export function outcomeCopy(outcome: Outcome): { title: string; sentence: string } {
-  if (outcome === "worked") return { title: "Worked", sentence: "This step worked." };
-  if (outcome === "partly") return { title: "Partly", sentence: "It helped, but it's not done." };
-  return { title: "Didn't", sentence: "This step didn't work." };
+export function outcomeCopy(outcome: Outcome, t: T = tEn): { title: string; sentence: string } {
+  return { title: t(`outcome.${outcome}.title`), sentence: t(`outcome.${outcome}.sentence`) };
 }
 
 const BARE_CODE = /^(worked|partly|didnt|didn't|did not)$/i;
 
-export function entryText(entry: HistoryEntry): string {
+/** Fixed lines the app itself writes into history (seed-ops, neighbour view), in English, mapped back to keys for display. */
+const FIXED_LINES: Record<string, MessageKey> = {
+  "Planted.": "history.planted",
+  "Resting for now.": "history.fallow",
+  "Growing again.": "history.woke",
+  "The pastor woke this seed.": "history.wokeByPastor",
+  "Replanted. The earlier story stays.": "history.replant",
+  "This step worked.": "outcome.worked.sentence",
+  "It helped, but it's not done.": "outcome.partly.sentence",
+  "This step didn't work.": "outcome.didnt.sentence",
+};
+
+/**
+ * A history line for display. App-written fixed lines are translated; whatever the steward
+ * wrote (notes, harvest story) and the simulated history stay as written.
+ */
+export function entryText(entry: { text: string; outcome?: Outcome }, t: T = tEn): string {
   const raw = entry.text.trim().replace(/\s+(worked|partly|didnt|didn't)\.?$/i, "").trim();
-  if (!raw || BARE_CODE.test(raw)) return entry.outcome ? outcomeCopy(entry.outcome).sentence : "";
+  if (!raw || BARE_CODE.test(raw)) return entry.outcome ? outcomeCopy(entry.outcome, t).sentence : "";
+  const fixed = FIXED_LINES[raw];
+  if (fixed) return t(fixed);
+  const planted = /^Planted\. Harvest when: ([^]*?)\.?$/.exec(raw);
+  if (planted) return t("history.plantedWhen", { goal: planted[1] });
   return raw;
 }
 
@@ -357,11 +378,11 @@ export function placeLabel(where?: string): string {
   return where.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
 }
 
-export function prettyWhen(when?: string): string {
+export function prettyWhen(when?: string, locale: LanguageCode = "en"): string {
   if (!when) return "";
   if (/^\d{4}-\d{2}-\d{2}/.test(when)) {
     const at = Date.parse(when);
-    if (!Number.isNaN(at)) return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    if (!Number.isNaN(at)) return formatDate(at, locale);
   }
   return when;
 }

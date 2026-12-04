@@ -6,6 +6,8 @@ import { topicById } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n/client";
+import { topicTitle } from "@/lib/format";
 
 type Hit = { id: string; text?: string; name?: string; summary?: string; title?: string; folder?: string; topicId?: string; where?: string; when?: string };
 
@@ -19,6 +21,7 @@ function Search({ churchId }: { churchId: string }) {
   const [voices, setVoices] = useState<Hit[]>([]);
   const [seeds, setSeeds] = useState<Hit[]>([]);
   const [playbook, setPlaybook] = useState<Hit[]>([]);
+  const { t, locale } = useI18n();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search).get("q");
@@ -48,36 +51,36 @@ function Search({ churchId }: { churchId: string }) {
   const empty = q.trim() && !voices.length && !seeds.length && !playbook.length;
   return (
     <main className="mx-auto max-w-[45rem] px-5 py-8 md:px-8">
-      <h1 className="text-5xl font-semibold tracking-tight">Search</h1>
-      <p className="mt-3 text-xl text-ink/80">Voices, seeds, and the playbook, in one index.</p>
+      <h1 className="break-words text-5xl font-semibold tracking-tight">{t("pastor.nav.search")}</h1>
+      <p className="mt-3 text-xl text-ink/80">{t("pastor.search.line")}</p>
       <input
         className="mt-8 w-full rounded-full border border-line bg-white px-5 py-4 text-lg shadow-card"
-        placeholder="Try sewage, ambulance, or water"
+        placeholder={t("pastor.search.placeholder")}
         value={q}
         onChange={(event) => setQ(event.target.value)}
-        aria-label="Search"
+        aria-label={t("pastor.nav.search")}
       />
-      {empty ? <p className="mt-8 text-lg">Nothing matched that.</p> : null}
+      {empty ? <p className="mt-8 text-lg">{t("pastor.search.empty")}</p> : null}
       <Group
-        title="Voices"
+        title={t("pastor.search.voices")}
         query={q}
         rows={voices
           .map((row) => ({
             id: row.id,
             title: spoken(row.text ?? ""),
-            meta: [topicById(row.topicId || "water").title, placeLabel(row.where), prettyWhen(row.when)].filter(Boolean).join(" · "),
+            meta: [topicTitle(topicById(row.topicId || "water"), t), placeLabel(row.where), prettyWhen(row.when, locale)].filter(Boolean).join(" · "),
           }))
           .filter((row) => hits(row.title, q))}
       />
       <Group
-        title="Seeds"
+        title={t("pastor.search.seeds")}
         query={q}
         rows={seeds
           .map((row) => ({ id: row.id, title: row.name ?? "", meta: row.summary, href: `/pastor/seed/${row.id}` }))
           .filter((row) => hits(`${row.title} ${row.meta ?? ""}`, q))}
       />
       <Group
-        title="Playbook"
+        title={t("pastor.search.playbook")}
         query={q}
         rows={playbook
           .map((row) => ({ id: row.id, title: row.title ?? "", meta: row.text }))

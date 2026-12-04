@@ -1,3 +1,4 @@
+import { refuse } from "@/lib/rate-limit";
 import { stewardOf } from "@/lib/auth";
 import { createInvite, removeLink, setShareDetail, stewardLinks } from "@/lib/mentor-store";
 import { json } from "@/lib/http";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** Steward only: this church's mentor links and open invites. */
 export async function GET(request: Request) {
   const churchId = await stewardOf(request);
-  if (!churchId) return json({ error: "sign in" }, { status: 401 });
+  if (!churchId) return refuse(request, 401, "signIn", { error: "sign in" });
   return json({ links: await stewardLinks(churchId) });
 }
 
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
  */
 export async function POST(request: Request) {
   const churchId = await stewardOf(request);
-  if (!churchId) return json({ error: "sign in" }, { status: 401 });
+  if (!churchId) return refuse(request, 401, "signIn", { error: "sign in" });
   const body = (await request.json().catch(() => null)) as { op?: unknown; linkId?: unknown; shareDetail?: unknown } | null;
   const linkId = typeof body?.linkId === "string" ? body.linkId : "";
 
@@ -29,12 +30,12 @@ export async function POST(request: Request) {
     return json({ code, links: await stewardLinks(churchId) });
   }
   if (body?.op === "remove" && linkId) {
-    if (!(await removeLink(churchId, linkId))) return json({ error: "unknown" }, { status: 404 });
+    if (!(await removeLink(churchId, linkId))) return refuse(request, 404, "unknown", { error: "unknown" });
     return json({ links: await stewardLinks(churchId) });
   }
   if (body?.op === "share" && linkId && typeof body.shareDetail === "boolean") {
-    if (!(await setShareDetail(churchId, linkId, body.shareDetail))) return json({ error: "unknown" }, { status: 404 });
+    if (!(await setShareDetail(churchId, linkId, body.shareDetail))) return refuse(request, 404, "unknown", { error: "unknown" });
     return json({ links: await stewardLinks(churchId) });
   }
-  return json({ error: "op" }, { status: 400 });
+  return refuse(request, 400, "op", { error: "op" });
 }

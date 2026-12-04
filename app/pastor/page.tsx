@@ -8,6 +8,28 @@ import { WorkStrip } from "@/components/WorkStrip";
 import { topicById } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n/client";
+import type { T } from "@/lib/i18n";
+import { topicTitle } from "@/lib/format";
+import type { Church } from "@/lib/domain";
+
+/** The next-step card in the reader's language. pastorNext picks the step; its href says which one. */
+function nextCard(church: Church, t: T): { title: string; sentence: string; href: string } {
+  const step = pastorNext(church);
+  const seedId = /^\/pastor\/seed\/([^/?]+)/.exec(step.href)?.[1];
+  const seed = seedId ? church.seeds.find((item) => item.id === seedId) : undefined;
+  if (step.href === "/pastor/share") return { ...step, title: t("pastor.next.share.title"), sentence: t("pastor.next.share.sentence") };
+  if (step.href.startsWith("/pastor/plant")) {
+    const topicId = new URLSearchParams(step.href.split("?")[1] ?? "").get("topic") ?? "";
+    const topic = church.topics.find((item) => item.id === topicId);
+    const count = church.voices.filter((voice) => voice.topicId === topicId).length;
+    return { ...step, title: t("pastor.next.plant.title", { topic: topic ? topicTitle(topic, t) : topicId }), sentence: t("pastor.next.plant.sentence", { count }) };
+  }
+  if (step.href === "/pastor/seeds") return { ...step, title: t("pastor.next.wins.title"), sentence: t("pastor.next.wins.sentence") };
+  if (seed && step.href.endsWith("/happened")) return { ...step, title: t("pastor.next.happened.title"), sentence: t("pastor.next.happened.sentence", { seed: seed.name }) };
+  if (seed) return { ...step, title: t("pastor.next.firstStep.title", { seed: seed.name }), sentence: t("pastor.next.firstStep.sentence") };
+  return step;
+}
 
 const WEEK_END = Date.UTC(2026, 11, 3, 23, 59, 59);
 const WEEK_START = Date.UTC(2026, 10, 26);
@@ -18,8 +40,9 @@ export default function PastorHome() {
 
 function Home({ id }: { id: string }) {
   const { church, ready } = useChurch(id);
+  const { t } = useI18n();
   if (!ready || !church) return <main className="min-h-[70vh]" />;
-  const step = pastorNext(church);
+  const step = nextCard(church, t);
   const week = new Map<string, number>();
   for (const voice of church.voices) {
     if (voice.createdAt < WEEK_START || voice.createdAt > WEEK_END) continue;
@@ -32,13 +55,13 @@ function Home({ id }: { id: string }) {
     .sort((a, b) => b.entry.at - a.entry.at)[0];
   return (
     <main className="mx-auto flex min-h-[78vh] max-w-[45rem] flex-col items-center px-6 py-10 text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.18em] text-leaf">This week at Hills</p>
+      <p className="text-sm font-semibold uppercase tracking-[0.18em] text-leaf">{t("pastor.home.thisWeek")}</p>
       <article className="mt-6 w-full rounded-3xl bg-white px-6 py-8 shadow-card">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-leaf">Your next step</p>
-        <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight text-ink md:text-5xl">{step.title}</h1>
+        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-leaf">{t("pastor.home.nextStep")}</p>
+        <h1 className="mt-3 break-words text-4xl font-semibold leading-tight tracking-tight text-ink md:text-5xl">{step.title}</h1>
         <p className="mt-4 text-xl text-ink/80">{step.sentence}</p>
-        <Link href={step.href} className="mt-8 inline-flex min-h-16 min-w-64 items-center justify-center rounded-full bg-leaf px-10 text-lg font-semibold text-white">
-          Take this step
+        <Link href={step.href} className="mt-8 inline-flex min-h-16 min-w-64 max-w-full items-center justify-center rounded-full bg-leaf px-10 text-lg font-semibold text-white">
+          {t("pastor.home.takeStep")}
         </Link>
       </article>
       <div className="mt-4">
@@ -46,11 +69,11 @@ function Home({ id }: { id: string }) {
       </div>
       {loudest ? (
         <Link href="/pastor/voices" className="mt-4 w-full rounded-3xl bg-white px-6 py-5 text-left shadow-card">
-          <span className="block text-lg font-semibold">{loudest[1]} new voices on {topicById(loudest[0]).title.toLowerCase()}</span>
+          <span className="block text-lg font-semibold">{t("pastor.home.newVoices", { count: loudest[1], topic: topicTitle(topicById(loudest[0]), t).toLowerCase() })}</span>
         </Link>
       ) : null}
       <section className="mt-4 w-full rounded-3xl bg-white px-6 py-5 text-left shadow-card">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">Milestones this week</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.home.milestonesWeek")}</h2>
         <ul className="mt-2 space-y-2">
           {church.seeds.flatMap((seed) =>
             (seed.milestones ?? [])
@@ -66,7 +89,7 @@ function Home({ id }: { id: string }) {
         </ul>
       </section>
       <section className="mt-3 w-full rounded-3xl bg-white px-6 py-5 text-left shadow-card">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">Across the garden</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.home.across")}</h2>
         <ul className="mt-2 space-y-2">
           {church.seeds
             .filter((seed) => seed.stage !== "harvest" && !seed.closed)
@@ -79,8 +102,8 @@ function Home({ id }: { id: string }) {
                   <Link href={`/pastor/seed/${seed.id}`}>
                     <span className="block font-semibold">{seed.name}</span>
                     <span className="block text-sm text-ink/70">
-                      {focus ? `${focus.status === "proposed" ? "Approve" : "Now"}: ${focus.title}` : `${doneCount(seed)} milestones done`}
-                      {task ? ` · ${task.title} · ${taskProgress(task)}` : ""}
+                      {focus ? t(focus.status === "proposed" ? "pastor.home.approve" : "pastor.home.now", { title: focus.title }) : t("pastor.home.milestonesDone", { count: doneCount(seed) })}
+                      {task ? ` · ${task.title} · ${taskProgress(task, t)}` : ""}
                     </span>
                   </Link>
                 </li>
@@ -91,7 +114,7 @@ function Home({ id }: { id: string }) {
       {celebrated ? (
         <Link href={`/pastor/seed/${celebrated.seed.id}`} className="mt-3 w-full rounded-3xl bg-white px-6 py-5 text-left shadow-card">
           <span className="block text-lg font-semibold">
-            {celebrated.entry.kind === "harvest" ? `Harvested ${celebrated.seed.name}` : `${outcomeCopy(celebrated.entry.outcome || "worked").sentence} ${celebrated.seed.name}`}
+            {celebrated.entry.kind === "harvest" ? t("pastor.home.harvested", { seed: celebrated.seed.name }) : `${outcomeCopy(celebrated.entry.outcome || "worked", t).sentence} ${celebrated.seed.name}`}
           </span>
         </Link>
       ) : null}

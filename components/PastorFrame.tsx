@@ -7,21 +7,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { DemoCodes } from "./DemoCodes";
+import { useT } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n";
 
 const NAV_ITEM =
   "text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:shrink-0 [&>*]:items-center [&>*]:justify-center [&>*]:px-1";
 
 /** The pages behind More on a phone. Wide screens show them in the header. */
-export const MORE_PAGES = [
-  { href: "/pastor/map", label: "Map", line: "Rough areas where neighbours raised problems. Only you see it." },
-  { href: "/pastor/story", label: "Story", line: "What your church has done so far." },
-  { href: "/pastor/brain", label: "Brain", line: "The problems neighbours carry, and how they connect." },
-  { href: "/pastor/settings", label: "Settings", line: "Church key, mentor, handing over, sign out." },
+export const MORE_PAGES: { href: string; label: MessageKey; line: MessageKey }[] = [
+  { href: "/pastor/map", label: "pastor.nav.map", line: "pastor.more.map" },
+  { href: "/pastor/story", label: "pastor.nav.story", line: "pastor.more.story" },
+  { href: "/pastor/brain", label: "pastor.nav.brain", line: "pastor.more.brain" },
+  { href: "/pastor/settings", label: "pastor.nav.settings", line: "pastor.more.settings" },
 ];
 
 export function PastorFrame({ children }: { children: (churchId: string) => ReactNode }) {
   const [id, setId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     let cancel = false;
@@ -49,24 +52,24 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
           <span className="text-sm font-semibold">Hills Community Church</span>
         </Link>
         {/* Wide screens: every page on one line beside the logo. */}
-        <nav aria-label="Steward" className={`-mx-1 -my-2 hidden gap-x-2 whitespace-nowrap md:flex ${NAV_ITEM}`}>
-          <Link href="/pastor/voices">Listening</Link>
-          <Link href="/pastor/seeds">Garden</Link>
-          <Link href="/pastor/map">Map</Link>
-          <Link href="/pastor/search">Search</Link>
-          <Link href="/pastor/story">Story</Link>
-          <Link href="/pastor/brain">Brain</Link>
-          <Link href="/pastor/settings">Settings</Link>
+        <nav aria-label={t("pastor.nav.aria")} className={`-mx-1 -my-2 hidden flex-wrap gap-x-2 md:flex ${NAV_ITEM}`}>
+          <Link href="/pastor/voices">{t("pastor.nav.listening")}</Link>
+          <Link href="/pastor/seeds">{t("pastor.nav.garden")}</Link>
+          <Link href="/pastor/map">{t("pastor.nav.map")}</Link>
+          <Link href="/pastor/search">{t("pastor.nav.search")}</Link>
+          <Link href="/pastor/story">{t("pastor.nav.story")}</Link>
+          <Link href="/pastor/brain">{t("pastor.nav.brain")}</Link>
+          <Link href="/pastor/settings">{t("pastor.nav.settings")}</Link>
         </nav>
         <div className="w-full">
           <Strip churchId={id} />
         </div>
         {/* Phones: the pages used every week, and More for the rest. Nothing hides off the edge. */}
-        <nav aria-label="Steward" className={`-mx-1 -my-2 flex w-full flex-wrap gap-x-3 md:hidden ${NAV_ITEM}`}>
-          <Link href="/pastor/voices">Listening</Link>
-          <Link href="/pastor/seeds">Garden</Link>
-          <Link href="/pastor/search">Search</Link>
-          <Link href="/pastor/more">More</Link>
+        <nav aria-label={t("pastor.nav.aria")} className={`-mx-1 -my-2 flex w-full flex-wrap gap-x-3 md:hidden ${NAV_ITEM}`}>
+          <Link href="/pastor/voices">{t("pastor.nav.listening")}</Link>
+          <Link href="/pastor/seeds">{t("pastor.nav.garden")}</Link>
+          <Link href="/pastor/search">{t("pastor.nav.search")}</Link>
+          <Link href="/pastor/more">{t("pastor.nav.more")}</Link>
         </nav>
       </header>
       <div key={id}>{children(id)}</div>
@@ -102,6 +105,7 @@ function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
   const [passphrase, setPassphrase] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const t = useT();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -115,13 +119,13 @@ function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
         body: JSON.stringify({ churchId: code.trim().toLowerCase(), passphrase }),
       });
       if (!response.ok) {
-        setError(response.status === 429 ? "Too many tries. Wait a minute." : "That church code or passphrase is not right.");
+        setError(response.status === 429 ? t("common.tooManyTries") : t("pastor.signIn.wrong"));
         return;
       }
       const data = (await response.json()) as { churchId: string };
       onSignedIn(data.churchId);
     } catch {
-      setError("Could not reach Seedwork. Try again.");
+      setError(t("common.cantReach"));
     } finally {
       setBusy(false);
     }
@@ -130,11 +134,11 @@ function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-sand px-6 text-center">
       <Logo size={56} />
-      <h1 className="mt-8 max-w-xl font-sans text-5xl font-semibold tracking-tight text-ink">Steward sign in.</h1>
-      <p className="mt-4 max-w-md text-xl text-ink/80">The Hills demo is one congregation in Harare.</p>
+      <h1 className="mt-8 max-w-xl font-sans text-5xl font-semibold tracking-tight text-ink">{t("pastor.signIn.title")}</h1>
+      <p className="mt-4 max-w-md text-xl text-ink/80">{t("pastor.signIn.demoLine")}</p>
       <form className="mt-10 flex w-full max-w-sm flex-col gap-4 text-left" onSubmit={submit}>
         <label className="block text-sm font-semibold">
-          Church code
+          {t("common.churchCode")}
           <input
             className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base"
             autoCapitalize="none"
@@ -144,7 +148,7 @@ function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
           />
         </label>
         <label className="block text-sm font-semibold">
-          Passphrase
+          {t("common.passphrase")}
           <input
             className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base"
             type="password"
@@ -155,7 +159,7 @@ function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
         </label>
         {error ? <p className="text-base text-ink/80" role="alert">{error}</p> : null}
         <button type="submit" disabled={busy || !passphrase} className="mt-2 min-h-16 w-full rounded-full bg-leaf text-lg font-semibold text-white disabled:opacity-60">
-          {busy ? "Signing in" : "Sign in"}
+          {busy ? t("common.signingIn") : t("common.signIn")}
         </button>
       </form>
       <DemoCodes

@@ -82,7 +82,8 @@ export function dayOf(at: number): number {
   return Math.floor(at / DAY) * DAY + DAY / 2;
 }
 
-const FIXED_TEXT: Record<HistoryKind, string> = {
+/** Fixed English wording; the /c pages translate it back through entryText. */
+export const FIXED_TEXT: Record<HistoryKind, string> = {
   planted: "Planted.",
   step: "",
   fallow: "Resting for now.",

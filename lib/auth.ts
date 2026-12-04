@@ -1,4 +1,5 @@
 import { cf, secret } from "./cf";
+import { refuse } from "./rate-limit";
 import { constantTimeEqual, fromB64, fromB64Url, hmacSha256, pbkdf2, PBKDF2_ITERATIONS, randomBytes, toB64, toB64Url } from "./crypto";
 
 /**
@@ -186,13 +187,13 @@ export async function mentorOf(request: Request): Promise<{ id: string; name: st
 /** Null when the request is from this church's steward, otherwise a 401 or 403 response to return. */
 export async function requireSteward(request: Request, churchId: string): Promise<Response | null> {
   const steward = await stewardOf(request);
-  if (!steward) return Response.json({ error: "sign in" }, { status: 401, headers: { "Cache-Control": "no-store" } });
-  if (steward !== churchId) return Response.json({ error: "forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  if (!steward) return refuse(request, 401, "signIn", { error: "sign in" });
+  if (steward !== churchId) return refuse(request, 403, "forbidden", { error: "forbidden" });
   return null;
 }
 
 /** For steward tools that are not tied to one church in the request body (LLM helpers). */
 export async function requireAnySteward(request: Request): Promise<Response | null> {
   if (await stewardOf(request)) return null;
-  return Response.json({ error: "sign in" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  return refuse(request, 401, "signIn", { error: "sign in" });
 }

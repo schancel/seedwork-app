@@ -7,6 +7,8 @@ body {
   min-height: 100vh;
   background: #f6f1e8;
   color: #17241c;
+  /* chiShona and isiNdebele words run long ("dzakachengetwa"): wrap a word that cannot fit, never clip it. */
+  overflow-wrap: break-word;
 }
 
 button,

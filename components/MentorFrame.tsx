@@ -5,6 +5,7 @@ import type { MentorTotals } from "@/lib/mentor";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { DemoCodes } from "./DemoCodes";
+import { useI18n, useT } from "@/lib/i18n/client";
 
 export type MentorOverview = {
   mentor: { id: string; name: string };
@@ -16,6 +17,7 @@ export type MentorOverview = {
 export function MentorFrame({ children }: { children: (overview: MentorOverview, reload: () => Promise<void>) => ReactNode }) {
   const [overview, setOverview] = useState<MentorOverview | null>(null);
   const [ready, setReady] = useState(false);
+  const t = useT();
 
   const reload = useCallback(async () => {
     try {
@@ -45,13 +47,13 @@ export function MentorFrame({ children }: { children: (overview: MentorOverview,
       <header className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 md:px-8">
         <Link href="/mentor" className="flex min-h-11 items-center gap-3">
           <Logo size={36} />
-          <span className="text-sm font-semibold">Mentor · {overview.mentor.name}</span>
+          <span className="text-sm font-semibold">{t("mentor.header", { name: overview.mentor.name })}</span>
         </Link>
         <nav className="-mx-1 -my-2 flex flex-wrap gap-x-2 text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:items-center [&>*]:justify-center [&>*]:px-1">
-          <Link href="/mentor">Churches</Link>
-          <Link href="/mentor/lessons">Kept</Link>
+          <Link href="/mentor">{t("mentor.nav.churches")}</Link>
+          <Link href="/mentor/lessons">{t("mentor.nav.kept")}</Link>
           <button type="button" className="font-semibold" onClick={() => void signOut()}>
-            Sign out
+            {t("common.signOut")}
           </button>
         </nav>
       </header>
@@ -65,6 +67,7 @@ export function MentorSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [passphrase, setPassphrase] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const t = useT();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -78,12 +81,12 @@ export function MentorSignIn({ onSignedIn }: { onSignedIn: () => void }) {
         body: JSON.stringify({ mentorId: id.trim().toLowerCase(), passphrase }),
       });
       if (!response.ok) {
-        setError(response.status === 429 ? "Too many tries. Wait a minute." : "That mentor name or passphrase is not right.");
+        setError(response.status === 429 ? t("common.tooManyTries") : t("mentor.signIn.wrong"));
         return;
       }
       onSignedIn();
     } catch {
-      setError("Could not reach Seedwork. Try again.");
+      setError(t("common.cantReach"));
     } finally {
       setBusy(false);
     }
@@ -92,14 +95,14 @@ export function MentorSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-sand px-6 text-center">
       <Logo size={56} />
-      <h1 className="mt-8 max-w-xl font-sans text-5xl font-semibold tracking-tight text-ink">Mentor sign in.</h1>
+      <h1 className="mt-8 max-w-xl font-sans text-5xl font-semibold tracking-tight text-ink">{t("mentor.signIn.title")}</h1>
       <form className="mt-10 flex w-full max-w-sm flex-col gap-4 text-left" onSubmit={submit}>
         <label className="block text-sm font-semibold">
-          Mentor name
+          {t("common.mentorName")}
           <input className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" autoCapitalize="none" autoComplete="username" value={id} onChange={(event) => setId(event.target.value)} />
         </label>
         <label className="block text-sm font-semibold">
-          Passphrase
+          {t("common.passphrase")}
           <input
             className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base"
             type="password"
@@ -114,7 +117,7 @@ export function MentorSignIn({ onSignedIn }: { onSignedIn: () => void }) {
           </p>
         ) : null}
         <button type="submit" disabled={busy || !id.trim() || !passphrase} className="mt-2 min-h-16 w-full rounded-full bg-leaf text-lg font-semibold text-white disabled:opacity-60">
-          {busy ? "Signing in" : "Sign in"}
+          {busy ? t("common.signingIn") : t("common.signIn")}
         </button>
       </form>
       <DemoCodes
@@ -128,6 +131,8 @@ export function MentorSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   );
 }
 
-export function shortDate(at: number): string {
-  return at ? new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "None yet";
+/** "4 Dec 2026" in the reader's language, or "None yet" for 0. */
+export function useShortDate(): (at: number) => string {
+  const { t, date } = useI18n();
+  return (at) => (at ? date(at, "dayMonthYear") : t("common.noneYet"));
 }

@@ -1,5 +1,6 @@
 import type { Church, Effort, Milestone, MilestoneStatus, MilestoneTask, Outcome, Seed } from "./domain";
 import { newId } from "./ids";
+import { tEn, type T } from "./i18n";
 
 type Template = { title: string; tasks: { title: string; effort: Effort; tacticId: string }[] };
 
@@ -140,24 +141,22 @@ export function doneCount(seed: Seed): number {
   return (seed.milestones ?? []).filter((item) => item.status === "done").length;
 }
 
-export function progressLine(seed: { milestones?: { status: MilestoneStatus; title: string }[] }): string {
+export function progressLine(seed: { milestones?: { status: MilestoneStatus; title: string }[] }, t: T = tEn): string {
   const milestones = seed.milestones ?? [];
   const done = milestones.filter((item) => item.status === "done");
   const latest = done[done.length - 1];
-  const detail = latest?.title || "The work is moving.";
+  const detail = latest?.title || t("milestone.moving");
   const total = Math.max(milestones.length, done.length);
-  return `Milestone ${done.length} of ${total} done. ${detail}`;
+  return t("milestone.progress", { done: done.length, total, detail });
 }
 
-export function effortLabel(effort: Effort): string {
-  if (effort === "easy") return "Easy · 5 min";
-  if (effort === "medium") return "Medium · show up";
-  return "Bigger · a delegation";
+export function effortLabel(effort: Effort, t: T = tEn): string {
+  return t(`effort.${effort}`);
 }
 
-export function taskProgress(task: { finished?: boolean; done: number }): string {
-  if (task.finished) return `Done · ${task.done} in`;
-  return `${task.done} signed up`;
+export function taskProgress(task: { finished?: boolean; done: number }, t: T = tEn): string {
+  if (task.finished) return t("task.finished", { count: task.done });
+  return t("task.signedUp", { count: task.done });
 }
 
 export function tasksByEase<T extends { effort: Effort }>(tasks: T[]): T[] {

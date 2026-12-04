@@ -1,6 +1,8 @@
 "use client";
 
-import { MentorFrame, shortDate, type MentorOverview } from "@/components/MentorFrame";
+import { MentorFrame, useShortDate, type MentorOverview } from "@/components/MentorFrame";
+import { apiErrorText, useT } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -8,19 +10,21 @@ export default function MentorPage() {
   return <MentorFrame>{(overview, reload) => <Home overview={overview} reload={reload} />}</MentorFrame>;
 }
 
-const STAGES: { key: keyof MentorOverview["churches"][number]["seedsByStage"]; label: string }[] = [
-  { key: "seed", label: "Seed" },
-  { key: "sprout", label: "Sprout" },
-  { key: "plant", label: "Plant" },
-  { key: "harvest", label: "Harvested" },
-  { key: "resting", label: "Resting" },
-  { key: "closed", label: "Closed" },
+const STAGES: { key: keyof MentorOverview["churches"][number]["seedsByStage"]; label: MessageKey }[] = [
+  { key: "seed", label: "mentor.stage.seed" },
+  { key: "sprout", label: "mentor.stage.sprout" },
+  { key: "plant", label: "mentor.stage.plant" },
+  { key: "harvest", label: "mentor.stage.harvest" },
+  { key: "resting", label: "mentor.stage.resting" },
+  { key: "closed", label: "mentor.stage.closed" },
 ];
 
 function Home({ overview, reload }: { overview: MentorOverview; reload: () => Promise<void> }) {
   const [code, setCode] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const t = useT();
+  const shortDate = useShortDate();
   const open = overview.questions.filter((question) => question.status === "open");
   const answered = overview.questions.filter((question) => question.status === "answered");
 
@@ -30,16 +34,16 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
     setNote("");
     try {
       const response = await fetch("/api/mentor/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
-      const data = (await response.json().catch(() => ({}))) as { churchName?: string; error?: string };
+      const data = (await response.json().catch(() => ({}))) as { churchName?: string; error?: string; code?: string };
       if (response.ok) {
         setCode("");
-        setNote(`Linked to ${data.churchName || "the church"}.`);
+        setNote(t("mentor.link.done", { church: data.churchName || t("mentor.link.theChurch") }));
         await reload();
       } else {
-        setNote(data.error || "That code did not work.");
+        setNote(apiErrorText(t, data, "mentor.link.failed"));
       }
     } catch {
-      setNote("Could not reach Seedwork. Try again.");
+      setNote(t("common.cantReach"));
     } finally {
       setBusy(false);
     }
@@ -47,12 +51,12 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
 
   return (
     <main className="mx-auto max-w-4xl px-5 pb-16 md:px-8">
-      <h1 className="mt-4 text-5xl font-semibold tracking-tight">Churches</h1>
-      <p className="mt-3 text-xl text-ink/80">Totals only. Neighbours' words stay with their church.</p>
+      <h1 className="mt-4 text-5xl font-semibold tracking-tight">{t("mentor.home.title")}</h1>
+      <p className="mt-3 text-xl text-ink/80">{t("mentor.home.line")}</p>
 
       {open.length ? (
         <section className="mt-8">
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">Questions waiting</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("mentor.home.waiting")}</h2>
           <ul className="mt-3 grid gap-3">
             {open.map((question) => (
               <li key={question.id}>
@@ -61,7 +65,7 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
                     {question.churchName} · {question.seed} · {shortDate(question.createdAt)}
                   </span>
                   <span className="mt-1 line-clamp-3 block whitespace-pre-wrap break-words text-lg">{question.body}</span>
-                  <span className="mt-2 block text-sm font-semibold text-leaf">Answer →</span>
+                  <span className="mt-2 block text-sm font-semibold text-leaf">{t("mentor.home.answer")}</span>
                 </Link>
               </li>
             ))}
@@ -73,8 +77,8 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
         {overview.churches.map((church) => (
           <article key={church.churchId} className="rounded-3xl bg-white p-6 shadow-card">
             <h2 className="text-2xl font-semibold">{church.name}</h2>
-            <p className="mt-1 text-sm text-ink/60">Last activity {shortDate(church.lastActivity)}</p>
-            <h3 className="mt-5 text-sm font-semibold uppercase tracking-widest text-leaf">Voices, last 90 days</h3>
+            <p className="mt-1 text-sm text-ink/60">{t("mentor.home.lastActivity", { date: shortDate(church.lastActivity) })}</p>
+            <h3 className="mt-5 text-sm font-semibold uppercase tracking-widest text-leaf">{t("mentor.home.voices90")}</h3>
             {church.voicesByTopic.length ? (
               <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-lg sm:grid-cols-2">
                 {church.voicesByTopic.map((topic) => (
@@ -85,35 +89,35 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-lg">None.</p>
+              <p className="mt-2 text-lg">{t("mentor.home.none")}</p>
             )}
-            <p className="mt-1 text-sm text-ink/60">{church.voices90} in all.</p>
-            <h3 className="mt-5 text-sm font-semibold uppercase tracking-widest text-leaf">Seeds</h3>
+            <p className="mt-1 text-sm text-ink/60">{t("mentor.home.inAll", { count: church.voices90 })}</p>
+            <h3 className="mt-5 text-sm font-semibold uppercase tracking-widest text-leaf">{t("mentor.home.seeds")}</h3>
             <ul className="mt-2 flex flex-wrap gap-2">
               {STAGES.filter((stage) => church.seedsByStage[stage.key] > 0).map((stage) => (
                 <li key={stage.key} className="rounded-full bg-sage px-4 py-1 text-base">
-                  {stage.label} <span className="font-semibold">{church.seedsByStage[stage.key]}</span>
+                  {t(stage.label)} <span className="font-semibold">{church.seedsByStage[stage.key]}</span>
                 </li>
               ))}
             </ul>
             <p className="mt-3 text-lg">
-              {church.harvests === 1 ? "1 harvest" : `${church.harvests} harvests`}
+              {t("mentor.home.harvests", { count: church.harvests })}
             </p>
             {church.shareDetail ? (
               <Link href={`/mentor/church/${church.churchId}`} className="tap mt-4 inline-block text-sm font-semibold text-leaf">
-                Seed list →
+                {t("mentor.home.seedList")}
               </Link>
             ) : null}
           </article>
         ))}
-        {!overview.churches.length ? <p className="rounded-3xl bg-white p-5 text-lg shadow-card">No church has linked to you yet.</p> : null}
+        {!overview.churches.length ? <p className="rounded-3xl bg-white p-5 text-lg shadow-card">{t("mentor.home.noChurch")}</p> : null}
       </div>
 
       <section className="mt-10 max-w-md">
-        <h2 className="text-2xl font-semibold">Link to a church</h2>
-        <p className="mt-2 text-lg">Enter the code the steward gave you. It works once.</p>
+        <h2 className="text-2xl font-semibold">{t("mentor.link.title")}</h2>
+        <p className="mt-2 text-lg">{t("mentor.link.line")}</p>
         <label className="mt-4 block text-sm font-semibold">
-          Invite code
+          {t("mentor.link.code")}
           <input
             className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base uppercase tracking-widest"
             autoCapitalize="characters"
@@ -129,14 +133,14 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
           className={`mt-3 min-h-12 rounded-full px-5 font-semibold disabled:opacity-60 ${overview.churches.length ? "border border-line bg-white" : "bg-leaf text-white"}`}
           onClick={() => void link()}
         >
-          Link
+          {t("mentor.link.button")}
         </button>
         {note ? <p className="mt-2 text-base text-ink/80">{note}</p> : null}
       </section>
 
       {answered.length ? (
         <section className="mt-10">
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">Answered</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("mentor.home.answered")}</h2>
           <ul className="mt-3 space-y-2">
             {answered.map((question) => (
               <li key={question.id}>

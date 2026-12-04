@@ -1,3 +1,4 @@
+import type { MessageKey, T } from "./i18n";
 import type { Lesson, Outcome } from "./types";
 
 export function ago(ts: number, now = Date.now()): string {
@@ -89,4 +90,11 @@ export function goalClause(line: string): string {
   const [first = "", ...rest] = text.split(" ");
   const common = /^(The|A|An)$/.test(first);
   return [common ? first.toLowerCase() : first, ...rest].join(" ");
+}
+
+/** A built-in topic's title in the reader's language; a topic the record added itself keeps its own title. */
+export function topicTitle(topic: { id: string; title: string }, t: T): string {
+  const key = `pastor.topic.${topic.id}` as MessageKey;
+  const text = t(key);
+  return text === key ? topic.title : text;
 }

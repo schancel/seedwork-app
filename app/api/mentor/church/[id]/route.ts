@@ -1,3 +1,4 @@
+import { refuse } from "@/lib/rate-limit";
 import { mentorOf, validChurchId } from "@/lib/auth";
 import { mentorSeeds } from "@/lib/mentor";
 import { activeLink } from "@/lib/mentor-store";
@@ -10,10 +11,10 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const mentor = await mentorOf(request);
-  if (!mentor) return json({ error: "sign in" }, { status: 401 });
+  if (!mentor) return refuse(request, 401, "signIn", { error: "sign in" });
   const link = validChurchId(id) ? await activeLink(mentor.id, id) : null;
-  if (!link?.shareDetail) return json({ error: "forbidden" }, { status: 403 });
+  if (!link?.shareDetail) return refuse(request, 403, "forbidden", { error: "forbidden" });
   const church = await loadChurch(id);
-  if (!church) return json({ error: "unknown" }, { status: 404 });
+  if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
   return json({ name: church.name, seeds: mentorSeeds(church) });
 }

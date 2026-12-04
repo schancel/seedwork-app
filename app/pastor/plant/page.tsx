@@ -8,6 +8,8 @@ import type { GoalSuggestion } from "@/lib/harvest-goal";
 import { useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n/client";
+import { topicTitle } from "@/lib/format";
 
 const HARVEST_LINE: Record<string, string> = {
   water: "The taps will run clear for a month",
@@ -37,6 +39,7 @@ function Plant({ id }: { id: string }) {
   const [named, setNamed] = useState(false);
   const [goaled, setGoaled] = useState(false);
   const [seedId, setSeedId] = useState<string | null>(null);
+  const { t, locale } = useI18n();
 
   useEffect(() => {
     if (!church || topicId) return;
@@ -44,8 +47,8 @@ function Plant({ id }: { id: string }) {
     if (!topic) return;
     setTopicId(topic);
     const found = church.topics.find((item) => item.id === topic);
-    if (found) setName(found.title);
-  }, [church, topicId]);
+    if (found) setName(topicTitle(found, t));
+  }, [church, topicId, t]);
 
   useEffect(() => {
     if (!church || !topicId || !named) return;
@@ -73,9 +76,10 @@ function Plant({ id }: { id: string }) {
     });
     const data = (await response.json()) as { topicId: string; sentence: string };
     setTopicId(data.topicId);
-    setWhy(data.sentence);
+    /* The server's sentence quotes the English topic summary; other languages get the count. */
+    setWhy(locale === "en" ? data.sentence : t("pastor.plant.voicesHere", { count: voiceCount(church!, data.topicId) }));
     const topic = church!.topics.find((item) => item.id === data.topicId);
-    if (topic && !name) setName(topic.title);
+    if (topic && !name) setName(topicTitle(topic, t));
   }
 
   async function plant() {
@@ -104,13 +108,13 @@ function Plant({ id }: { id: string }) {
     return (
       <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-6 text-center">
         <Seedling stage="seed" pulse size={200} />
-        <h1 className="mt-4 text-5xl font-semibold tracking-tight">Planted.</h1>
-        <p className="mt-4 text-xl">{church.name} planted “{name || "a seed"}”.</p>
-        <a href={waLink(`${church.name} just planted “${name || "a seed"}”.`)} className="tap mt-6 text-sm font-semibold text-leaf">
-          Share to WhatsApp
+        <h1 className="mt-4 text-5xl font-semibold tracking-tight">{t("pastor.plant.planted")}</h1>
+        <p className="mt-4 text-xl">{t("pastor.plant.plantedLine", { church: church.name, name: name || t("pastor.share.aSeed") })}</p>
+        <a href={waLink(t("pastor.plant.shareText", { church: church.name, name: name || t("pastor.share.aSeed") }))} className="tap mt-6 text-sm font-semibold text-leaf">
+          {t("pastor.share.whatsapp")}
         </a>
         <Link href={`/pastor/seed/${seedId}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
-          Continue
+          {t("pastor.continue")}
         </Link>
       </main>
     );
@@ -119,12 +123,12 @@ function Plant({ id }: { id: string }) {
   return (
     <main className="mx-auto max-w-[45rem] px-6 py-8">
       <Link href="/pastor/voices" className="tap text-sm font-semibold text-leaf">
-        Back
+        {t("common.back")}
       </Link>
       {named && !goaled ? null : (
         <>
-          <h1 className="mt-6 text-5xl font-semibold tracking-tight">Plant a seed</h1>
-          <p className="mt-3 text-xl text-ink/80">Name what your people are already saying.</p>
+          <h1 className="mt-6 break-words text-5xl font-semibold tracking-tight">{t("pastor.plant.title")}</h1>
+          <p className="mt-3 text-xl text-ink/80">{t("pastor.plant.line")}</p>
         </>
       )}
       {!topicId ? (
@@ -136,40 +140,40 @@ function Plant({ id }: { id: string }) {
               className="min-h-16 rounded-3xl bg-white px-5 text-left text-lg font-semibold shadow-card"
               onClick={() => {
                 setTopicId(topic.id);
-                setName(topic.title);
-                setWhy(`${voiceCount(church, topic.id)} voices are already here.`);
+                setName(topicTitle(topic, t));
+                setWhy(t("pastor.plant.voicesHere", { count: voiceCount(church, topic.id) }));
               }}
             >
-              {topic.title}
+              {topicTitle(topic, t)}
               <span className="ml-2 text-leaf">{voiceCount(church, topic.id)}</span>
             </button>
           ))}
           <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => void help()}>
-            Help me choose
+            {t("pastor.plant.helpChoose")}
           </button>
         </div>
       ) : !named ? (
         <div className="mt-8">
           {why ? <p className="text-xl">{why}</p> : null}
           <label className="mt-6 block text-sm font-semibold">
-            Name it in your words
+            {t("pastor.plant.nameIt")}
             <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           <button type="button" disabled={!name.trim()} className="mt-6 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => setNamed(true)}>
-            Continue
+            {t("pastor.continue")}
           </button>
         </div>
       ) : !goaled ? (
         <div>
-          <h2 className="mt-4 text-3xl font-semibold">Set the harvest goal</h2>
-          <p className="mt-2 text-lg">Pick a goal you can check, or write your own.</p>
+          <h2 className="mt-4 text-3xl font-semibold">{t("pastor.plant.goalTitle")}</h2>
+          <p className="mt-2 text-lg">{t("pastor.plant.goalLine")}</p>
           <button
             type="button"
             disabled={!winLine.trim()}
             className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40"
             onClick={() => setGoaled(true)}
           >
-            Continue
+            {t("pastor.continue")}
           </button>
           <div className="mt-3 grid gap-2">
             {goals.slice(0, 2).map((item) => (
@@ -188,31 +192,31 @@ function Plant({ id }: { id: string }) {
             ))}
           </div>
           <label className="mt-4 block text-sm font-semibold">
-            Harvest when
+            {t("pastor.plant.harvestWhen")}
             <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={winLine} placeholder={harvestHint} onChange={(event) => setWinLine(event.target.value)} />
           </label>
           <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => setWinLine(goals[0]?.line || harvestHint)}>
-            Help me write it
+            {t("pastor.plant.helpWrite")}
           </button>
-          {winLine.trim() ? null : <p className="mt-2 text-sm text-ink/60">Write what harvest looks like.</p>}
+          {winLine.trim() ? null : <p className="mt-2 text-sm text-ink/60">{t("pastor.plant.writeHarvest")}</p>}
         </div>
       ) : !need ? (
         <div className="mt-8 grid gap-3">
-          <p className="text-xl">What does it need first?</p>
+          <p className="text-xl">{t("pastor.plant.needFirst")}</p>
           <button type="button" className="min-h-16 rounded-3xl bg-white px-5 text-left text-lg font-semibold shadow-card" onClick={() => setNeed("voice")}>
-            Hear more from my people
+            {t("pastor.plant.hearMore")}
           </button>
           <button type="button" className="min-h-16 rounded-3xl bg-leaf px-5 text-left text-lg font-semibold text-white" onClick={() => setNeed("hands")}>
-            Gather helpers
+            {t("pastor.plant.gather")}
           </button>
         </div>
       ) : (
         <div className="mt-10">
           <p className="text-xl">
-            {name}. {need === "voice" ? "It needs more voices." : "It needs hands."}
+            {name}. {need === "voice" ? t("pastor.plant.needsVoices") : t("pastor.plant.needsHands")}
           </p>
           <button type="button" className="mt-8 min-h-16 rounded-full bg-leaf px-8 text-lg font-semibold text-white" onClick={() => void plant()}>
-            Plant
+            {t("pastor.plant.plant")}
           </button>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { refuse } from "@/lib/rate-limit";
 import { mentorOf } from "@/lib/auth";
 import { answerQuestion, keepAnswer, mentorQuestion, shareLesson } from "@/lib/mentor-store";
 import { loadChurch } from "@/lib/store";
@@ -29,9 +30,9 @@ async function view(mentorId: string, id: string) {
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const mentor = await mentorOf(request);
-  if (!mentor) return json({ error: "sign in" }, { status: 401 });
+  if (!mentor) return refuse(request, 401, "signIn", { error: "sign in" });
   const question = await view(mentor.id, id);
-  if (!question) return json({ error: "unknown" }, { status: 404 });
+  if (!question) return refuse(request, 404, "unknown", { error: "unknown" });
   return json(question);
 }
 
@@ -43,25 +44,25 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const mentor = await mentorOf(request);
-  if (!mentor) return json({ error: "sign in" }, { status: 401 });
+  if (!mentor) return refuse(request, 401, "signIn", { error: "sign in" });
   const question = await mentorQuestion(mentor.id, id);
-  if (!question) return json({ error: "unknown" }, { status: 404 });
+  if (!question) return refuse(request, 404, "unknown", { error: "unknown" });
   const body = (await request.json().catch(() => null)) as { op?: unknown; answer?: unknown; keep?: unknown; title?: unknown } | null;
 
   if (body?.op === "answer") {
     const answer = typeof body.answer === "string" ? body.answer.trim().slice(0, MAX_ANSWER) : "";
-    if (!answer) return json({ error: "Write an answer first." }, { status: 400 });
+    if (!answer) return refuse(request, 400, "writeAnswer");
     await answerQuestion(mentor.id, id, answer);
   } else if (body?.op === "keep" && typeof body.keep === "boolean") {
-    if (question.status !== "answered") return json({ error: "Answer it first." }, { status: 400 });
+    if (question.status !== "answered") return refuse(request, 400, "answerFirst");
     await keepAnswer(mentor.id, id, body.keep);
   } else if (body?.op === "share") {
-    if (!question.keep || !question.answer) return json({ error: "Mark the answer worth keeping first." }, { status: 400 });
+    if (!question.keep || !question.answer) return refuse(request, 400, "keepFirst");
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
-    if (!title) return json({ error: "Give the lesson a short title." }, { status: 400 });
+    if (!title) return refuse(request, 400, "lessonTitle");
     await shareLesson(id, title, question.answer);
   } else {
-    return json({ error: "op" }, { status: 400 });
+    return refuse(request, 400, "op", { error: "op" });
   }
   return json(await view(mentor.id, id));
 }

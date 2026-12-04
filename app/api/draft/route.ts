@@ -1,3 +1,4 @@
+import { refuse } from "@/lib/rate-limit";
 import { requireSteward, validChurchId } from "@/lib/auth";
 import { loadChurch } from "@/lib/store";
 import { draftContext, fallbackDraft } from "@/lib/step-draft";
@@ -13,13 +14,13 @@ export async function POST(request: Request) {
     tacticId?: string;
     step?: string;
   } | null;
-  if (!validChurchId(body?.churchId)) return json({ error: "missing" }, { status: 400 });
+  if (!validChurchId(body?.churchId)) return refuse(request, 400, "missing", { error: "missing" });
   const denied = await requireSteward(request, body.churchId);
   if (denied) return denied;
   const church = await loadChurch(body.churchId);
   const seed = church?.seeds.find((item) => item.id === body?.seedId);
   const step = body?.step?.trim() ?? "";
-  if (!church || !seed || !step) return json({ error: "missing" }, { status: 400 });
+  if (!church || !seed || !step) return refuse(request, 400, "missing", { error: "missing" });
   const tacticId = body?.tacticId || "written-request";
   const fallback = fallbackDraft(church, seed, step, tacticId);
   const live = await completeJson(
