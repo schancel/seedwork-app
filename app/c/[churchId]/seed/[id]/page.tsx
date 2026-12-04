@@ -2,9 +2,9 @@
 
 import { ParishTabs } from "@/components/ParishTabs";
 import { SeedStory } from "@/components/SeedStory";
-import { Seedling, stageLabel } from "@/components/Seedling";
-import { handsOn } from "@/lib/domain";
-import { openStep } from "@/lib/guidance";
+import { Seedling } from "@/components/Seedling";
+import { handsOn, stewardName } from "@/lib/domain";
+import { effortLabel, jumpTask, progressLine, taskProgress, tasksByEase, currentMilestone } from "@/lib/milestones";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -18,6 +18,8 @@ export default function ParishSeedPage() {
   const [whatsapp, setWhatsapp] = useState("");
   const [level, setLevel] = useState<"posted" | "help" | null>(null);
   const [done, setDone] = useState("");
+  const [joining, setJoining] = useState<string | null>(null);
+  const [joined, setJoined] = useState("");
 
   if (!ready || !church) return <main className="min-h-dvh bg-sand" />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -32,6 +34,17 @@ export default function ParishSeedPage() {
         <ParishTabs churchId={churchId} tab="garden" />
       </main>
     );
+  }
+
+  async function jump(taskId: string) {
+    const response = await fetch("/api/seed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ churchId, op: "task", seedId: seed!.id, taskId, nickname }),
+    });
+    const data = (await response.json()) as { done?: number; title?: string };
+    setJoined(typeof data.done === "number" ? `${data.done} signed up` : "You're in.");
+    setJoining(null);
   }
 
   async function join(kind: "posted" | "help" | "voice") {
@@ -51,12 +64,41 @@ export default function ParishSeedPage() {
       <Link href={`/c/${churchId}/garden`} className="text-sm font-semibold text-leaf">
         Garden
       </Link>
-      <div className="mt-4 flex flex-col items-center text-center">
-        <Seedling stage={seed.stage} size={160} />
-        <p className="text-sm font-semibold text-leaf">{stageLabel(seed.stage)}</p>
-        <h1 className="mt-2 text-3xl font-semibold">{seed.name}</h1>
-        <p className="mt-2 text-lg">{seed.summary}</p>
+      <div className="mt-4 text-center">
+        <h1 className="text-3xl font-semibold">{seed.name}</h1>
+        <p className="mt-2 text-lg font-semibold">{progressLine(seed)}</p>
+        <p className="mt-1 text-sm font-semibold tracking-[0.14em] text-leaf">WE ARE DOING IT</p>
       </div>
+      {(() => {
+        const now = currentMilestone(seed);
+        const tasks = tasksByEase(now?.tasks ?? []);
+        const easy = jumpTask(seed);
+        if (!now || !tasks.length) return null;
+        return (
+          <div className="mt-4 grid gap-2">
+            {tasks.map((task) => (
+              <div key={task.id} className="rounded-3xl bg-white p-4 shadow-card">
+                <p className="font-semibold">{task.title}</p>
+                <p className="text-sm text-ink/70">{effortLabel(task.effort)} · {taskProgress(task)}</p>
+                {task.signups.length ? <p className="text-sm">{task.signups.map((person) => stewardName(person.nickname)).join(", ")} {task.signups.length === 1 ? "is" : "are"} in</p> : null}
+                {task.finished ? null : joining === task.id ? (
+                  <div className="mt-2 grid gap-2">
+                    <input className="rounded-2xl border border-line px-3 py-3" placeholder="Nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} />
+                    <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white" disabled={!nickname.trim()} onClick={() => void jump(task.id)}>
+                      Confirm
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" className={`mt-2 min-h-12 w-full rounded-full font-semibold ${task.id === easy?.id ? "bg-leaf text-white" : "bg-sage"}`} onClick={() => setJoining(task.id)}>
+                    I'm in
+                  </button>
+                )}
+              </div>
+            ))}
+            {joined ? <p className="text-center text-lg">{joined}. You're in.</p> : null}
+          </div>
+        );
+      })()}
       {done ? (
         <div className="mt-4 text-center">
           <p className="text-lg">{done}</p>
@@ -74,7 +116,7 @@ export default function ParishSeedPage() {
               <button type="button" className="min-h-12 rounded-full bg-sage font-semibold" onClick={() => setLevel("posted")}>
                 Keep me posted
               </button>
-              <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white" onClick={() => setLevel("help")}>
+              <button type="button" className={`min-h-12 rounded-full font-semibold ${jumpTask(seed) ? "bg-sage" : "bg-leaf text-white"}`} onClick={() => setLevel("help")}>
                 Lend a hand
               </button>
             </>
@@ -91,7 +133,10 @@ export default function ParishSeedPage() {
           )}
         </div>
       )}
-      <SeedStory seed={seed} voices={church.voices} next={openStep(seed).text} />
+      <div className="mt-4 flex justify-center">
+        <Seedling stage={seed.stage} marks={seed.milestones.filter((item) => item.status === "done").length} size={96} />
+      </div>
+      <SeedStory seed={seed} voices={church.voices} next={currentMilestone(seed)?.title} />
       <ParishTabs churchId={churchId} tab="garden" />
     </main>
   );

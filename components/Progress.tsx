@@ -1,6 +1,6 @@
 "use client";
 
-import { PATH, handsRaised, pathIndex, stepsTaken, type Church, type Seed } from "@/lib/domain";
+import { PATH, handsRaised, milestonesReached, pathIndex, type Church, type Seed } from "@/lib/domain";
 
 export function Path({ seed }: { seed: Seed }) {
   const current = pathIndex(seed);
@@ -21,9 +21,30 @@ export function Contribution({ church, flash }: { church: Church; flash?: string
   const year = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
   return (
     <p className="text-[15px] font-medium text-ink/80">
-      Since {year} · {church.voices.length} voices · {handsRaised(church)} hands · {stepsTaken(church)} steps · {wins} wins
+      Since {year} · {church.voices.length} voices · {handsRaised(church)} hands · {milestonesReached(church)} milestones · {wins} wins
       {flash ? <span className="ml-2 font-semibold text-leaf">{flash}</span> : null}
     </p>
+  );
+}
+
+export function MilestoneLadder({ seed }: { seed: Seed }) {
+  const milestones = seed.milestones ?? [];
+  if (!milestones.length) return null;
+  return (
+    <ol className="mt-4 space-y-2" aria-label="Milestones">
+      {milestones.map((milestone) => {
+        const label = milestone.status === "done" ? "Done" : milestone.status === "now" ? "Now" : milestone.status === "proposed" ? "Proposed" : "Upcoming";
+        return (
+          <li key={milestone.id} className="flex gap-3">
+            <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${milestone.status === "done" ? "bg-leaf" : milestone.status === "now" || milestone.status === "proposed" ? "bg-leaf" : "bg-line"}`} />
+            <span>
+              <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{label}</span>
+              <span className={`block text-lg ${milestone.status === "next" ? "text-ink/50" : "font-semibold"}`}>{milestone.title}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

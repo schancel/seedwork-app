@@ -29,8 +29,47 @@ export type HarvestGoal = {
   /** How the church will know it happened. */
   measure: string;
   byWhen?: string;
-  /** One line, shown as Harvest when. */
+  /** One line, shown as Harvest when. The problem fully fixed, not a process step. */
   line: string;
+};
+
+export type Effort = "easy" | "medium" | "bigger";
+
+export type TaskSignup = {
+  id: string;
+  nickname: string;
+  at: number;
+};
+
+export type MilestoneTask = {
+  id: string;
+  title: string;
+  effort: Effort;
+  /** How many photos, neighbours, or people complete it. */
+  goal: number;
+  unit: string;
+  done: number;
+  signups: TaskSignup[];
+  tacticId?: string;
+  draft?: string;
+  /** The export marks a task done. Signups can still be listed. */
+  finished?: boolean;
+};
+
+/** done, the one in progress, the one waiting for the steward, or later. */
+export type MilestoneStatus = "done" | "now" | "proposed" | "next";
+
+export type Milestone = {
+  id: string;
+  /** 1-based place on the canonical path. */
+  n: number;
+  title: string;
+  status: MilestoneStatus;
+  tasks: MilestoneTask[];
+  origin?: "ai_proposed" | "steward_edited";
+  at?: number;
+  outcome?: Outcome;
+  note?: string;
 };
 
 export type SeedAction = {
@@ -68,6 +107,8 @@ export type Seed = {
   winLine: string;
   /** Structured harvest goal. The line matches winLine. */
   goal?: HarvestGoal;
+  /** Small achievable pieces. Each completed one grows the plant. */
+  milestones: Milestone[];
   stage: Stage;
   need: Need;
   action?: SeedAction;
@@ -81,8 +122,6 @@ export type Seed = {
   signups?: number;
   story?: string;
   history: HistoryEntry[];
-  /** Planned steps. A step already in the timeline is no longer next. */
-  plan?: string[];
   createdAt: number;
 };
 
@@ -141,7 +180,16 @@ export function isClosed(seed: Seed): boolean {
 }
 
 export function handsOn(seed: Seed): number {
-  return (seed.signups ?? 0) + seed.helpers.filter((helper) => helper.kind === "help").length;
+  const names = new Set<string>();
+  for (const milestone of seed.milestones ?? []) {
+    for (const task of milestone.tasks) {
+      for (const signup of task.signups) names.add(signup.nickname);
+    }
+  }
+  for (const helper of seed.helpers) {
+    if (helper.kind === "help") names.add(helper.nickname);
+  }
+  return names.size;
 }
 
 /** Drop the simulated-demo prefix for display. The stored text keeps it. */
@@ -247,11 +295,26 @@ export function groupedQuotes(voices: Voice[], limit: number): QuoteGroup[] {
 }
 
 export function handsRaised(church: Church): number {
-  return church.seeds.reduce((sum, seed) => sum + handsOn(seed), 0);
+  const names = new Set<string>();
+  for (const seed of church.seeds) {
+    for (const milestone of seed.milestones ?? []) {
+      for (const task of milestone.tasks) {
+        for (const signup of task.signups) names.add(signup.nickname);
+      }
+    }
+    for (const helper of seed.helpers) {
+      if (helper.kind === "help") names.add(helper.nickname);
+    }
+  }
+  return names.size;
 }
 
 export function stepsTaken(church: Church): number {
   return church.seeds.reduce((sum, seed) => sum + seed.history.filter((entry) => entry.kind === "step").length, 0);
+}
+
+export function milestonesReached(church: Church): number {
+  return church.seeds.reduce((sum, seed) => sum + (seed.milestones ?? []).filter((item) => item.status === "done").length, 0);
 }
 
 export function outcomeCopy(outcome: Outcome): { title: string; sentence: string } {

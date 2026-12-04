@@ -17,7 +17,7 @@ Copy `.env.example` to `.env.local` only if you want live model calls. `TFF_API_
 
 ## Simulated history
 
-`demo/history/export.json` is a copy of the seedwork-brain bundle (`cursor/seedwork-brain-initial-a327`, schema in `demo/history/SCHEMA.md`). It is simulated demo data for Hills Community Church, January 2024 to December 2026: 40 seeds, 680 voices, a steward handover in March 2025, and the bundle's stats. Every voice is marked simulated. The app maps that bundle into its own church shape. If the file is missing or cannot be read, `lib/demo-history.ts` fills a smaller fallback. Real playbook cases are only the markdown under `brain/playbook`. This bundle is not a source of facts.
+`demo/history/export.json` is a copy of the seedwork-brain bundle (`cursor/seedwork-brain-initial-a327`, schema_version 2, see `demo/history/SCHEMA.md`). It is simulated demo data for Hills Community Church, January 2024 to 3 December 2026: 40 seeds, 660 voices, 237 milestones the steward marked done, and 552 task signups. Every voice is marked simulated. The app reads that file only. Real playbook cases are only the markdown under `brain/playbook`. This bundle is not a source of facts.
 
 ## Screenshot list
 

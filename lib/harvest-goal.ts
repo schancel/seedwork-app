@@ -11,22 +11,22 @@ const LINES: Record<string, HarvestGoal[]> = {
   ],
   sewage: [
     { who: "City of Harare", what: "the broken sewer line", measure: "the named manholes stay closed after two rains", byWhen: "after two rains", line: "The named manholes stay closed after two rains" },
-    { who: "Harare Water", what: "the burst list", measure: "a dated list is accepted and a crew is named", line: "Harare Water accepts the burst list and names a crew" },
+    { who: "Harare Water", what: "the repaired sewer", measure: "the burst stays dry for seven days after the repair", line: "The broken sewer line is repaired and stays dry" },
   ],
   ambulance: [
     { who: "City of Harare", what: "a working ambulance", measure: "one car answers a night call from this suburb", line: "One working ambulance answers a night call from this suburb" },
-    { who: "City of Harare", what: "the fleet answer", measure: "a written count of working vehicles is given", line: "The city gives a written count of working ambulances" },
+    { who: "City of Harare", what: "emergency cover", measure: "a night call from this suburb gets an ambulance", line: "This suburb has a working ambulance at night" },
   ],
   medicine: [
     { who: "City Health", what: "essential clinic medicines", measure: "the named list is on the shelf for 4 weeks", byWhen: "4 weeks", line: "The named medicines stay on the clinic shelf for 4 weeks" },
-    { who: "the clinic", what: "an October stock count", measure: "the count is accepted in writing", line: "City Health accepts a written count of the clinic shelf" },
+    { who: "the clinic", what: "the clinic shelf", measure: "the essential list is on the shelf", line: "The clinic shelf holds the essential medicines" },
   ],
   wetlands: [
     { who: "the City of Harare", what: "the vlei edge", measure: "no new plots are marked for 8 weeks", byWhen: "8 weeks", line: "No new plots are marked on the vlei edge for 8 weeks" },
-    { who: "the Environmental Management Agency", what: "the Ramsar boundary", measure: "a written note confirms the edge is protected", line: "EMA confirms in writing that the vlei edge stays protected" },
+    { who: "the Environmental Management Agency", what: "the vlei edge", measure: "the edge stays free of new building", line: "The vlei edge stays free of new building" },
   ],
   power: [
-    { who: "the power utility", what: "the clinic feeder", measure: "two fault logs receive a reference number", line: "Two clinic-road fault logs receive a utility reference number" },
+    { who: "the power utility", what: "night power on the clinic road", measure: "the lights stay on for 14 nights", byWhen: "14 nights", line: "The clinic road keeps its power at night" },
     { who: "the power utility", what: "night lighting", measure: "the clinic road stays lit for 14 nights", byWhen: "14 nights", line: "The clinic road stays lit for 14 nights in a row" },
   ],
   refuse: [
@@ -34,12 +34,12 @@ const LINES: Record<string, HarvestGoal[]> = {
     { who: "City of Harare", what: "the paid collection day", measure: "the weekday on the receipt is kept for a month", byWhen: "1 month", line: "The paid refuse day is kept for a full month" },
   ],
   roads: [
-    { who: "City of Harare", what: "the clinic road", measure: "a car can pass after two rains", byWhen: "after two rains", line: "A car can reach the clinic after two rains" },
-    { who: "the ward office", what: "the worst streets", measure: "three streets are on the written works list", line: "Three worst streets are on the ward works list" },
+    { who: "City of Harare", what: "the clinic road", measure: "a car can pass after two rains", byWhen: "after two rains", line: "The clinic road is repaired" },
+    { who: "the ward office", what: "the worst streets", measure: "three streets stay passable after rain", line: "The three worst streets are passable after rain" },
   ],
   "school-fees": [
-    { who: "the school", what: "the levy", measure: "a learner sent home is back in class the same week", line: "The school takes the levy in instalments and the learner stays in class" },
-    { who: "the school", what: "a payment plan", measure: "the plan is written down and the test is sat", line: "A written payment plan lets the learner sit the test" },
+    { who: "the school", what: "the levy", measure: "a learner sent home is back in class the same week", line: "The learner stays in class" },
+    { who: "the school", what: "the test", measure: "the learner sits the test", line: "The learner stays in class and sits the test" },
   ],
 };
 

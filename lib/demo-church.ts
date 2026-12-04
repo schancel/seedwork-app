@@ -1,6 +1,5 @@
 /**
  * Hills demo entry.
- * The dataset is the vendored file demo/history/export.json.
- * demo-history.ts is only the fallback when that file cannot be read.
+ * The dataset is the vendored file demo/history/export.json (schema_version 2).
  */
 export { buildDemoChurch, historyStamp } from "./import-history";

@@ -1,6 +1,7 @@
 import { getChurch, saveChurch } from "@/lib/cache";
 import { outcomeCopy, type Outcome } from "@/lib/domain";
 import { goalFromLine } from "@/lib/harvest-goal";
+import { approveMilestone, completeMilestone, freshPlan, joinTask } from "@/lib/milestones";
 import { completeJson } from "@/lib/llm";
 import { publishNote } from "@/lib/sign";
 import { NextResponse } from "next/server";
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
     nickname?: string;
     whatsapp?: string;
     kind?: "posted" | "help";
+    taskId?: string;
   } | null;
   const church = body?.churchId ? getChurch(body.churchId) : null;
   if (!church || !body) return NextResponse.json({ error: "missing" }, { status: 400 });
@@ -49,8 +51,9 @@ export async function POST(request: Request) {
       byWhen: body.goal?.byWhen?.trim() || undefined,
       line: winLine || topic.title,
     };
+    const id = `seed-${Date.now().toString(36)}`;
     const seed = {
-      id: `seed-${Date.now().toString(36)}`,
+      id,
       topicId: topic.id,
       name: (body.name || topic.title).trim(),
       summary: topic.summary,
@@ -67,6 +70,7 @@ export async function POST(request: Request) {
           text: `Planted. Harvest when: ${winLine || topic.title}.`,
         },
       ],
+      milestones: freshPlan(id, Date.now()),
       createdAt: Date.now(),
     };
     church.seeds.unshift(seed);
@@ -83,6 +87,22 @@ export async function POST(request: Request) {
   const seed = church.seeds.find((item) => item.id === body.seedId);
   if (!seed) return NextResponse.json({ error: "seed" }, { status: 404 });
 
+  if (body.op === "approve") {
+    const title = body.text?.trim();
+    const milestone = approveMilestone(seed, title);
+    if (!milestone) return NextResponse.json({ error: "milestone" }, { status: 400 });
+    saveChurch(church);
+    void publishNote(church.id, "step", `${seed.name}: approved ${milestone.title}`);
+    return NextResponse.json({ church, milestone });
+  }
+
+  if (body.op === "task") {
+    const task = joinTask(seed, body.taskId || "", body.nickname || "A neighbour");
+    if (!task) return NextResponse.json({ error: "task" }, { status: 400 });
+    saveChurch(church);
+    return NextResponse.json({ church, done: task.done, goal: task.goal, unit: task.unit, title: task.title });
+  }
+
   if (body.op === "action") {
     const text = (body.text || "A next step").trim();
     seed.action = {
@@ -90,6 +110,12 @@ export async function POST(request: Request) {
       text,
       draft: body.draft?.trim() || `You’re invited. ${text} ${church.name}.`,
     };
+    if (body.taskId) {
+      for (const milestone of seed.milestones ?? []) {
+        const task = milestone.tasks.find((item) => item.id === body.taskId);
+        if (task) task.draft = seed.action.draft;
+      }
+    }
     saveChurch(church);
     void publishNote(church.id, "step", `${seed.name}: ${text}`);
     return NextResponse.json({ church });
@@ -168,7 +194,8 @@ export async function POST(request: Request) {
     const bare = /^(worked|partly|didnt|didn't|did not)$/i.test(note);
     const summary = bare || !note ? copy.sentence : note;
     const previous = seed.stage;
-    seed.stage = seed.stage === "seed" ? "sprout" : seed.stage === "sprout" ? "plant" : seed.stage;
+    completeMilestone(seed, outcome, summary);
+    seed.stage = seed.stage === "harvest" ? "harvest" : seed.stage === "seed" ? "sprout" : seed.stage === "sprout" ? "plant" : "plant";
     seed.history.push({ id: `step-${Date.now().toString(36)}`, at: Date.now(), kind: "step", text: summary, outcome });
     church.lessons.unshift({
       id: `lesson-${Date.now().toString(36)}`,

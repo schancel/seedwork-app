@@ -60,6 +60,12 @@ function Happened({ churchId }: { churchId: string }) {
         <Seedling stage={grown} pulse size={240} />
         <p className="mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-leaf">{copy.title}</p>
         <h1 className="mt-3 text-5xl font-semibold">{copy.sentence}</h1>
+        {outcome === "worked" ? (
+          <>
+            <p className="mt-4 text-sm font-semibold tracking-[0.18em] text-leaf">WE ARE DOING IT</p>
+            <p className="mt-2 text-xl">The plant grew.</p>
+          </>
+        ) : null}
         <Link href={`/pastor/seed/${params.id}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
           Choose the next step
         </Link>

@@ -34,13 +34,10 @@ function alreadyLogged(seed: Seed, text: string): boolean {
   });
 }
 
-export function remainingPlan(seed: Seed): string[] {
-  return (seed.plan ?? []).filter((step) => !alreadyLogged(seed, step));
-}
-
 export function openStep(seed: Seed): Offer {
-  const next = remainingPlan(seed)[0];
-  if (next) return { tacticId: "written-request", text: next };
+  const milestone = seed.milestones?.find((item) => item.status === "now") ?? seed.milestones?.find((item) => item.status === "proposed");
+  const task = milestone?.tasks[0];
+  if (task) return { tacticId: task.tacticId || "written-request", text: task.title };
   if (seed.action && !alreadyLogged(seed, seed.action.text)) {
     return { tacticId: seed.action.tacticId, text: seed.action.text };
   }

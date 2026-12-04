@@ -36,7 +36,7 @@ function load(): Bag {
     if (fs.existsSync(FILE)) {
       const parsed = JSON.parse(fs.readFileSync(FILE, "utf8")) as Bag;
       const hills = parsed?.churches?.hills;
-      if (hills && hills.demoVersion === 3 && parsed.historyStamp === stampNow) return parsed;
+      if (hills && hills.demoVersion === 4 && parsed.historyStamp === stampNow) return parsed;
     }
   } catch {
     /* reseed */

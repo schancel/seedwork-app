@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     "chat",
     JSON.stringify({
       instruction:
-        "Suggest 2 concrete harvest goals for one church seed. Use the voices, the law, the responsible office, and similar past harvests. Each needs who delivers, what, a check anyone can verify, and one line. Community care only. Never oppose the government. Return JSON {\"goals\":[{\"who\":\"\",\"what\":\"\",\"measure\":\"\",\"byWhen\":\"\",\"line\":\"\"}]}",
+        "Suggest 2 harvest goals for one church seed. A harvest goal is the problem fully fixed, never a process step such as writing a letter or holding a meeting. Use the voices, the law, the responsible office, and similar past harvests. Each needs who delivers, what, a check anyone can verify, and one line. Community care only. Never oppose the government. Return JSON {\"goals\":[{\"who\":\"\",\"what\":\"\",\"measure\":\"\",\"byWhen\":\"\",\"line\":\"\"}]}",
       topicId,
       law: box.law[0] ?? "",
       office: box.who[0] ?? "",

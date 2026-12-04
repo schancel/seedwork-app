@@ -1,29 +1,17 @@
 /**
  * Loads simulated church history from the vendored copy at demo/history/export.json.
  * That file is the seedwork-brain bundle (schema in demo/history/SCHEMA.md).
- * It is not fetched at runtime. If it is missing or unreadable, the built-in
- * generator is the fallback. Field names from nearby schemas are still accepted.
+ * It is not fetched at runtime. Schema version 2 is required.
  */
 import fs from "node:fs";
 import path from "node:path";
-import type { Church, Handover, HistoryEntry, HistoryKind, Lesson, Outcome, Seed, Stage, Voice } from "./domain";
-import { generateSimulatedChurch } from "./demo-history";
-import { placeLabel, prettyWhen, stewardName } from "./domain";
-import { backfillGoal } from "./harvest-goal";
+import { placeLabel, prettyWhen, stewardName, type Church, type Handover, type HistoryEntry, type HistoryKind, type Lesson, type Milestone, type MilestoneTask, type Outcome, type Seed, type Stage, type Voice } from "./domain";
+import { backfillGoal, goalFromLine } from "./harvest-goal";
+import { proposeNext, stageFromMilestones } from "./milestones";
 import { TOPICS, canonicalTopic, matchTopic } from "./topics";
 
 /** Demo history stops on 3 Dec 2026. Later bundle dates are not shown as if they happened. */
 const HISTORY_CUTOFF = Date.UTC(2026, 11, 3, 23, 59, 59);
-
-const ACTIVE_SHAPE: Record<string, { stage: Stage; need: "voice" | "hands" }> = {
-  "hcc-2026-34-clean": { stage: "seed", need: "voice" },
-  "hcc-2026-35-sewage": { stage: "plant", need: "hands" },
-  "hcc-2026-36-ambulances": { stage: "sprout", need: "hands" },
-  "hcc-2026-37-health": { stage: "sprout", need: "hands" },
-  "hcc-2026-38-refuse": { stage: "plant", need: "hands" },
-  "hcc-2026-39-roads": { stage: "seed", need: "hands" },
-  "hcc-2026-40-electricity": { stage: "sprout", need: "hands" },
-};
 
 function ordinal(n: number): string {
   const suffix = n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th";
@@ -36,23 +24,12 @@ function presentGarden(seeds: Seed[], voices: Voice[]): void {
     const count = (seen.get(seed.name) ?? 0) + 1;
     seen.set(seed.name, count);
     if (count > 1) seed.name = `${seed.name} · ${ordinal(count)} round`;
-    const shape = ACTIVE_SHAPE[seed.id];
-    if (shape && seed.stage !== "harvest" && !seed.closed) {
-      seed.stage = shape.stage;
-      seed.need = shape.need;
-    }
   }
-  const voicesByTopic = new Map<string, number>();
-  for (const voice of voices) voicesByTopic.set(voice.topicId, (voicesByTopic.get(voice.topicId) ?? 0) + 1);
-  const seedsByTopic = new Map<string, number>();
-  for (const seed of seeds) seedsByTopic.set(seed.topicId, (seedsByTopic.get(seed.topicId) ?? 0) + 1);
   for (const seed of seeds) {
-    const topicVoices = Math.max(1, voicesByTopic.get(seed.topicId) ?? 1);
-    const share = Math.max(1, seedsByTopic.get(seed.topicId) ?? 1);
-    seed.signups = Math.max(1, Math.min(Math.floor(topicVoices * 0.45), Math.round((topicVoices * 0.4) / share)));
     const goal = backfillGoal(seed);
     seed.goal = goal;
     seed.winLine = goal.line;
+    proposeNext(seed);
   }
 }
 
@@ -64,7 +41,7 @@ export function historyStamp(): string {
   try {
     if (fs.existsSync(VENDORED)) {
       const stat = fs.statSync(VENDORED);
-      return `vendored:v7:${stat.size}:${stat.mtimeMs}`;
+      return `vendored:v9:${stat.size}:${stat.mtimeMs}`;
     }
   } catch {
     /* fall through */
@@ -73,18 +50,11 @@ export function historyStamp(): string {
 }
 
 export function buildDemoChurch(now = Date.now()): Church {
-  const loaded = readExport(now);
-  return loaded ?? generateSimulatedChurch(now);
-}
-
-function readExport(now: number): Church | null {
-  try {
-    if (!fs.existsSync(VENDORED)) return null;
-    const raw = JSON.parse(fs.readFileSync(VENDORED, "utf8")) as unknown;
-    return normalizeHistory(raw, now);
-  } catch {
-    return null;
-  }
+  if (!fs.existsSync(VENDORED)) throw new Error("Missing demo/history/export.json");
+  const raw = JSON.parse(fs.readFileSync(VENDORED, "utf8")) as unknown;
+  const church = normalizeHistory(raw, now);
+  if (!church) throw new Error("demo/history/export.json must be schema_version 2");
+  return church;
 }
 
 export function normalizeHistory(raw: unknown, now = Date.now()): Church | null {
@@ -111,7 +81,7 @@ export function normalizeHistory(raw: unknown, now = Date.now()): Church | null 
     pubkey: "",
     demo: true,
     simulated: true,
-    demoVersion: 3,
+    demoVersion: 4,
     since,
     handover: normalizeHandover(churchBlock.handover ?? root.handover),
     topics: TOPICS,
@@ -130,10 +100,10 @@ const PHOTO: Record<string, string> = {
 };
 
 function fromBrainBundle(root: Loose, now: number): Church | null {
-  const version = root.schema_version;
+  const version = String(root.schema_version ?? "");
   const seeds = asArray(root.seeds);
   const first = asRecord(seeds[0]);
-  const looksLikeBundle = (version === "1" || version === 1) && first && ("win_line" in first || "happened" in first);
+  const looksLikeBundle = version === "2" && first && ("harvest_goal" in first || "milestones" in first);
   if (!looksLikeBundle) return null;
 
   const mappedSeeds = seeds.map((row, index) => brainSeed(row, index, now)).filter((seed): seed is Seed => Boolean(seed));
@@ -153,7 +123,7 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
     pubkey: "",
     demo: true,
     simulated: root.simulated !== false,
-    demoVersion: 3,
+    demoVersion: 4,
     since: pickTime(period, ["start"], Date.UTC(2024, 0, 8)),
     handover:
       previous && current && previous !== current
@@ -178,50 +148,23 @@ function brainSeed(row: unknown, index: number, now: number): Seed | null {
   if (!name) return null;
   const topicId = canonicalTopic(pickString(item, ["topic", "topicId"]), name);
   const status = pickString(item, ["status"]).toLowerCase();
-  const stages = asArray(item.stages).map((entry) => asRecord(entry)).filter((entry): entry is Loose => Boolean(entry));
-  const stage = brainStage(status, stages);
   const closed = status === "partial" ? "partial" : status === "failed" ? "failed" : status === "abandoned" ? "abandoned" : undefined;
   const started = pickTime(item, ["started", "createdAt"], Date.UTC(2024, 0, 8));
-  const history: HistoryEntry[] = [];
-  const plan: string[] = [];
-  const keep = (at: number) => at <= HISTORY_CUTOFF;
-  stages.forEach((entry, entryIndex) => {
-    const stageName = pickString(entry, ["stage"]);
-    const text = pickString(entry, ["note"], stageName || "A stage");
-    const at = pickTime(entry, ["date", "at"], started);
-    if (!keep(at)) return;
+  const line = pickString(item, ["harvest_goal", "win_line", "winLine"], name);
+  const milestones = v2Milestones(item.milestones, pickString(item, ["id"], `import-seed-${index}`));
+  const history: HistoryEntry[] = [
+    { id: `b-${index}-planted`, at: Math.min(started, HISTORY_CUTOFF), kind: "planted", text: `Planted. Harvest when: ${line}` },
+  ];
+  for (const milestone of milestones) {
+    if (milestone.status !== "done" || !milestone.at || milestone.at > HISTORY_CUTOFF) continue;
     history.push({
-      id: `b-${index}-stage-${entryIndex}`,
-      at,
-      kind: stageName === "harvest" ? "harvest" : stageName === "seed" ? "planted" : "step",
-      text: stageName === "seed" ? `Planted. Harvest when: ${pickString(item, ["win_line", "winLine"], name)}` : text,
-    });
-  });
-  asArray(item.steps).forEach((entry, entryIndex) => {
-    const step = asRecord(entry);
-    if (!step) return;
-    const text = pickString(step, ["step", "text", "note"]);
-    if (!text) return;
-    plan.push(text);
-    const at = pickTime(step, ["date", "at"], started);
-    if (!keep(at)) return;
-    history.push({ id: `b-${index}-step-${entryIndex}`, at, kind: "step", text });
-  });
-  asArray(item.happened).forEach((entry, entryIndex) => {
-    const step = asRecord(entry);
-    if (!step) return;
-    const text = pickString(step, ["note", "text"]);
-    if (!text) return;
-    const at = pickTime(step, ["date", "at"], started);
-    if (!keep(at)) return;
-    history.push({
-      id: `b-${index}-happened-${entryIndex}`,
-      at,
+      id: `${milestone.id}-happened`,
+      at: milestone.at,
       kind: "step",
-      text,
-      outcome: normalizeOutcome(pickString(step, ["result", "outcome"])),
+      text: milestone.note || milestone.title,
+      outcome: milestone.outcome,
     });
-  });
+  }
   const fallow = asRecord(item.fallow);
   let fallowUntil: number | null = null;
   let fallowNote: string | undefined;
@@ -234,42 +177,99 @@ function brainSeed(row: unknown, index: number, now: number): Seed | null {
   }
   const replant = asRecord(item.replant);
   if (replant) {
-    const replantAt = pickTime(replant, ["date", "at"], started);
-    if (replantAt <= HISTORY_CUTOFF) {
-      history.push({
-        id: `b-${index}-replant`,
-        at: replantAt,
-        kind: "replant",
-        text: pickString(replant, ["why", "note"], "Replanted."),
-      });
-    }
+    history.push({
+      id: `b-${index}-replant`,
+      at: Math.min(started, HISTORY_CUTOFF),
+      kind: "replant",
+      text: pickString(replant, ["why", "note"], "Replanted."),
+    });
   }
-  if (!history.length) history.push({ id: `b-${index}-planted`, at: started, kind: "planted", text: `Planted. ${name}` });
+  if (status === "harvested") history.push({ id: `b-${index}-harvest`, at: history.at(-1)?.at ?? started, kind: "harvest", text: line });
   const area = placeLabel(pickString(item, ["area"]));
-  const winLine = pickString(item, ["win_line", "winLine"], name);
   const seed: Seed = {
     id: pickString(item, ["id"], `import-seed-${index}`),
     topicId,
     name,
-    summary: area ? `${area}. ${winLine}` : winLine,
-    winLine,
-    stage: closed ? stage : status === "harvested" ? "harvest" : stage,
+    summary: area ? `${area}. ${line}` : line,
+    winLine: line,
+    goal: { ...goalFromLine(topicId, line), line, measure: line },
+    milestones,
+    stage: stageFromMilestones(status, milestones),
     need: "hands",
-    signups: typeof item.cultivators === "number" ? item.cultivators : undefined,
     helpers: [],
-    story: status === "harvested" ? winLine : closed ? pickString(item, ["win_line"], name) : undefined,
+    story: status === "harvested" || closed ? line : undefined,
     closed,
     fallowUntil,
     fallowNote,
-    plan,
     history: history.sort((a, b) => a.at - b.at),
     createdAt: Math.min(started, HISTORY_CUTOFF),
   };
-  const next = plan.find((step) => !history.some((entry) => entry.text.toLowerCase().includes(step.toLowerCase())));
-  if (!closed && seed.stage !== "harvest" && next) {
-    seed.action = { tacticId: "written-request", text: next, draft: next };
-  }
   return seed;
+}
+
+function v2Milestones(raw: unknown, seedId: string): Milestone[] {
+  const rows = asArray(raw).map((entry) => asRecord(entry)).filter((entry): entry is Loose => Boolean(entry));
+  rows.sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0));
+  let proposed = false;
+  return rows.map((row, index) => {
+    const marked = row.steward_marked_done === true;
+    const approved = row.steward_approved === true;
+    let status: Milestone["status"] = "next";
+    if (marked) status = "done";
+    else if (approved) status = "now";
+    else if (!proposed) {
+      status = "proposed";
+      proposed = true;
+    }
+    const n = typeof row.order === "number" ? row.order : index + 1;
+    const id = `${seedId}-${pickString(row, ["id"], `m${n}`)}`;
+    const completed = pickTime(row, ["completed"], 0);
+    const started = pickTime(row, ["started"], 0);
+    const origin = pickString(row, ["origin"]) === "steward_edited" ? "steward_edited" : "ai_proposed";
+    return {
+      id,
+      n,
+      title: pickString(row, ["name", "title"], `Milestone ${n}`),
+      status,
+      origin,
+      tasks: v2Tasks(row.tasks, id),
+      at: completed || started || undefined,
+      outcome: marked ? normalizeOutcome(pickString(row, ["outcome"])) : undefined,
+      note: pickString(row, ["what_happened", "note"]) || undefined,
+    };
+  });
+}
+
+function v2Tasks(raw: unknown, milestoneId: string): MilestoneTask[] {
+  return asArray(raw).map((entry, index) => {
+    const task = asRecord(entry);
+    const title = task ? pickString(task, ["name", "title"], "Task") : "Task";
+    const names = task && Array.isArray(task.signups) ? task.signups.filter((name): name is string => typeof name === "string") : [];
+    const effortName = (task ? pickString(task, ["effort"]) : "").toLowerCase();
+    const effort = effortName === "easy" ? "easy" : effortName === "bigger" ? "bigger" : "medium";
+    const finished = task?.done === true;
+    return {
+      id: `${milestoneId}-${task ? pickString(task, ["id"], `t${index}`) : `t${index}`}`,
+      title,
+      effort,
+      goal: Math.max(1, names.length),
+      unit: "people",
+      done: names.length,
+      finished,
+      tacticId: /letter|report|follow-up|follow up/.test(title.toLowerCase())
+        ? "written-request"
+        : /meeting|attend|hall/.test(title.toLowerCase())
+          ? "community-meeting"
+          : /delegat|councillor|office/.test(title.toLowerCase())
+            ? "ward-meeting-request"
+            : "record-the-dates",
+      signups: names.map((nickname, signupIndex) => ({
+        id: `${milestoneId}-s${index}-${signupIndex}`,
+        nickname,
+        at: 0,
+      })),
+    };
+  });
 }
 
 function brainVoice(row: unknown, index: number, now: number): Voice | null {
@@ -358,6 +358,7 @@ function normalizeSeed(row: unknown, index: number, now: number): Seed | null {
     closed,
     fallowUntil: fallowUntil > 0 ? fallowUntil : null,
     fallowNote: pickString(item, ["fallowNote", "restNote"]) || undefined,
+    milestones: [],
     history,
     createdAt,
   };

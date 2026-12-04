@@ -3,6 +3,7 @@
 import { ParishTabs } from "@/components/ParishTabs";
 import { Seedling } from "@/components/Seedling";
 import { growingSeeds, harvestedSeeds } from "@/lib/domain";
+import { jumpTask } from "@/lib/milestones";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -114,6 +115,7 @@ export default function MyVoicePage() {
       {memory && !composing && !result ? (
         <Link href={memory.seedId ? `/c/${churchId}/seed/${memory.seedId}` : `/c/${churchId}/garden`} className="mt-4 block rounded-3xl bg-white p-4 shadow-card">
           <span className="text-xs font-semibold uppercase tracking-widest text-leaf">Since you spoke</span>
+          <span className="mt-1 block text-lg">The seed you raised just grew.</span>
           <span className="mt-1 block text-lg">Your voice joined {memory.others} others. {memory.note}</span>
         </Link>
       ) : null}
@@ -133,6 +135,7 @@ export default function MyVoicePage() {
               <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className="flex flex-col items-center rounded-3xl bg-white p-2 text-center shadow-card">
                 <Seedling stage={seed.stage} size={72} />
                 <span className="mt-1 line-clamp-2 text-xs font-semibold">{seed.name}</span>
+                {jumpTask(seed) ? <span className="mt-1 text-[11px] font-semibold text-leaf">Jump in</span> : null}
               </Link>
             ))}
           </div>

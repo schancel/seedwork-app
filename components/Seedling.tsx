@@ -1,6 +1,6 @@
 import type { Stage } from "@/lib/domain";
 
-export function Seedling({ stage, pulse = false, size = 180 }: { stage: Stage; pulse?: boolean; size?: number }) {
+export function Seedling({ stage, pulse = false, size = 180, marks = 0 }: { stage: Stage; pulse?: boolean; size?: number; marks?: number }) {
   return (
     <svg
       width={size}
@@ -38,6 +38,8 @@ export function Seedling({ stage, pulse = false, size = 180 }: { stage: Stage; p
           <path d="M100 132 C74 128 58 116 64 100 C80 108 92 118 100 130 Z" fill="#3E9A5A" />
         </>
       ) : null}
+      {marks >= 5 && stage !== "seed" ? <path d="M100 90 C82 78 70 64 76 52 C90 58 98 74 100 88 Z" fill="#8FD0A4" /> : null}
+      {marks >= 7 && stage !== "seed" ? <circle cx="124" cy="78" r="5" fill="#E7B84A" /> : null}
       {stage === "harvest" ? (
         <>
           <path d="M100 96 C118 78 138 70 146 58 C128 66 112 80 102 96 Z" fill="#8FD0A4" />

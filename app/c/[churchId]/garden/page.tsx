@@ -4,6 +4,7 @@ import { ParishTabs } from "@/components/ParishTabs";
 import { Contribution } from "@/components/Progress";
 import { Seedling, stageLabel } from "@/components/Seedling";
 import { handsOn, harvestAt, isClosed, isResting, voiceCount } from "@/lib/domain";
+import { jumpTask, progressLine } from "@/lib/milestones";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -19,6 +20,7 @@ export default function GardenPage() {
   return (
     <main className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-6">
       <h1 className="text-3xl font-semibold">Garden</h1>
+      <p className="mt-1 text-sm font-semibold tracking-[0.14em] text-leaf">WE ARE DOING IT</p>
       <p className="mt-2 text-lg font-semibold text-leaf">{wins.length} wins since {year}</p>
       <div className="mt-2">
         <Contribution church={church} />
@@ -33,7 +35,7 @@ export default function GardenPage() {
               <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{stageLabel(seed.stage)}</span>
               <span className="block font-semibold">{seed.name}</span>
               <span className="mt-1 block text-sm text-leaf">
-                {isResting(seed) ? `Resting until ${new Date(seed.fallowUntil || 0).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : seed.need === "voice" ? "Needs your voice" : "Needs hands"}
+                {isResting(seed) ? `Resting until ${new Date(seed.fallowUntil || 0).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : jumpTask(seed) ? `Jump in · ${jumpTask(seed)?.title}` : progressLine(seed)}
               </span>
               <span className="block text-sm text-ink/70">
                 {voiceCount(church, seed.topicId)} voices · {handsOn(seed)} {handsOn(seed) === 1 ? "hand" : "hands"}

@@ -1,4 +1,6 @@
+import { MilestoneLadder } from "@/components/Progress";
 import { entryText, groupedQuotes, outcomeCopy, spoken, type Seed, type Voice } from "@/lib/domain";
+import { progressLine } from "@/lib/milestones";
 import { topicScore } from "@/lib/topics";
 
 function when(at: number): string {
@@ -19,6 +21,8 @@ export function SeedStory({ seed, voices, next }: { seed: Seed; voices: Voice[];
       <li>
         <p className="text-lg">We'll harvest when {seed.goal?.line || seed.winLine}.</p>
         {seed.goal ? <p className="mt-1 text-sm text-ink/70">Check: {seed.goal.measure}</p> : null}
+        <p className="mt-2 text-lg font-semibold">{progressLine(seed)}</p>
+        <MilestoneLadder seed={seed} />
       </li>
       <li>
         <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Voices</p>

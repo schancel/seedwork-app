@@ -3,12 +3,13 @@
 import { PastorFrame } from "@/components/PastorFrame";
 import { outcomeCopy } from "@/lib/domain";
 import { pastorNext } from "@/lib/guidance";
+import { doneCount, focusMilestone, jumpTask, taskProgress } from "@/lib/milestones";
 import { topicById } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 
 const WEEK_END = Date.UTC(2026, 11, 3, 23, 59, 59);
-const WEEK_START = WEEK_END - 7 * 86400000;
+const WEEK_START = Date.UTC(2026, 10, 26);
 
 export default function PastorHome() {
   return <PastorFrame>{(id) => <Home id={id} />}</PastorFrame>;
@@ -44,6 +45,45 @@ function Home({ id }: { id: string }) {
           <span className="block text-lg font-semibold">{loudest[1]} new voices on {topicById(loudest[0]).title.toLowerCase()}</span>
         </Link>
       ) : null}
+      <section className="mt-4 w-full rounded-3xl bg-white px-6 py-5 text-left shadow-card">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">Milestones this week</h2>
+        <ul className="mt-2 space-y-2">
+          {church.seeds.flatMap((seed) =>
+            (seed.milestones ?? [])
+              .filter((milestone) => milestone.status === "done" && typeof milestone.at === "number" && milestone.at >= WEEK_START && milestone.at <= WEEK_END)
+              .map((milestone) => (
+                <li key={milestone.id}>
+                  <Link href={`/pastor/seed/${seed.id}`} className="font-semibold">
+                    {seed.name}: {milestone.title}
+                  </Link>
+                </li>
+              )),
+          )}
+        </ul>
+      </section>
+      <section className="mt-3 w-full rounded-3xl bg-white px-6 py-5 text-left shadow-card">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">Across the garden</h2>
+        <ul className="mt-2 space-y-2">
+          {church.seeds
+            .filter((seed) => seed.stage !== "harvest" && !seed.closed)
+            .slice(0, 4)
+            .map((seed) => {
+              const focus = focusMilestone(seed);
+              const task = jumpTask(seed);
+              return (
+                <li key={seed.id}>
+                  <Link href={`/pastor/seed/${seed.id}`}>
+                    <span className="block font-semibold">{seed.name}</span>
+                    <span className="block text-sm text-ink/70">
+                      {focus ? `${focus.status === "proposed" ? "Approve" : "Now"}: ${focus.title}` : `${doneCount(seed)} milestones done`}
+                      {task ? ` · ${task.title} · ${taskProgress(task)}` : ""}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+        </ul>
+      </section>
       {celebrated ? (
         <Link href={`/pastor/seed/${celebrated.seed.id}`} className="mt-3 w-full rounded-3xl bg-white px-6 py-5 text-left shadow-card">
           <span className="block text-lg font-semibold">
