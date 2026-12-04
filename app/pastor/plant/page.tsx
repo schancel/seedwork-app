@@ -4,7 +4,7 @@ import { PastorFrame } from "@/components/PastorFrame";
 import { voiceCount } from "@/lib/domain";
 import { useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function PlantPage() {
   return <PastorFrame>{(id) => <Plant id={id} />}</PastorFrame>;
@@ -16,8 +16,19 @@ function Plant({ id }: { id: string }) {
   const [why, setWhy] = useState("");
   const [name, setName] = useState("");
   const [need, setNeed] = useState<"voice" | "hands" | null>(null);
+  const [winLine, setWinLine] = useState("");
+  const [named, setNamed] = useState(false);
   const [seedId, setSeedId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+
+  useEffect(() => {
+    if (!church || topicId) return;
+    const topic = new URLSearchParams(window.location.search).get("topic");
+    if (!topic) return;
+    setTopicId(topic);
+    const found = church.topics.find((item) => item.id === topic);
+    if (found) setName(found.title);
+  }, [church, topicId]);
 
   if (!ready || !church) return <main className="min-h-[60vh]" />;
   const topics = [...church.topics].filter((topic) => voiceCount(church, topic.id) > 0).sort((a, b) => voiceCount(church, b.id) - voiceCount(church, a.id));
@@ -40,7 +51,7 @@ function Plant({ id }: { id: string }) {
     const response = await fetch("/api/seed", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId: church!.id, op: "plant", topicId, name, need }),
+      body: JSON.stringify({ churchId: church!.id, op: "plant", topicId, name, need, winLine }),
     });
     const data = (await response.json()) as { seedId: string };
     const link = `${window.location.origin}/c/${church!.id}/seed/${data.seedId}`;
@@ -53,12 +64,12 @@ function Plant({ id }: { id: string }) {
       <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-6 text-center">
         <h1 className="text-5xl font-semibold tracking-tight">Planted.</h1>
         <p className="mt-4 text-xl">{draft}</p>
-        <a href={waLink(draft)} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
-          Share to WhatsApp
-        </a>
-        <Link href={`/pastor/seed/${seedId}`} className="mt-4 text-sm font-semibold text-leaf">
+        <Link href={`/pastor/seed/${seedId}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
           Open the seed
         </Link>
+        <a href={waLink(draft)} className="mt-4 text-sm font-semibold text-leaf">
+          Share to WhatsApp
+        </a>
       </main>
     );
   }
@@ -91,21 +102,30 @@ function Plant({ id }: { id: string }) {
             Help me choose
           </button>
         </div>
-      ) : !need ? (
+      ) : !named ? (
         <div className="mt-8">
           {why ? <p className="text-xl">{why}</p> : null}
           <label className="mt-6 block text-sm font-semibold">
             Name it in your words
             <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
-          <div className="mt-6 grid gap-3">
-            <button type="button" className="min-h-16 rounded-3xl bg-white px-5 text-left text-lg font-semibold shadow-card" onClick={() => setNeed("voice")}>
-              Hear more from my people
-            </button>
-            <button type="button" className="min-h-16 rounded-3xl bg-leaf px-5 text-left text-lg font-semibold text-white" onClick={() => setNeed("hands")}>
-              Gather helpers
-            </button>
-          </div>
+          <label className="mt-4 block text-sm font-semibold">
+            What does harvest look like?
+            <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={winLine} placeholder="Council fixes the Mukuvisi sewage line" onChange={(event) => setWinLine(event.target.value)} />
+          </label>
+          <button type="button" disabled={!name.trim() || !winLine.trim()} className="mt-6 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => setNamed(true)}>
+            Continue
+          </button>
+        </div>
+      ) : !need ? (
+        <div className="mt-8 grid gap-3">
+          <p className="text-xl">What does it need first?</p>
+          <button type="button" className="min-h-16 rounded-3xl bg-white px-5 text-left text-lg font-semibold shadow-card" onClick={() => setNeed("voice")}>
+            Hear more from my people
+          </button>
+          <button type="button" className="min-h-16 rounded-3xl bg-leaf px-5 text-left text-lg font-semibold text-white" onClick={() => setNeed("hands")}>
+            Gather helpers
+          </button>
         </div>
       ) : (
         <div className="mt-10">

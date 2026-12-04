@@ -1,0 +1,76 @@
+"use client";
+
+import { PastorFrame } from "@/components/PastorFrame";
+import { useChurch } from "@/lib/use-church";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+
+function toneOf(text: string): string {
+  const line = text.toLowerCase();
+  if (/\b(fixed|repaired|restocked|came back|working now|cleared|delivered)\b/.test(line)) return "Sounds done";
+  if (/\b(still|again|none|never|waiting|overflow|no )\b/.test(line)) return "Not yet";
+  return "Recent";
+}
+
+export default function HarvestPage() {
+  return <PastorFrame>{(id) => <Harvest churchId={id} />}</PastorFrame>;
+}
+
+function Harvest({ churchId }: { churchId: string }) {
+  const params = useParams<{ id: string }>();
+  const { church, ready } = useChurch(churchId);
+  const [story, setStory] = useState("");
+  const [done, setDone] = useState(false);
+
+  if (!ready || !church) return <main className="min-h-[40vh]" />;
+  const seed = church.seeds.find((item) => item.id === params.id);
+  if (!seed) return <main className="px-8 py-10 text-3xl">Missing seed.</main>;
+  const recent = church.voices
+    .filter((voice) => voice.topicId === seed.topicId)
+    .slice(0, 3)
+    .map((voice) => ({ ...voice, tone: toneOf(voice.text) }));
+
+  async function confirm() {
+    await fetch("/api/seed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ churchId, op: "harvest", seedId: seed!.id, story: story || seed!.winLine }),
+    });
+    setDone(true);
+  }
+
+  if (done) {
+    return (
+      <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-6 text-center">
+        <h1 className="text-5xl font-semibold">Harvested.</h1>
+        <p className="mt-4 text-xl">{story || seed.winLine}</p>
+        <Link href={`/pastor/seed/${seed.id}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
+          See the win
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto max-w-xl px-6 py-8">
+      <Link href={`/pastor/seed/${seed.id}`} className="text-sm font-semibold text-leaf">
+        Back
+      </Link>
+      <h1 className="mt-6 text-5xl font-semibold">Did they deliver?</h1>
+      <p className="mt-4 text-xl">{seed.winLine}</p>
+      <ul className="mt-6 space-y-2">
+        {recent.map((voice) => (
+          <li key={voice.id} className="rounded-2xl bg-white px-4 py-3">
+            <span className="mr-2 text-sm font-semibold text-leaf">{voice.tone}</span>
+            {voice.text}
+          </li>
+        ))}
+      </ul>
+      <textarea className="mt-4 w-full rounded-3xl border border-line bg-white px-4 py-3 text-lg" placeholder="The short story" value={story} onChange={(event) => setStory(event.target.value)} />
+      <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void confirm()}>
+        Harvest
+      </button>
+    </main>
+  );
+}

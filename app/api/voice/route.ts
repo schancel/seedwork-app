@@ -32,7 +32,9 @@ export async function POST(request: Request) {
     topicId = live.issueId;
   }
 
-  const seed = church.seeds.find((item) => item.topicId === topicId && item.stage !== "harvest");
+  const seed = church.seeds.find(
+    (item) => item.topicId === topicId && item.stage !== "harvest" && !(typeof item.fallowUntil === "number" && item.fallowUntil > Date.now()),
+  );
   const voice = {
     id: `v-${Date.now().toString(36)}`,
     text,
@@ -47,11 +49,14 @@ export async function POST(request: Request) {
   saveChurch(church);
   void publishVoice(church.id, text, topicId);
   const topic = topicById(topicId);
+  const neighbours = church.voices.filter((item) => item.topicId === topicId).length;
   return NextResponse.json({
     church,
     topicId,
     topicTitle: topic.title,
     seedId: seed?.id ?? null,
     seedName: seed?.name ?? null,
+    neighbours,
+    others: Math.max(0, neighbours - 1),
   });
 }

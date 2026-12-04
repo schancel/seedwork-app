@@ -1,6 +1,7 @@
 "use client";
 
 import { ParishTabs } from "@/components/ParishTabs";
+import { Contribution } from "@/components/Progress";
 import { growingSeeds } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
@@ -16,7 +17,7 @@ export default function MyVoicePage() {
   const [photo, setPhoto] = useState<string | undefined>();
   const [where, setWhere] = useState("");
   const [when, setWhen] = useState("");
-  const [result, setResult] = useState<{ seedName: string | null; seedId: string | null } | null>(null);
+  const [result, setResult] = useState<{ seedName: string | null; seedId: string | null; others: number } | null>(null);
   const [stay, setStay] = useState<"no" | "posted" | "help" | null>(null);
   const [nickname, setNickname] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -43,8 +44,8 @@ export default function MyVoicePage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, text: spoken, photo, where, when }),
     });
-    const data = (await response.json()) as { seedName: string | null; seedId: string | null };
-    setResult({ seedName: data.seedName, seedId: data.seedId });
+    const data = (await response.json()) as { seedName: string | null; seedId: string | null; others: number };
+    setResult({ seedName: data.seedName, seedId: data.seedId, others: data.others ?? 0 });
     await reload();
   }
 
@@ -56,12 +57,14 @@ export default function MyVoicePage() {
         body: JSON.stringify({ churchId, op: "join", seedId: result.seedId, kind, nickname, whatsapp }),
       });
     }
-    setDone(kind === "help" ? "You’re in. Pastor will message you." : "We’ll send news to that number.");
+    const hands = (church?.seeds.find((item) => item.id === result?.seedId)?.helpers.filter((helper) => helper.kind === "help").length ?? 0) + 1;
+    setDone(kind === "help" ? `You're one of ${hands} hands.` : "We'll send news to that number.");
   }
 
   return (
     <main className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-6">
       <p className="text-sm font-semibold text-leaf">{church.name}</p>
+      <Contribution church={church} />
       {!result ? (
         <section className="rise mt-4 rounded-3xl bg-white p-5 shadow-card">
           <h1 className="text-3xl font-semibold tracking-tight">What needs fixing?</h1>
@@ -104,8 +107,11 @@ export default function MyVoicePage() {
       ) : (
         <section className="rise mt-4 rounded-3xl bg-white p-5 shadow-card">
           <h1 className="text-3xl font-semibold">
-            {result.seedName ? `Your voice was added to the ${result.seedName} seed` : "Your voice is with the pastor."}
+            {result.seedName ? `Your voice was added to ${result.seedName}` : "Your voice was heard."}
           </h1>
+          <p className="mt-3 text-lg">
+            {result.seedName ? `You and ${result.others} others raised this.` : `${result.others} neighbours raised this too.`}
+          </p>
           {result.seedId ? (
             <Link href={`/c/${churchId}/seed/${result.seedId}`} className="mt-4 inline-flex min-h-12 items-center font-semibold text-leaf">
               Open seed

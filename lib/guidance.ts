@@ -1,5 +1,5 @@
 import type { Church, Seed } from "./domain";
-import { growingSeeds, voiceCount } from "./domain";
+import { growingSeeds, readiness, voiceCount } from "./domain";
 import { topicById } from "./topics";
 
 export type Offer = { tacticId: string; text: string };
@@ -32,8 +32,11 @@ export function suggestions(seed: Seed): { now: Offer; alternatives: Offer[] } {
 }
 
 export function pastorNext(church: Church): { title: string; sentence: string; href: string } {
-  const growing = growingSeeds(church);
-  const withHelp = growing.find((seed) => seed.helpers.length > 0 && seed.action);
+  const ready = church.topics.find((topic) => {
+    const meter = readiness(church, topic.id);
+    const planted = growingSeeds(church).some((seed) => seed.topicId === topic.id);
+    return meter.ready && !planted;
+  });
   if (church.voices.length === 0) {
     return {
       title: "Share your church link",
@@ -41,24 +44,32 @@ export function pastorNext(church: Church): { title: string; sentence: string; h
       href: "/pastor/share",
     };
   }
-  if (!growing.length) {
+  if (ready) {
+    const count = voiceCount(church, ready.id);
     return {
-      title: "Plant your first seed",
-      sentence: `${church.voices.length} voices are waiting for a name.`,
-      href: "/pastor/plant",
+      title: `Plant ${ready.title}`,
+      sentence: `${count} voices over several weeks are ready.`,
+      href: `/pastor/plant?topic=${ready.id}`,
     };
   }
-  if (withHelp) {
+  const seed = growingSeeds(church)[0];
+  if (!seed) {
     return {
-      title: "Invite helpers to the first meeting",
-      sentence: `${withHelp.helpers.length} people are ready for ${withHelp.action?.text ?? "the next gathering"}.`,
-      href: `/pastor/seed/${withHelp.id}`,
+      title: "See the wins",
+      sentence: "Every growing seed has been harvested or is resting.",
+      href: "/pastor/seeds",
     };
   }
-  const seed = growing[0];
+  if (!seed.action) {
+    return {
+      title: `Name the first step for ${seed.name}`,
+      sentence: "A seed needs one step before it can grow.",
+      href: `/pastor/seed/${seed.id}`,
+    };
+  }
   return {
     title: "Tell us what happened",
-    sentence: `${seed.name} is ready for your check-in.`,
+    sentence: `${seed.name} can take the next step on the path.`,
     href: `/pastor/seed/${seed.id}/happened`,
   };
 }

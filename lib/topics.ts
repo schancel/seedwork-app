@@ -4,9 +4,10 @@ export const TOPICS: Topic[] = [
   { id: "water", title: "Clean water", summary: "dirty, untreated water reaching homes", issueId: "water" },
   { id: "sewage", title: "Sewage in the streets", summary: "sewage in the streets and rivers", issueId: "sewage" },
   { id: "ambulance", title: "No ambulance", summary: "no working ambulance at the local hospital", issueId: "ambulance" },
-  { id: "medicine", title: "No medicine", summary: "missing medicine at the clinic", issueId: "medicine" },
+  { id: "medicine", title: "Clinic medicine", summary: "missing medicine at the clinic", issueId: "medicine" },
   { id: "wetlands", title: "Wetlands sold", summary: "wetlands being sold to developers", issueId: "wetlands" },
   { id: "power", title: "Electricity cuts", summary: "long electricity cuts", issueId: "power" },
+  { id: "refuse", title: "Refuse", summary: "rubbish left in the lanes", issueId: "refuse" },
   { id: "roads", title: "Potholes", summary: "potholes blocking the way to care", issueId: "roads" },
 ];
 
@@ -17,6 +18,7 @@ const WORDS: Record<string, string[]> = {
   medicine: ["medicine", "clinic", "tablet", "pharmacy", "antibiotic", "nurse", "natpharm"],
   wetlands: ["wetland", "vlei", "monavale", "ramsar", "frog", "developer"],
   power: ["power", "electric", "outage", "zesa", "dark"],
+  refuse: ["refuse", "rubbish", "garbage", "dump", "trash"],
   roads: ["pothole", "road", "kombi", "wheel"],
 };
 

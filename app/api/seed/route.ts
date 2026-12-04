@@ -1,7 +1,7 @@
 import { getChurch, saveChurch } from "@/lib/cache";
-import { nextStage } from "@/lib/domain";
 import type { Outcome } from "@/lib/domain";
 import { completeJson } from "@/lib/llm";
+import { publishNote } from "@/lib/sign";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,10 @@ export async function POST(request: Request) {
     op?: string;
     topicId?: string;
     name?: string;
+    winLine?: string;
     need?: "voice" | "hands";
+    until?: number;
+    story?: string;
     seedId?: string;
     tacticId?: string;
     text?: string;
@@ -34,18 +37,29 @@ export async function POST(request: Request) {
 
   if (body.op === "plant") {
     const topic = church.topics.find((item) => item.id === body.topicId) ?? church.topics[0];
+    const winLine = (body.winLine || "").trim();
     const seed = {
       id: `seed-${Date.now().toString(36)}`,
       topicId: topic.id,
       name: (body.name || topic.title).trim(),
       summary: topic.summary,
+      winLine: winLine || topic.title,
       stage: "seed" as const,
       need: body.need === "voice" ? ("voice" as const) : ("hands" as const),
       helpers: [],
+      history: [
+        {
+          id: `planted-${Date.now().toString(36)}`,
+          at: Date.now(),
+          kind: "planted" as const,
+          text: `Planted. Harvest looks like: ${winLine || topic.title}.`,
+        },
+      ],
       createdAt: Date.now(),
     };
     church.seeds.unshift(seed);
     saveChurch(church);
+    void publishNote(church.id, "plant", `${seed.name}: ${seed.winLine}`);
     const link = `/c/${church.id}/seed/${seed.id}`;
     return NextResponse.json({
       church,
@@ -65,6 +79,50 @@ export async function POST(request: Request) {
       draft: `You’re invited. ${text} ${church.name}.`,
     };
     saveChurch(church);
+    void publishNote(church.id, "step", `${seed.name}: ${text}`);
+    return NextResponse.json({ church });
+  }
+
+  if (body.op === "fallow") {
+    const until = typeof body.until === "number" ? body.until : Date.now() + 14 * 86400000;
+    seed.fallowUntil = until;
+    seed.fallowNote = body.note?.trim() || undefined;
+    seed.history.push({ id: `fallow-${Date.now().toString(36)}`, at: Date.now(), kind: "fallow", text: seed.fallowNote || "Resting." });
+    saveChurch(church);
+    void publishNote(church.id, "fallow", `${seed.name} resting until ${new Date(until).toDateString()}`);
+    return NextResponse.json({ church, until });
+  }
+
+  if (body.op === "wake") {
+    seed.fallowUntil = null;
+    seed.history.push({ id: `woke-${Date.now().toString(36)}`, at: Date.now(), kind: "woke", text: "The pastor woke this seed." });
+    saveChurch(church);
+    void publishNote(church.id, "wake", `${seed.name} is awake.`);
+    return NextResponse.json({ church });
+  }
+
+  if (body.op === "harvest") {
+    const story = (body.story || body.note || seed.winLine).trim();
+    seed.stage = "harvest";
+    seed.story = story;
+    seed.fallowUntil = null;
+    seed.history.push({ id: `harvest-${Date.now().toString(36)}`, at: Date.now(), kind: "harvest", text: story });
+    saveChurch(church);
+    void publishNote(church.id, "harvest", `${seed.name}: ${story}`);
+    return NextResponse.json({ church });
+  }
+
+  if (body.op === "replant") {
+    seed.stage = "plant";
+    seed.fallowUntil = null;
+    seed.history.push({
+      id: `replant-${Date.now().toString(36)}`,
+      at: Date.now(),
+      kind: "replant",
+      text: "Replanted. The earlier story stays.",
+    });
+    saveChurch(church);
+    void publishNote(church.id, "replant", `${seed.name} replanted.`);
     return NextResponse.json({ church });
   }
 
@@ -99,7 +157,8 @@ export async function POST(request: Request) {
         ? live.summary
         : `${outcome === "worked" ? "This step worked." : outcome === "partly" ? "This step partly worked." : "This step did not move it."} ${note}`.trim();
     const previous = seed.stage;
-    seed.stage = nextStage(seed.stage);
+    seed.stage = seed.stage === "seed" ? "sprout" : seed.stage === "sprout" ? "plant" : seed.stage;
+    seed.history.push({ id: `step-${Date.now().toString(36)}`, at: Date.now(), kind: "step", text: summary, outcome });
     church.lessons.unshift({
       id: `lesson-${Date.now().toString(36)}`,
       tacticId: seed.action?.tacticId || "community-meeting",
@@ -110,6 +169,7 @@ export async function POST(request: Request) {
       createdAt: Date.now(),
     });
     saveChurch(church);
+    void publishNote(church.id, "step", `${seed.name}: ${summary}`);
     return NextResponse.json({ church, summary, stage: seed.stage, previous });
   }
 

@@ -1,7 +1,9 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
+import { Path } from "@/components/Progress";
 import { Seedling, stageLabel } from "@/components/Seedling";
+import { isResting, pathIndex } from "@/lib/domain";
 import { toolboxFor } from "@/lib/facts";
 import { suggestions, tacticRecord } from "@/lib/guidance";
 import { topicById } from "@/lib/topics";
@@ -35,7 +37,26 @@ function SeedView({ churchId }: { churchId: string }) {
   const box = toolboxFor(topic.issueId);
   const offers = suggestions(seed);
   const quotes = church.voices.filter((voice) => voice.topicId === seed.topicId).slice(0, 3);
+  const hands = seed.helpers.filter((helper) => helper.kind === "help").length;
   const record = tacticRecord(church, offers.now.tacticId);
+
+  async function replant() {
+    await fetch("/api/seed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ churchId, op: "replant", seedId: seed!.id }),
+    });
+    await reload();
+  }
+
+  async function wake() {
+    await fetch("/api/seed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ churchId, op: "wake", seedId: seed!.id }),
+    });
+    await reload();
+  }
 
   async function save(nextText: string, nextTactic: string) {
     await fetch("/api/seed", {
@@ -52,6 +73,9 @@ function SeedView({ churchId }: { churchId: string }) {
       <Link href="/pastor/seeds" className="text-sm font-semibold text-leaf">
         Seeds
       </Link>
+      <div className="mt-4">
+        <Path seed={seed} />
+      </div>
       <div className="mt-4 flex flex-col items-center text-center">
         <Seedling stage={seed.stage} size={200} />
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{stageLabel(seed.stage)}</p>
@@ -139,13 +163,46 @@ function SeedView({ churchId }: { churchId: string }) {
           </a>
         ) : null}
       </section>
+      {seed.history.filter((entry) => entry.kind === "step" || entry.kind === "replant").length ? (
+        <ul className="mt-6 space-y-1 text-sm text-ink/70">
+          {seed.history
+            .filter((entry) => entry.kind === "step" || entry.kind === "replant" || entry.kind === "harvest")
+            .map((entry) => (
+              <li key={entry.id}>
+                {new Date(entry.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {entry.text}
+              </li>
+            ))}
+        </ul>
+      ) : null}
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">{seed.helpers.length} helpers</h2>
+        <h2 className="text-lg font-semibold">{hands === 1 ? "1 hand" : `${hands} hands`}</h2>
         <p className="mt-2 text-ink/80">{seed.helpers.map((helper) => helper.nickname).join(", ") || "No one has joined yet."}</p>
       </section>
-      <Link href={`/pastor/seed/${seed.id}/happened`} className="mt-10 inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
-        What happened?
-      </Link>
+      <div className="mt-10 flex flex-col items-start gap-3">
+        {seed.stage === "harvest" ? (
+          <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void replant()}>
+            They backed out? Replant
+          </button>
+        ) : isResting(seed) ? (
+          <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void wake()}>
+            Wake it
+          </button>
+        ) : pathIndex(seed) < 2 ? null : (
+          <Link href={`/pastor/seed/${seed.id}/happened`} className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
+            What happened?
+          </Link>
+        )}
+        {seed.stage !== "harvest" && !isResting(seed) ? (
+          <Link href={`/pastor/seed/${seed.id}/rest`} className="text-sm font-semibold text-ink/60">
+            Rest this seed
+          </Link>
+        ) : null}
+        {seed.stage === "plant" ? (
+          <Link href={`/pastor/seed/${seed.id}/harvest`} className="text-sm font-semibold text-leaf">
+            Harvest
+          </Link>
+        ) : null}
+      </div>
     </main>
   );
 }

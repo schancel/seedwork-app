@@ -1,8 +1,9 @@
 "use client";
 
 import { ParishTabs } from "@/components/ParishTabs";
+import { Contribution } from "@/components/Progress";
 import { Seedling, stageLabel } from "@/components/Seedling";
-import { voiceCount } from "@/lib/domain";
+import { isResting, voiceCount } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -17,15 +18,20 @@ export default function GardenPage() {
   return (
     <main className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-6">
       <h1 className="text-3xl font-semibold">Garden</h1>
+      <div className="mt-2">
+        <Contribution church={church} />
+      </div>
       <div className="mt-4 grid gap-3">
         {growing.map((seed) => (
-          <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className="rise flex items-center gap-3 rounded-3xl bg-white p-4 shadow-card">
+          <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className={`rise flex items-center gap-3 rounded-3xl p-4 shadow-card ${isResting(seed) ? "bg-white/60 text-ink/50" : "bg-white"}`}>
             <Seedling stage={seed.stage} size={84} />
             <span>
               <span className="block font-semibold">{seed.name}</span>
-              <span className="mt-1 block text-sm text-leaf">{seed.need === "voice" ? "Needs your voice" : "Needs hands"}</span>
+              <span className="mt-1 block text-sm text-leaf">
+                {isResting(seed) ? `Resting until ${new Date(seed.fallowUntil || 0).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : seed.need === "voice" ? "Needs your voice" : "Needs hands"}
+              </span>
               <span className="block text-sm text-ink/70">
-                {voiceCount(church, seed.topicId)} voices · {seed.helpers.length} hands
+                {voiceCount(church, seed.topicId)} voices · {seed.helpers.length} {seed.helpers.length === 1 ? "hand" : "hands"}
               </span>
             </span>
           </Link>

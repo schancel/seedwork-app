@@ -17,18 +17,22 @@ Copy `.env.example` to `.env.local` only if you want live model calls. `TFF_API_
 
 ## Two-minute demo
 
-Use a laptop, full screen, on `/pastor`.
+Open `/pastor` full screen and choose **Try the demo**.
 
-1. **Try the demo.** The home card is one next step: invite helpers to Thursday’s meeting. Point at **See voices**.
-2. **Voices.** Topics are grouped, with counts. Clean water is the loudest. Tap **Plant a seed**.
-3. **Plant.** Tap **Help me choose**, name the seed, choose **Gather helpers**, then **Plant**. Share the drafted WhatsApp line or open the seed.
-4. **Seed.** The seedling shows the stage. Open **Toolbox** for the law, who is responsible, and the sourced numbers. Pick the suggested step or one of the two alternatives, edit the sentence if you want, and use it.
-5. **What happened?** Choose Worked, Partly, or Didn’t, add a note, answer the one question, and save. The plant grows a stage. Only this check-in grows it.
-6. **Your next step** returns you to the home card.
+1. **Home.** One card: plant medicine, which is ready. **Take this step.**
+2. **Plant.** The topic is already chosen. Name it, write the win in one line, choose **Gather helpers**, then **Plant**. **Open the seed.**
+3. **Path.** Heard, Planted, First step, Growing, Harvest. Open **Toolbox** if you want the sourced numbers. Pick the suggested step and **Use this step.**
+4. **What happened?** Worked, a note, one question, **Save.** The seedling grows. **Rest this seed** if you want to show fallow, or go to **Seeds** and open **The Mukuvisi line**.
+5. **Fallow.** On a growing seed, **Rest this seed**, pick 2 weeks. The garden greys it: Resting until that date.
+6. **Harvest.** On the sewage seed, **Harvest**, confirm they delivered, and it moves to Wins.
+7. **Replant.** Open **The corner borehole** and tap **They backed out? Replant.** History stays.
+8. **Phone, 375px.** Open `/c/hills`. Write a line about sewage and Send. The receipt names the seed and how many others raised it. Open the seed and tap **I’m in**.
 
-Congregation, on a phone: open `/c/hills`. **What needs fixing?** Write or add a photo, then Send. A matching voice joins the seed. **Garden** shows seedlings, including one past win.
+A thin strip on both sides counts voices, hands, steps, and wins. Listening topics show a meter such as “7 of 10 voices”. Only a ready topic gets a prominent Plant button. Reset demo is in Settings.
 
-**Settings** holds the church key, the handover line, and **Reset demo**.
+## Events
+
+Cultivator voices and pastor actions are Nostr kind-1 events from the church sub-key, tagged `t=seedwork`, `t=<church id>`, and `t=` one of `voice`, `plant`, `step`, `fallow`, `wake`, `harvest`, `replant`. The screen reads the server cache first. Relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort and never block the demo.
 
 ## Notes
 

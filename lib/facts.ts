@@ -45,6 +45,11 @@ export const TOOLBOX: Record<string, Toolbox> = {
     who: ["The power utility is the office for a line that is down."],
     numbers: [],
   },
+  refuse: {
+    law: ["Households can ask the City of Harare when refuse will be collected."],
+    who: ["The City of Harare runs household refuse collection."],
+    numbers: [],
+  },
   roads: {
     law: ["Residents can report a specific stretch that blocks the way to a clinic or school."],
     who: ["The City of Harare maintains many neighbourhood roads."],

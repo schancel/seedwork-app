@@ -61,8 +61,8 @@ function Happened({ churchId }: { churchId: string }) {
         <Seedling stage={grown} pulse size={240} />
         <h1 className="mt-4 text-5xl font-semibold">It grew.</h1>
         <p className="mt-4 max-w-xl text-xl">{summary}</p>
-        <Link href="/pastor" className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
-          Your next step
+        <Link href={`/pastor/seed/${params.id}/rest`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
+          Rest this seed
         </Link>
       </main>
     );

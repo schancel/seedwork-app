@@ -101,6 +101,16 @@ const LINES: Record<string, string[]> = {
     "The cut came during the children’s study time.",
     "We have had three long cuts this week.",
   ],
+  refuse: [
+    "The refuse has not been collected for two weeks.",
+    "Bags are piled at the corner and the dogs have opened them.",
+    "The lane behind the flats smells of rubbish.",
+    "Children walk past the heap on the way to school.",
+    "We burned some of it and the smoke filled the house.",
+    "The collection truck skipped our street again.",
+    "A dump is growing beside the shops.",
+    "Please ask when the refuse round will come back.",
+  ],
   roads: [
     "The pothole by the shops can swallow a wheel.",
     "A car cannot reach the clinic when it rains.",
@@ -108,6 +118,38 @@ const LINES: Record<string, string[]> = {
     "We carried someone around the broken stretch.",
     "The hole has been open since the last rains.",
   ],
+};
+
+const TAKE: Record<string, number> = {
+  water: 8,
+  sewage: 8,
+  ambulance: 8,
+  medicine: 12,
+  wetlands: 7,
+  power: 4,
+  refuse: 8,
+  roads: 5,
+};
+
+/** Weeks ago for each kept voice, so medicine clears 10 voices and 5 weeks. */
+const WEEKS: Record<string, number[]> = {
+  water: [10, 8, 6, 4, 3, 2, 1, 0],
+  sewage: [12, 9, 7, 5, 4, 2, 1, 0],
+  ambulance: [11, 8, 6, 4, 3, 2, 1, 0],
+  medicine: [12, 11, 9, 8, 6, 6, 4, 3, 2, 2, 1, 0],
+  wetlands: [9, 7, 5, 4, 2, 2, 0],
+  power: [8, 5, 2, 0],
+  refuse: [6, 5, 4, 3, 2, 1, 1, 0],
+  roads: [8, 6, 3, 1, 0],
+};
+
+const WHERE: Record<string, string> = {
+  water: "Glen View tap",
+  sewage: "Lane behind the shops",
+  ambulance: "Local hospital gate",
+  medicine: "Clinic counter",
+  wetlands: "The vlei edge",
+  refuse: "Corner heap",
 };
 
 const PHOTOS: Record<string, string> = {
@@ -120,77 +162,150 @@ const PHOTOS: Record<string, string> = {
 
 function voices(now: number): Voice[] {
   const rows: Voice[] = [];
-  let n = 0;
   for (const [topicId, lines] of Object.entries(LINES)) {
-    lines.forEach((text, index) => {
-      n += 1;
+    const keep = TAKE[topicId] ?? lines.length;
+    const weeks = WEEKS[topicId] ?? [];
+    lines.slice(0, keep).forEach((text, index) => {
+      const weeksAgo = weeks[index] ?? index;
       rows.push({
         id: `v-${topicId}-${index + 1}`,
         text,
         topicId,
-        photo: index % 5 === 0 ? PHOTOS[topicId] : undefined,
-        createdAt: now - (n % 18) * DAY - index * 3600000,
-        seedId: topicId === "water" && index < 8 ? "seed-water" : topicId === "power" && index < 2 ? "seed-borehole" : undefined,
+        photo: index % 4 === 0 ? PHOTOS[topicId] : undefined,
+        where: index % 4 === 0 ? WHERE[topicId] : undefined,
+        when: index % 4 === 0 ? `${weeksAgo} weeks ago` : undefined,
+        createdAt: now - weeksAgo * 7 * DAY - index * 3600000,
       });
     });
   }
   return rows.sort((a, b) => b.createdAt - a.createdAt);
 }
 
-function helpers(now: number): Seed["helpers"] {
-  const names = ["Mai Rudo", "Tendai", "Chipo", "Farai", "Nyasha", "Tatenda", "Blessing", "Uncle Joe", "Tariro"];
-  return names.map((nickname, index) => ({
-    id: `h-${index + 1}`,
-    nickname,
-    kind: "help" as const,
-    createdAt: now - (index + 1) * 3600000,
-  }));
+function entry(id: string, at: number, kind: Seed["history"][number]["kind"], text: string, outcome?: Lesson["outcome"]): Seed["history"][number] {
+  return { id, at, kind, text, outcome };
 }
 
 function lessons(now: number): Lesson[] {
-  const rows: Array<[string, Lesson["outcome"], string]> = [
-    ["community-meeting", "worked", "A short meeting ended with a list and two people ready to go."],
-    ["community-meeting", "worked", "People recognised the problem without naming a neighbour."],
-    ["community-meeting", "worked", "The room stayed small and chose one ask."],
-    ["community-meeting", "partly", "People came, and left without a date."],
+  return [
+    { id: "lesson-1", tacticId: "community-meeting", seedId: "seed-sewage", outcome: "worked", note: "The walk named three open manholes.", summary: "A walk ended with a list.", createdAt: now - 40 * DAY },
+    { id: "lesson-2", tacticId: "ward-meeting-request", seedId: "seed-sewage", outcome: "partly", note: "The office took the page and gave no date.", summary: "The office received the page.", createdAt: now - 20 * DAY },
+    { id: "lesson-3", tacticId: "record-the-dates", seedId: "seed-ambulance", outcome: "worked", note: "Four calls, no ambulance.", summary: "The calls were written down.", createdAt: now - 14 * DAY },
+    { id: "lesson-4", tacticId: "written-request", seedId: "seed-clinic", outcome: "worked", note: "Iron tablets came back.", summary: "The letter was followed by a restock.", createdAt: now - 50 * DAY },
   ];
-  return rows.map(([tacticId, outcome, summary], index) => ({
-    id: `lesson-${index + 1}`,
-    tacticId,
-    seedId: "seed-borehole",
-    outcome,
-    note: summary,
-    summary,
-    createdAt: now - (40 - index * 8) * DAY,
-  }));
 }
 
 export function buildDemoChurch(now = Date.now()): Church {
   const seeds: Seed[] = [
     {
-      id: "seed-water",
-      topicId: "water",
-      name: "Clean water for our homes",
-      summary: "Homes are receiving dirty, untreated water.",
+      id: "seed-sewage",
+      topicId: "sewage",
+      name: "The Mukuvisi line",
+      summary: "Sewage is reaching the streets and the river.",
+      winLine: "Council fixes the Mukuvisi sewage line.",
+      stage: "plant",
+      need: "hands",
+      action: {
+        tacticId: "ward-meeting-request",
+        text: "Take the manhole list to the ward office.",
+        draft: "Hills Community Church is taking a short list of open manholes to the ward office.",
+      },
+      helpers: [
+        { id: "h1", nickname: "Mai Rudo", kind: "help", createdAt: now - 30 * DAY },
+        { id: "h2", nickname: "Farai", kind: "help", createdAt: now - 20 * DAY },
+        { id: "h3", nickname: "Chipo", kind: "help", createdAt: now - 10 * DAY },
+      ],
+      history: [
+        entry("hs1", now - 70 * DAY, "planted", "Planted. Harvest looks like: Council fixes the Mukuvisi sewage line."),
+        entry("hs2", now - 40 * DAY, "step", "Walked the worst lane and listed three manholes.", "worked"),
+        entry("hs3", now - 20 * DAY, "step", "The ward office took the page and named no date.", "partly"),
+      ],
+      createdAt: now - 70 * DAY,
+    },
+    {
+      id: "seed-ambulance",
+      topicId: "ambulance",
+      name: "A car when we call",
+      summary: "Night emergencies are leaving in neighbours’ cars.",
+      winLine: "A working ambulance answers this suburb.",
       stage: "sprout",
       need: "hands",
       action: {
-        tacticId: "community-meeting",
-        text: "First meeting, Thursday 6pm, church hall",
-        draft: "You’re invited to Hills Community Church, Thursday 6pm, church hall. We are talking about the water in our homes.",
+        tacticId: "record-the-dates",
+        text: "Write down each call that went unanswered.",
+        draft: "If you called for an ambulance and none came, tell Pastor Tendai the date.",
       },
-      helpers: helpers(now),
-      createdAt: now - 12 * DAY,
+      helpers: [
+        { id: "ha1", nickname: "Tendai", kind: "help", createdAt: now - 18 * DAY },
+        { id: "ha2", nickname: "Nyasha", kind: "help", createdAt: now - 9 * DAY },
+      ],
+      history: [
+        entry("ha-p", now - 45 * DAY, "planted", "Planted. Harvest looks like: a working ambulance answers this suburb."),
+        entry("ha-s", now - 14 * DAY, "step", "Four unanswered calls were written down.", "worked"),
+      ],
+      createdAt: now - 45 * DAY,
+    },
+    {
+      id: "seed-water",
+      topicId: "water",
+      name: "Clean water for our homes",
+      summary: "Dirty, untreated water is reaching the taps.",
+      winLine: "Taps run clear for a full month.",
+      stage: "seed",
+      need: "voice",
+      helpers: [{ id: "hw1", nickname: "Tariro", kind: "help", createdAt: now - 6 * DAY }],
+      history: [entry("hw-p", now - 10 * DAY, "planted", "Planted. Harvest looks like: taps run clear for a full month.")],
+      createdAt: now - 10 * DAY,
+    },
+    {
+      id: "seed-roads",
+      topicId: "roads",
+      name: "The road to the clinic",
+      summary: "The broken stretch is waiting out the rains.",
+      winLine: "A car can reach the clinic after rain.",
+      stage: "sprout",
+      need: "hands",
+      fallowUntil: now + 14 * DAY,
+      fallowNote: "Waiting for the rains to pass.",
+      helpers: [],
+      history: [
+        entry("hr-p", now - 30 * DAY, "planted", "Planted."),
+        entry("hr-f", now - 2 * DAY, "fallow", "Resting until the rains pass."),
+      ],
+      createdAt: now - 30 * DAY,
     },
     {
       id: "seed-borehole",
-      topicId: "power",
-      name: "Lights back on the main road",
-      summary: "The corner went dark for a month. The lights came back.",
+      topicId: "water",
+      name: "The corner borehole",
+      summary: "The pump failed and the queue moved to a dirty tap.",
+      winLine: "The borehole pump works again.",
       stage: "harvest",
       need: "hands",
+      story: "A small delegation visited the office. The pump was repaired the next week.",
       helpers: [],
-      createdAt: now - 80 * DAY,
+      history: [
+        entry("hb-p", now - 100 * DAY, "planted", "Planted."),
+        entry("hb-s", now - 80 * DAY, "step", "Three people visited the office with the dates.", "worked"),
+        entry("hb-h", now - 70 * DAY, "harvest", "The borehole pump was repaired after the delegation."),
+      ],
+      createdAt: now - 100 * DAY,
+    },
+    {
+      id: "seed-clinic",
+      topicId: "medicine",
+      name: "Iron tablets at the clinic",
+      summary: "A letter named what the cupboard was missing.",
+      winLine: "The named medicines are back on the shelf.",
+      stage: "harvest",
+      need: "hands",
+      story: "A letter named three missing medicines. The clinic restocked iron tablets.",
+      helpers: [],
+      history: [
+        entry("hc-p", now - 90 * DAY, "planted", "Planted."),
+        entry("hc-s", now - 60 * DAY, "step", "The letter was handed to the nurse in charge.", "worked"),
+        entry("hc-h", now - 50 * DAY, "harvest", "Iron tablets were back after the letter."),
+      ],
+      createdAt: now - 90 * DAY,
     },
   ];
   return {

@@ -4,6 +4,18 @@ import type { Church } from "./domain";
 import { buildDemoChurch } from "./demo-church";
 import { ensureSubkey } from "./sign";
 
+function wakeDue(church: Church, now = Date.now()): boolean {
+  let changed = false;
+  for (const seed of church.seeds) {
+    if (typeof seed.fallowUntil === "number" && seed.fallowUntil <= now) {
+      seed.history.push({ id: `woke-${seed.id}-${now}`, at: now, kind: "woke", text: "The rest ended." });
+      seed.fallowUntil = null;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 const FILE = path.join(process.cwd(), "data", "church-cache.json");
 
 type Bag = { churches: Record<string, Church> };
@@ -42,7 +54,9 @@ function stamp(church: Church): Church {
 
 export function getChurch(id: string): Church | null {
   const found = bag().churches[id];
-  return found ? structuredClone(found) : null;
+  if (!found) return null;
+  if (wakeDue(found)) persist(bag());
+  return structuredClone(found);
 }
 
 export function saveChurch(church: Church) {

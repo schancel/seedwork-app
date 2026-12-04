@@ -1,7 +1,7 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
-import { voiceCount } from "@/lib/domain";
+import { meterLabel, readiness, voiceCount } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useState } from "react";
@@ -17,36 +17,46 @@ function Voices({ id }: { id: string }) {
   const topics = [...church.topics].sort((a, b) => voiceCount(church, b.id) - voiceCount(church, a.id));
   return (
     <main className="mx-auto max-w-5xl px-8 pb-16">
-      <div className="flex items-end justify-between gap-6">
-        <div>
-          <h1 className="text-5xl font-semibold tracking-tight">Voices</h1>
-          <p className="mt-3 text-xl text-ink/80">{church.voices.length} people have spoken.</p>
-        </div>
-        <Link href="/pastor/plant" className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
-          Plant a seed
-        </Link>
-      </div>
+      <Link href="/pastor" className="text-sm font-semibold text-leaf">
+        Back
+      </Link>
+      <h1 className="mt-4 text-5xl font-semibold tracking-tight">Listening</h1>
+      <p className="mt-3 text-xl text-ink/80">A topic becomes a seed only when you plant it.</p>
       <div className="mt-10 grid gap-4">
         {topics.map((topic) => {
-          const quotes = church.voices.filter((voice) => voice.topicId === topic.id).slice(0, open === topic.id ? 6 : 2);
           const count = voiceCount(church, topic.id);
           if (!count) return null;
+          const meter = readiness(church, topic.id);
+          const planted = church.seeds.some((seed) => seed.topicId === topic.id && seed.stage !== "harvest");
+          const quotes = church.voices.filter((voice) => voice.topicId === topic.id).slice(0, open === topic.id ? 6 : 2);
           return (
             <article key={topic.id} className="rise rounded-3xl bg-white p-6 shadow-card">
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 className="text-2xl font-semibold">{topic.title}</h2>
-                <span className="text-lg font-semibold text-leaf">{count}</span>
+                <span className="font-semibold text-leaf">{planted ? "Planted" : meterLabel(meter)}</span>
               </div>
               <ul className="mt-4 space-y-2 text-lg leading-snug">
                 {quotes.map((voice) => (
                   <li key={voice.id} className="border-l-2 border-sage pl-3">
                     {voice.text}
+                    {voice.where ? <span className="mt-1 block text-sm text-ink/60">{voice.where} · {voice.when}</span> : null}
                   </li>
                 ))}
               </ul>
-              <button type="button" className="mt-3 text-sm font-semibold text-leaf" onClick={() => setOpen(open === topic.id ? null : topic.id)}>
-                {open === topic.id ? "Fewer" : "More quotes"}
-              </button>
+              <div className="mt-4 flex items-center gap-4">
+                <button type="button" className="text-sm font-semibold text-leaf" onClick={() => setOpen(open === topic.id ? null : topic.id)}>
+                  {open === topic.id ? "Fewer" : "More quotes"}
+                </button>
+                {meter.ready && !planted ? (
+                  <Link href={`/pastor/plant?topic=${topic.id}`} className="inline-flex min-h-12 items-center rounded-full bg-leaf px-5 font-semibold text-white">
+                    Plant
+                  </Link>
+                ) : (
+                  <Link href={`/pastor/plant?topic=${topic.id}`} className="text-sm font-semibold text-ink/60">
+                    {planted ? "Already planted" : "Plant early"}
+                  </Link>
+                )}
+              </div>
             </article>
           );
         })}

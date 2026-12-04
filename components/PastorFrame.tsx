@@ -1,6 +1,8 @@
 "use client";
 
 import { Logo } from "./Logo";
+import { Contribution } from "./Progress";
+import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -36,11 +38,12 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
 
   return (
     <div className="min-h-dvh bg-sand text-ink">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-8 py-5">
+      <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-8 py-5">
         <Link href="/pastor" className="flex items-center gap-3">
           <Logo size={36} />
           <span className="text-sm font-semibold">Hills Community Church</span>
         </Link>
+        <Strip churchId={id} />
         <Link href="/pastor/settings" className="text-sm font-semibold text-leaf">
           Settings
         </Link>
@@ -48,4 +51,10 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
       <div key={id}>{children(id)}</div>
     </div>
   );
+}
+
+function Strip({ churchId }: { churchId: string }) {
+  const { church } = useChurch(churchId);
+  if (!church) return null;
+  return <Contribution church={church} />;
 }

@@ -14,7 +14,7 @@ export default function ParishSeedPage() {
   const [nickname, setNickname] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [open, setOpen] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState("");
 
   if (!ready || !church) return <main className="min-h-dvh bg-sand" />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -32,7 +32,8 @@ export default function ParishSeedPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "join", seedId: seed!.id, nickname, whatsapp, kind: "help" }),
     });
-    setDone(true);
+    const hands = seed!.helpers.filter((helper) => helper.kind === "help").length + 1;
+    setDone(`You're one of ${hands} hands.`);
   }
 
   return (
@@ -48,7 +49,7 @@ export default function ParishSeedPage() {
       </div>
       {seed.action ? <p className="mt-6 rounded-3xl bg-sage px-4 py-4 text-lg font-semibold">{seed.action.text}</p> : null}
       {done ? (
-        <p className="mt-4 text-lg">You’re in. Pastor will message you.</p>
+        <p className="mt-4 text-lg">{done}</p>
       ) : seed.action ? (
         <div className="mt-4">
           {open ? (
