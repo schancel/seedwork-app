@@ -48,8 +48,8 @@ function Voices({ id }: { id: string }) {
       <Link href="/pastor" className="tap text-sm font-semibold text-leaf">
         {t("common.back")}
       </Link>
-      <h1 className="mt-4 break-words text-5xl font-semibold tracking-tight">{t("pastor.nav.listening")}</h1>
-      <p className="mt-3 text-xl text-ink/80">{t("pastor.voices.line")}</p>
+      <h1 className="mt-3 break-words text-5xl font-semibold tracking-tight">{t("pastor.nav.listening")}</h1>
+      <p className="mt-2 text-xl text-ink/80">{t("pastor.voices.line")}</p>
       <Link href="/pastor/plant?topic=other" className="tap mt-4 inline-block text-sm font-semibold text-leaf">
         {t("pastor.plant.other")}
       </Link>

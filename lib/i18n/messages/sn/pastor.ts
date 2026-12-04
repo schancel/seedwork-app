@@ -314,4 +314,6 @@ export const pastor = {
   "pastor.harvest.lastJoined": "Zvakataurwa zvekupedzisira zvakabatanidzwa: {date}",
   "pastor.harvest.evidenceOnly": "Zvakataurwa ihumbowo chete. Kuderera kwezvakataurwa hakureve kuti zvagadziriswa. Ongororai panzvimbo.",
   "pastor.plant.fromCause": "Basa ratangwa kubva pa: {name}",
+  "pastor.ask.edited": "yakagadziriswa",
+  "pastor.settings.resetLine": "Demo chete: inodzosera demo inogovaniswa kugore rayakatangira, kune vese vari kuishandisa.",
 } satisfies Partial<Record<keyof typeof en, string>>;

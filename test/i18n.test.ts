@@ -165,6 +165,6 @@ describe("domain copy", () => {
   it("keeps the English helper output", () => {
     expect(meterLabel({ count: 3, weeks: 1, ready: false })).toBe("3 of 10 voices");
     expect(progressLine({ milestones: [{ status: "done", title: "Gather evidence" }, { status: "now", title: "Meet" }] })).toBe("1 of 2 done. Next: Meet");
-    expect(progressLine({ milestones: [{ status: "done", title: "Gather evidence" }] })).toBe("Milestone 1 of 1 done. Gather evidence");
+    expect(progressLine({ milestones: [{ status: "done", title: "Gather evidence" }] })).toBe("Milestone 1 of 1 done. Gather the facts");
   });
 });

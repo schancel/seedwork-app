@@ -8,7 +8,8 @@ import { roughAreaOnce, shrinkImage, submitVoice, type ShrunkPhoto } from "@/lib
 import { harvestAt } from "@/lib/domain";
 import { jumpTask } from "@/lib/milestones";
 import { neighbourGrowing, neighbourWins, type NeighbourHistory, type NeighbourView } from "@/lib/neighbour";
-import { latestSince, MEMORY_DAYS, readRemembered, remember, type Remembered } from "@/lib/neighbour-memory";
+import { areaChoice, latestSince, MEMORY_DAYS, readRemembered, remember, rememberAreaChoice, type Remembered } from "@/lib/neighbour-memory";
+import { useArrivalFocus } from "@/lib/focus";
 import { useNeighbourView } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -88,6 +89,13 @@ export default function MyVoicePage() {
   const [dropping, setDropping] = useState(false);
   const [memory, setMemory] = useState<Remembered[]>([]);
   const sendingRef = useRef(false);
+  const composeHeading = useArrivalFocus(composing && !result && !dropping);
+  const receiptHeading = useArrivalFocus(result);
+
+  /* Ticked by default; once unticked on this phone it stays unticked. */
+  useEffect(() => {
+    setShareArea(areaChoice());
+  }, []);
 
   useEffect(() => {
     if (!photoUrl) return;
@@ -265,7 +273,9 @@ export default function MyVoicePage() {
       ) : null}
       {!result && composing && !dropping ? (
         <section className="mt-4 rounded-3xl bg-white p-5 shadow-card">
-          <h1 className="text-3xl font-semibold tracking-tight">{t("voice.ask")}</h1>
+          <h1 ref={composeHeading} tabIndex={-1} className="scroll-mt-4 text-3xl font-semibold tracking-tight">
+            {t("voice.ask")}
+          </h1>
           <label htmlFor={`${ids}-text`} className="mt-4 block text-base font-semibold">
             {t("voice.whatsWrong")}
           </label>
@@ -327,7 +337,12 @@ export default function MyVoicePage() {
               <input className="mt-1 w-full rounded-2xl border border-line px-3 py-3 font-normal" value={when} onChange={(event) => setWhen(event.target.value)} />
             </label>
             <label className="flex min-h-12 items-start gap-3 text-base">
-              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-leaf" checked={shareArea} onChange={(event) => setShareArea(event.target.checked)} />
+              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-leaf" checked={shareArea}
+                onChange={(event) => {
+                  setShareArea(event.target.checked);
+                  rememberAreaChoice(event.target.checked);
+                }}
+              />
               <span>
                 <span className="font-semibold">{t("voice.addArea")}</span>
                 <span className="block text-sm text-ink/70">{t("voice.areaBeside")}</span>
@@ -355,7 +370,7 @@ export default function MyVoicePage() {
       ) : null}
       {result && !dropping ? (
         <section className="mt-4 rounded-3xl bg-white p-5 shadow-card">
-          <h1 className="break-words text-3xl font-semibold">{result.seedName ? t("receipt.addedTo", { seed: result.seedName }) : t("receipt.heard")}</h1>
+          <h1 ref={receiptHeading} tabIndex={-1} className="scroll-mt-4 break-words text-3xl font-semibold">{result.seedName ? t("receipt.addedTo", { seed: result.seedName }) : t("receipt.heard")}</h1>
           <p className="mt-3 text-lg">{result.seedName ? t("receipt.youAndOthers", { count: result.others }) : t("receipt.notInSeed")}</p>
           {!result.seedName && result.causeOthers ? <p className="mt-2 text-lg">{t("receipt.mayShareCause", { count: result.causeOthers })}</p> : null}
           {result.text ? <blockquote className="mt-4 line-clamp-3 break-words border-l-2 border-sage pl-3 text-lg">{result.text}</blockquote> : null}

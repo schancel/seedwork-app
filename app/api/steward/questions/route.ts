@@ -35,6 +35,7 @@ export async function GET(request: Request) {
     includedVoices: Array.isArray(question.context.voices),
     createdAt: question.createdAt,
     answeredAt: question.answeredAt,
+    editedAt: question.editedAt,
   }));
   const mentors = links.filter((link) => link.status === "active").map((link) => ({ id: link.mentorId!, name: link.mentorName ?? "" }));
   return json({ mentors, questions });

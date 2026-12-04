@@ -97,3 +97,22 @@ function causeLine(church: Church, causeId?: string): { causeOthers?: number } {
   const others = countUnit(church.voices.filter((item) => item.causeId === cause.id)) - 1;
   return others > 0 ? { causeOthers: others } : {};
 }
+
+/**
+ * Planting: the topic's voices that are in no seed yet join the new seed, by the same place rule
+ * as attachSeed. A seed with a place takes the voices that name it; a seed with no place takes
+ * them only when it is the one growing seed on the topic. So the receipt, the pastor and the
+ * neighbours count the same voices from the first day (round 2, H1). Returns how many joined.
+ */
+export function adoptVoices(church: Church, seed: Seed, now = Date.now()): number {
+  const place = seedPlace(seed);
+  if (!place && liveSeeds(church, seed.topicId, now).length !== 1) return 0;
+  let joined = 0;
+  for (const voice of church.voices) {
+    if (voice.seedId || voice.topicId !== seed.topicId) continue;
+    if (place && !namesPlace(`${voice.text} ${voice.where ?? ""}`, place)) continue;
+    voice.seedId = seed.id;
+    joined += 1;
+  }
+  return joined;
+}

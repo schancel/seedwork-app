@@ -132,6 +132,7 @@ type QuestionRow = {
   created_at: number;
   answered_at: number | null;
   shared?: number;
+  edited_at?: number | null;
 };
 
 export type Question = {
@@ -147,6 +148,8 @@ export type Question = {
   shared: boolean;
   createdAt: number;
   answeredAt: number | null;
+  /** Set when the mentor changed the answer after sending it. */
+  editedAt: number | null;
 };
 
 function toQuestion(row: QuestionRow): Question {
@@ -169,10 +172,11 @@ function toQuestion(row: QuestionRow): Question {
     shared: row.shared === 1,
     createdAt: row.created_at,
     answeredAt: row.answered_at,
+    editedAt: row.edited_at ?? null,
   };
 }
 
-const QUESTION_COLUMNS = `q.id, q.church_id, q.seed_id, q.mentor_id, q.body, q.context_json, q.status, q.answer, q.keep, q.created_at, q.answered_at,
+const QUESTION_COLUMNS = `q.id, q.church_id, q.seed_id, q.mentor_id, q.body, q.context_json, q.status, q.answer, q.keep, q.created_at, q.answered_at, q.edited_at,
   (SELECT 1 FROM shared_lessons s WHERE s.question_id = q.id) AS shared`;
 
 export async function createQuestion(input: { churchId: string; seedId: string; mentorId: string; body: string; context: QuestionContext }): Promise<string> {
@@ -219,7 +223,10 @@ export async function mentorQuestion(mentorId: string, questionId: string): Prom
 
 export async function answerQuestion(mentorId: string, questionId: string, answer: string): Promise<void> {
   await db()
-    .prepare("UPDATE questions SET answer = ?, status = 'answered', answered_at = ? WHERE id = ? AND mentor_id = ?")
+    /* SET reads the row as it was: a changed answer to an answered question is marked edited. */
+    .prepare(
+      "UPDATE questions SET edited_at = CASE WHEN status = 'answered' AND answer IS NOT ?1 THEN ?2 ELSE edited_at END, answer = ?1, status = 'answered', answered_at = ?2 WHERE id = ?3 AND mentor_id = ?4",
+    )
     .bind(answer, Date.now(), questionId, mentorId)
     .run();
 }

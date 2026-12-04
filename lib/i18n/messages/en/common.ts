@@ -95,7 +95,7 @@ export const common = {
   "story.check": "Check: {measure}",
   "story.voices": "Voices",
   "story.sameExtra": "+{count} said the same",
-  "story.raised": "{count, plural, one {Neighbours raised this once.} other {Neighbours raised this # times.}}",
+  "story.raised": "{count, plural, =0 {No neighbour has raised this here yet.} one {Neighbours raised this once.} other {Neighbours raised this # times.}}",
   "story.planted": "Planted",
   "story.plantedLine": "{date}. Harvest when: {goal}",
   "story.replanted": "Replanted",

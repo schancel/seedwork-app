@@ -328,4 +328,6 @@ export const pastor = {
   "pastor.harvest.lastJoined": "Last report joined: {date}",
   "pastor.harvest.evidenceOnly": "Reports are evidence only. Fewer reports do not mean it is fixed. Check the fix on the ground.",
   "pastor.plant.fromCause": "Starting the work from: {name}",
+  "pastor.ask.edited": "edited",
+  "pastor.settings.resetLine": "Demo only: puts the shared demo back to its starting year, for everyone using it.",
 };

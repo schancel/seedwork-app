@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { goalClause, topicTitle } from "@/lib/format";
+import { milestoneLabel } from "@/lib/seed-facts";
 import { DAY_ZONE } from "@/lib/calendar";
 import { looksLikeActivity } from "@/lib/harvest-goal";
 import type { Church } from "@/lib/domain";
@@ -41,7 +42,7 @@ function SeedView({ churchId }: { churchId: string }) {
   const [goalKept, setGoalKept] = useState("");
   const [goalChecking, setGoalChecking] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const { t, date, locale } = useI18n();
+  const { t, date } = useI18n();
 
   if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -187,7 +188,7 @@ function SeedView({ churchId }: { churchId: string }) {
         ) : null}
         <Seedling stage={seed.stage} marks={doneCount(seed)} size={84} />
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{isClosed(seed) ? t(seed.closed === "failed" ? "pastor.closed.failed" : seed.closed === "partial" ? "pastor.closed.partial" : "pastor.closed.abandoned") : stageLabel(seed.stage, t)}</p>
-        <p className="mt-3 text-lg">{t("story.harvestWhen", { goal: locale === "en" ? goalClause(goalLine) : goalLine.trim().replace(/\.+$/, "") })}</p>
+        <p className="mt-3 text-lg">{t("story.harvestWhen", { goal: goalClause(goalLine) })}</p>
         {goalEdit === null ? (
           !isClosed(seed) && seed.stage !== "harvest" ? (
             <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setGoalEdit(goalLine)}>
@@ -279,7 +280,7 @@ function SeedView({ churchId }: { churchId: string }) {
           </Link>
         ) : null}
       </div>
-      <SeedStory seed={seed} voices={church.voices} next={(current ?? proposed)?.title || t("pastor.seed.chooseNextMilestone")} />
+      <SeedStory seed={seed} voices={church.voices} next={(current ?? proposed) ? milestoneLabel((current ?? proposed)!.title) : t("pastor.seed.chooseNextMilestone")} />
       {joined.length ? (
         <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.seed.joined")}</h2>
@@ -305,9 +306,7 @@ function SeedView({ churchId }: { churchId: string }) {
       <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
         <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.seed.fromBrain")}</h2>
         <p className="mt-2">{box.law[0]}</p>
-        <p className="mt-2 text-ink/80">
-          {t("pastor.seed.similar", { total: similar.total, harvested: similar.harvested })}
-        </p>
+        {similar.total > 0 ? <p className="mt-2 text-ink/80">{t("pastor.seed.similar", { total: similar.total, harvested: similar.harvested })}</p> : null}
       </section>
       <AskMentor seedId={seed.id} />
       <button type="button" className="tap mt-4 text-sm font-semibold text-leaf" onClick={() => setOpen((value) => !value)}>
@@ -344,7 +343,7 @@ function SeedView({ churchId }: { churchId: string }) {
         <div className="mt-3 grid gap-2">
           {tasks.map((task) => (
             <button key={task.id} type="button" className="rounded-3xl bg-sage px-5 py-4 text-left" onClick={() => void choose({ tacticId: task.tacticId || "written-request", text: task.title, id: task.id })}>
-              <span className="block text-xl font-semibold">{task.title}</span>
+              <span className="block text-xl font-semibold">{milestoneLabel(task.title)}</span>
               <span className="mt-1 block text-sm text-ink/70">{effortLabel(task.effort, t)} · {taskProgress(task, t)}</span>
               {task.signups.length ? <span className="mt-1 block text-sm">{t("pastor.seed.areIn", { names: task.signups.map((person) => stewardName(person.nickname)).join(", "), count: task.signups.length })}</span> : null}
               <span className="mt-1 block text-sm text-ink/60">{t("pastor.seed.toward", { goal: goalLine })}</span>

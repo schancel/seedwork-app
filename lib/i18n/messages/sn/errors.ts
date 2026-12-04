@@ -55,4 +55,6 @@ export const errors = {
   "errors.cause": "Chikonzero ichocho hachisisipo. Vhurai peji zvakare.",
   "errors.causeName": "Nyorai chakaputsika.",
   "errors.causePlace": "Nyorai nzvimbo nemashoko mamwe kusvika matatu, rimwe nerimwe richitanga nebhii guru.",
+  "errors.titleQuotes": "Nyorai musoro nemashoko enyu. Haufaniri kudzokorora mubvunzo wemufundisi.",
+  "errors.titlePlace": "Musaisa mazita enzvimbo mumusoro. Gwaro rinogovaniswa harimbotauri kuti chechi iri kupi.",
 } satisfies Partial<Record<keyof typeof en, string>>;

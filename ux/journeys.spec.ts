@@ -143,10 +143,11 @@ for (const viewport of [
       await expect(page.getByRole("heading", { name: "Budiriro sewer burst" })).toBeVisible();
       await shot(page, "timeline");
       /* Nothing to record until a milestone is approved: a proposal is never marked done. */
-      await page.goto("/pastor/seed/hcc-2026-35-sewage/happened");
+      await page.goto("/pastor/seed/hcc-2026-40-electricity/happened");
       await expect(page.getByText("Approve a milestone on the seed first.", { exact: false })).toBeVisible();
+      /* The sewer seed's last step didn't work, so (as live) that milestone is still in progress, with nothing proposed after it. */
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
-      await page.getByRole("button", { name: "Approve" }).click();
+      await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "What happened?" })).toBeVisible();
       /* Partly and Didn't keep the milestone open and the seed where it was; only Worked grows it. */
       for (const [label, file, headline, written] of [
@@ -414,7 +415,8 @@ for (const viewport of [
       await expect(page.getByText("The plant grew.")).toBeVisible();
       await shot(page, "grew");
       await page.getByRole("link", { name: "Choose the next step" }).click();
-      await expect(page.getByText("Gather evidence").first()).toBeVisible();
+      /* One name for the milestone on every screen (lib/seed-facts): "Gather evidence" reads "Gather the facts". */
+      await expect(page.getByText("Gather the facts").first()).toBeVisible();
       await shot(page, "next");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });

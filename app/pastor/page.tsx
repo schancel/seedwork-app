@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
 import { topicTitle } from "@/lib/format";
+import { milestoneLabel } from "@/lib/seed-facts";
 import type { Church } from "@/lib/domain";
 
 /** The next-step card in the reader's language. pastorNext picks the step; its href says which one. */
@@ -31,9 +32,9 @@ function nextCard(church: Church, t: T): { title: string; sentence: string; href
   if (step.href === "/pastor/seeds") return { ...step, title: t("pastor.next.wins.title"), sentence: t("pastor.next.wins.sentence") };
   if (seed && step.href.endsWith("/happened")) {
     const current = focusMilestone(seed);
-    return { ...step, title: t("pastor.next.happened.title"), sentence: t("pastor.next.happened.with", { seed: seed.name, milestone: current?.title ?? "" }) };
+    return { ...step, title: t("pastor.next.happened.title"), sentence: t("pastor.next.happened.with", { seed: seed.name, milestone: milestoneLabel(current?.title ?? "") }) };
   }
-  if (seed && focusMilestone(seed)?.status === "proposed") return { ...step, title: t("pastor.next.approve.title", { seed: seed.name }), sentence: t("pastor.next.approve.sentence", { milestone: focusMilestone(seed)!.title }) };
+  if (seed && focusMilestone(seed)?.status === "proposed") return { ...step, title: t("pastor.next.approve.title", { seed: seed.name }), sentence: t("pastor.next.approve.sentence", { milestone: milestoneLabel(focusMilestone(seed)!.title) }) };
   if (seed) return { ...step, title: t("pastor.next.firstStep.title", { seed: seed.name }), sentence: t("pastor.next.firstStep.sentence") };
   return step;
 }
@@ -116,7 +117,7 @@ function Home({ id }: { id: string }) {
               .map((milestone) => (
                 <li key={milestone.id}>
                   <Link href={`/pastor/seed/${seed.id}`} className="font-semibold">
-                    {seed.name}: {milestone.title}
+                    {seed.name}: {milestoneLabel(milestone.title)}
                   </Link>
                 </li>
               )),
@@ -137,8 +138,8 @@ function Home({ id }: { id: string }) {
                   <Link href={`/pastor/seed/${seed.id}`}>
                     <span className="block font-semibold">{seed.name}</span>
                     <span className="block text-sm text-ink/70">
-                      {focus ? t(focus.status === "proposed" ? "pastor.home.approve" : "pastor.home.now", { title: focus.title }) : t("pastor.home.milestonesDone", { count: doneCount(seed) })}
-                      {task ? ` · ${task.title} · ${taskProgress(task, t)}` : ""}
+                      {focus ? t(focus.status === "proposed" ? "pastor.home.approve" : "pastor.home.now", { title: milestoneLabel(focus.title) }) : t("pastor.home.milestonesDone", { count: doneCount(seed) })}
+                      {task ? ` · ${milestoneLabel(task.title)} · ${taskProgress(task, t)}` : ""}
                     </span>
                   </Link>
                 </li>

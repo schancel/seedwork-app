@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { goalClause } from "@/lib/format";
+import { milestoneLabel } from "@/lib/seed-facts";
 
 export default function MentorChurchPage() {
   return <MentorFrame>{() => <Seeds />}</MentorFrame>;
@@ -70,7 +71,7 @@ function Seeds() {
                 <ol className="space-y-1">
                   {seed.milestones.map((milestone) => (
                     <li key={milestone.n} className="text-base">
-                      {milestone.n}. {milestone.title} <span className="text-ink/60">({t(`mentor.milestone.${milestone.status as "done" | "now" | "proposed" | "next"}`)})</span>
+                      {milestone.n}. {milestoneLabel(milestone.title)} <span className="text-ink/60">({t(`mentor.milestone.${milestone.status as "done" | "now" | "proposed" | "next"}`)})</span>
                     </li>
                   ))}
                 </ol>

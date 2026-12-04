@@ -1,0 +1,87 @@
+import type { MilestoneStatus } from "./domain";
+
+/**
+ * Facts about one seed that more than one audience shows: the pastor, the neighbours and a
+ * mentor. Each is computed here once, so the three screens cannot disagree (round 2, H1 and M2:
+ * the pastor counted voices topic-wide while neighbours counted the seed's own, and the two
+ * sides used different names for the same milestones).
+ */
+
+/** How many neighbours raised this seed: the voices joined to it, never every voice on its topic. */
+export function seedVoiceCount(voices: readonly { seedId?: string }[], seedId: string): number {
+  let count = 0;
+  for (const voice of voices) if (voice.seedId === seedId) count += 1;
+  return count;
+}
+
+/** Voice counts for every seed at once. */
+export function voicesBySeed(voices: readonly { seedId?: string }[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const voice of voices) if (voice.seedId) counts[voice.seedId] = (counts[voice.seedId] ?? 0) + 1;
+  return counts;
+}
+
+/**
+ * One display name per milestone or task title, for every audience. The simulated history and
+ * the built-in path (lib/milestones.ts) use words that read as a pressure campaign or as staff
+ * jargon ("escalate", "delegation", "evidence", "more voices", "steward", "cultivators").
+ * The church record keeps the stored title; every screen shows this label. A title the pastor
+ * wrote is shown as written. No label is itself a key, so labelling twice changes nothing.
+ */
+export const MILESTONE_LABELS: Record<string, string> = {
+  "No reply — escalate": "Ask again",
+  "No reply yet — ask again": "Ask again",
+  "Meeting with the councillor or the office": "Meeting at the office",
+  "Join the delegation": "Visit the office",
+  "Go with the pastor to the office": "Visit the office",
+  "Gather evidence": "Gather the facts",
+  "Collect more voices": "Hear from more neighbours",
+  "Hear from more households": "Hear from more neighbours",
+  "Voices reach the steward": "Neighbours tell the pastor",
+  "Voices reach the pastor": "Neighbours tell the pastor",
+  "Plant the seed and notify the people who raised it": "Start the work and tell those who raised it",
+  "Two cultivators check a week later": "Two neighbours check a week later",
+  "Write the report and submit it": "Write it up and hand it in",
+};
+
+export function milestoneLabel(title: string): string {
+  const raw = title.trim();
+  return MILESTONE_LABELS[raw] ?? MILESTONE_LABELS[plainWords(raw)] ?? plainWords(raw);
+}
+
+export type MilestoneFact = { id: string; n: number; status: MilestoneStatus; label: string };
+
+/** The milestones as every audience lists them: id, place, status and the one display label. */
+export function milestoneFacts(seed: { milestones?: { id: string; n: number; status: MilestoneStatus; title: string }[] }): MilestoneFact[] {
+  return (seed.milestones ?? []).map((item) => ({ id: item.id, n: item.n, status: item.status, label: milestoneLabel(item.title) }));
+}
+
+/**
+ * Plain, pastoral wording for milestone, task and note text that came from the simulated
+ * history. A screenshot of a pastor's or mentor's screen must not read as a pressure campaign
+ * ("escalate", "delegation", "media note") or as a register of names. Display only: the
+ * vendored export is not changed. An empty result means "use the milestone title".
+ */
+const PLAIN: [RegExp, string][] = [
+  [/^Voices reach the steward$/, "Voices reach the pastor"],
+  [/^No reply — escalate$/, "No reply yet — ask again"],
+  [/^Collect more voices$/, "Hear from more households"],
+  [/^Second letter$/, "Write a second letter"],
+  [/^Join the delegation$/, "Go with the pastor to the office"],
+  [/^Two cultivators check a week later$/, "Two neighbours check a week later"],
+  [/^The first voices, named and dated\.$/, "First voices heard, with their dates."],
+  [/^Marked done\. Later milestones in a growing seed carry more names than the first one\.$/, ""],
+  [/^AI proposed this milestone\..*$/, ""],
+  [
+    /^No reply by the date asked\. The steward approved an escalation.*$/,
+    "No reply by the date asked. The pastor sent a follow-up letter and heard from more households.",
+  ],
+  [/, not from a louder demand\./, "."],
+  [/^Cultivators checked /, "Neighbours checked "],
+];
+
+export function plainWords(text: string): string {
+  let out = text;
+  for (const [pattern, replacement] of PLAIN) out = out.replace(pattern, replacement);
+  return out;
+}

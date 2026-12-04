@@ -42,7 +42,7 @@ export const mentor = {
   "mentor.kept.title": "Mhinduro dzakachengetwa",
   "mentor.kept.mine": "Mhinduro dzawakati dzakakodzera kuchengetwa.",
   "mentor.kept.theirs": "Mhinduro dzakanzi nemupi wako wezano dzakakodzera kuchengetwa.",
-  "mentor.kept.who": "Runyorwa urwu ndherwenyu nemufundisi wenyu. Mhinduro dzakanzi “Mugwaro rinogovaniswa” dzinogona kushandiswa nechechi ipi neipi, pasina mazita.",
+  "mentor.kept.who": "Runyorwa urwu runoonekwa nemupi wezano nemufundisi wechechi iyoyo chete. Mhinduro dzakanzi “Mugwaro rinogovaniswa” dzinogona kushandiswa nechechi ipi neipi, pasina mazita.",
   "mentor.kept.inGuide": "Iri mugwaro rinogovaniswa",
   "mentor.kept.open": "Vhura →",
   "mentor.kept.empty": "Hapana chakachengetwa parizvino.",
@@ -98,10 +98,11 @@ export const mentor = {
   "mentor.home.notShared": "Mufundisi wenyu haasati agovana runyorwa rwemabasa.",
   "mentor.church.nothing": "Hapana chekuratidza pano.",
   "mentor.question.heading": "Mubvunzo unobva ku{church} · {seed}",
-  "mentor.question.keepWhat": "Mhinduro dzakachengetwa dziri papeji yenyu yeZvakachengetwa nepemufundisi wenyu.",
+  "mentor.question.keepWhat": "Mhinduro dzakachengetwa dziri papeji yenyu yeZvakachengetwa, uye papeji yemufundisi.",
   "mentor.question.withdraw": "Ibvisei mugwaro rinogovaniswa",
   "mentor.question.withdrawQ": "Bvisai mhinduro iyi mugwaro rinogovaniswa? Seedwork inorega kuiudza dzimwe chechi.",
   "mentor.question.leaveIt": "Isiyei imomo",
   /* root causes: added keys (DRAFT) */
   "mentor.home.causes": "{count, plural, one {Chikonzero # chingangoita · chingatsanangura {percent}% yezvakataurwa mumazuva 30 apfuura} other {Zvikonzero # zvingangoita · zvingatsanangura {percent}% yezvakataurwa mumazuva 30 apfuura}}",
+  "mentor.question.edited": "yakagadziriswa",
 } satisfies Partial<Record<keyof typeof en, string>>;

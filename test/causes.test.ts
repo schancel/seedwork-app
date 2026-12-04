@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BANNED, countUnit, knownPlaces, lintName, namedPlace, pareto, placeShapeOk } from "@/lib/cause-core";
 import { CAUSE_OPS } from "@/lib/cause-ops";
 import { applyReasoned, reasonCause, validateReasoned } from "@/lib/cause-reason";
-import { keywordType, loadCauseTypes, nameFor, proposeCause } from "@/lib/causes";
+import { keywordType, loadCauseTypes, nameFor, proposeCause, voiceSaid } from "@/lib/causes";
 import type { Church, Voice } from "@/lib/domain";
 import { buildDemoChurch } from "@/lib/import-history";
 import { mentorTotals } from "@/lib/mentor";
@@ -113,10 +113,13 @@ describe("proposing causes (C5)", () => {
     expect(pump).toHaveLength(11);
     const ids = new Set(pump.map((item) => item.causeId));
     expect(ids.has(undefined)).toBe(false);
-    expect(ids.size).toBe(7);
+    /* One cause per distinct suburb the voices name (7 in the export, 6 since round 2 gave matched voices their seed's place), never one. */
+    const places = new Set(pump.map((item) => namedPlace(voiceSaid(item), knownPlaces(demo))));
+    expect(places.size).toBeGreaterThan(4);
+    expect(ids.size).toBe(places.size);
     const kambuzuma = demo.causes?.find((cause) => cause.name === "Water pump station without power in Kambuzuma");
     expect(kambuzuma?.status).toBe("proposed");
-    expect(pump.filter((item) => item.causeId === kambuzuma?.id)).toHaveLength(5);
+    expect(pump.filter((item) => item.causeId === kambuzuma?.id)).toHaveLength(pump.filter((item) => namedPlace(voiceSaid(item), knownPlaces(demo)) === "Kambuzuma").length);
   });
 
   it("the demo keeps every cause proposed (SIMULATED, nothing confirmed, no scripted cluster)", () => {
@@ -415,6 +418,7 @@ describe("reasoned causes with news evidence", () => {
     expect(keywordType("The pump stopped when the power stopped. Kambuzuma", "power")).toBe("pump-station-no-power");
     expect(keywordType("The school pump fees went up", "school-fees")).toBeNull();
     const demo = buildDemoChurch(NOW);
-    expect(new Set(demo.voices.filter((item) => /pump stopped/i.test(item.text)).map((item) => item.causeId)).size).toBe(7);
+    const pump = demo.voices.filter((item) => /pump stopped/i.test(item.text));
+    expect(new Set(pump.map((item) => item.causeId)).size).toBe(new Set(pump.map((item) => namedPlace(voiceSaid(item), knownPlaces(demo)))).size);
   });
 });

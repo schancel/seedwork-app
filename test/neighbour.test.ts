@@ -96,7 +96,7 @@ describe("neighbour view", () => {
     const view = neighbourView(church(), NOW);
     expect(Object.keys(view).sort()).toEqual(["hands", "id", "milestonesDone", "name", "seeds", "since", "voiceTotal", "voicesByTopic"]);
     expect(Object.keys(view.seeds[0]).sort()).toEqual(
-      ["closed", "createdAt", "goal", "hands", "history", "id", "milestones", "name", "resting", "restingUntil", "stage", "story", "topicId", "voices", "winLine", "work"].sort(),
+      ["closed", "createdAt", "goal", "hands", "helperIds", "history", "id", "milestones", "name", "resting", "restingUntil", "stage", "story", "topicId", "voices", "winLine", "work"].sort(),
     );
   });
 

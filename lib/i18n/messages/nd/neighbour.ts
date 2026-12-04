@@ -46,7 +46,7 @@ export const neighbour = {
 
   "receipt.addedTo": "Ilizwi lakho lengezelelwe ku-{seed}",
   "receipt.heard": "Ilizwi lakho lizwakele.",
-  "receipt.youAndOthers": "{count, plural, one {Wena lomunye # likhulume ngalokhu.} other {Wena labanye abangu-# likhulume ngalokhu.}}",
+  "receipt.youAndOthers": "{count, plural, =0 {Nguwe wokuqala ukukhuluma ngalokhu lapha.} one {Wena lomunye # likhulume ngalokhu.} other {Wena labanye abangu-# likhulume ngalokhu.}}",
   "receipt.neighboursToo": "{count, plural, one {Umakhelwane # laye ukhulume ngalokhu.} other {Omakhelwane abangu-# labo bakhulume ngalokhu.}}",
   "receipt.openSeed": "Vula umsebenzi",
   "receipt.seeGarden": "Bona insimu",
@@ -81,7 +81,7 @@ export const neighbour = {
   "voice.addPhoto": "Engeza isithombe",
   "voice.changePhoto": "Tshintsha isithombe",
   "voice.wherePlaceholder": "Indawo, umgwaqo loba uphawu",
-  "voice.whereHelp": "Bhala ibizo lendawo, ukuze ingene emsebenzini ofaneleyo.",
+  "voice.whereHelp": "Bhala ibizo lendawo. Ngamazwi amalutshwana ngalokho okonakeleyo, lingangena emsebenzini ofaneleyo.",
   "voice.areaBeside": "Ngumfundisi wakho kuphela obona lokhu, kusondelezwe kufika ku-1 km.",
   "voice.area.sending": "Asiyitholanga indawo yakho. Siyathumela ngaphandle kwayo.",
   "voice.whoReads": "Ngumfundisi wakho kuphela obala lokhu. Angatshengisa imitsho embalwa kumfundisi omdala ukuze athole iseluleko, hatshi ibizo lakho loba indawo. Izithombe zisuswa indawo ezathathelwa kuyo.",

@@ -42,7 +42,7 @@ export const mentor = {
   "mentor.kept.title": "Izimpendulo ezigciniweyo",
   "mentor.kept.mine": "Izimpendulo othe kufanele zigcinwe.",
   "mentor.kept.theirs": "Izimpendulo umeluleki wakho athe kufanele zigcinwe.",
-  "mentor.kept.who": "Uhlu lolu ngolwakho lolomfundisi wakho. Izimpendulo ezithi “Embhalweni owabelwanayo” zingasetshenziswa yiloba yiliphi ibandla, ngaphandle kwamabizo.",
+  "mentor.kept.who": "Uhlu lolu lubonwa ngumeluleki lomfundisi webandla lelo kuphela. Izimpendulo ezithi “Embhalweni owabelwanayo” zingasetshenziswa yiloba yiliphi ibandla, ngaphandle kwamabizo.",
   "mentor.kept.inGuide": "Kusegwalweni elabelwana ngalo",
   "mentor.kept.open": "Vula →",
   "mentor.kept.empty": "Akukabi lokugciniweyo.",
@@ -98,10 +98,11 @@ export const mentor = {
   "mentor.home.notShared": "Umfundisi wakho kakabelani uhlu lwemisebenzi.",
   "mentor.church.nothing": "Kakukho okokutshengisa lapha.",
   "mentor.question.heading": "Umbuzo ovela ku{church} · {seed}",
-  "mentor.question.keepWhat": "Izimpendulo ezigciniweyo zisekhasini lakho Okugciniweyo lelomfundisi wakho.",
+  "mentor.question.keepWhat": "Izimpendulo ezigciniweyo zisekhasini lakho Okugciniweyo, lasekhasini lomfundisi.",
   "mentor.question.withdraw": "Yikhuphe embhalweni owabelwanayo",
   "mentor.question.withdrawQ": "Ukhuphe impendulo le embhalweni owabelwanayo? I-Seedwork iyayekela ukuyitshela amanye amabandla.",
   "mentor.question.leaveIt": "Yiyekele khona",
   /* root causes: added keys (DRAFT) */
   "mentor.home.causes": "{count, plural, one {Imbangela # engaba khona · ingachaza {percent}% yemibiko ensukwini ezingu-30 ezedlulileyo} other {Izimbangela # ezingaba khona · zingachaza {percent}% yemibiko ensukwini ezingu-30 ezedlulileyo}}",
+  "mentor.question.edited": "iguqulwe",
 } satisfies Partial<Record<keyof typeof en, string>>;

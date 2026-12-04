@@ -55,4 +55,6 @@ export const errors = {
   "errors.cause": "Imbangela leyo ayisekho. Vula ikhasi futhi.",
   "errors.causeName": "Bhala okuphukileyo.",
   "errors.causePlace": "Bhala indawo ngamabala amalutshwana kuze kube mathathu, ngalinye liqala ngofeleba omkhulu.",
+  "errors.titleQuotes": "Bhala isihloko ngamazwi akho. Kasifanele siphinde umbuzo womfundisi.",
+  "errors.titlePlace": "Ungafaki amabizo ezindawo esihlokweni. Umbhalo owabelwanayo kawuveli usho ukuthi ibandla likuphi.",
 } satisfies Partial<Record<keyof typeof en, string>>;

@@ -6,6 +6,8 @@ import { Scripture } from "@/components/Scripture";
 import { Seedling } from "@/components/Seedling";
 import { outcomeCopy, type Church, type Outcome, type Stage } from "@/lib/domain";
 import { currentMilestone } from "@/lib/milestones";
+import { milestoneLabel } from "@/lib/seed-facts";
+import { useArrivalFocus } from "@/lib/focus";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -28,8 +30,10 @@ function Happened({ churchId }: { churchId: string }) {
   const { church, ready, setChurch } = useChurch(churchId);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [note, setNote] = useState("");
-  const [grown, setGrown] = useState<Stage | null>(null);
+  /* What the server stored: the stage now, and whether the milestone was marked done. The confirmation is written from this. */
+  const [grown, setGrown] = useState<{ stage: Stage; done: boolean } | null>(null);
   const t = useT();
+  const savedHeading = useArrivalFocus(grown);
 
   if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -52,20 +56,22 @@ function Happened({ churchId }: { churchId: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "happened", seedId: seed!.id, outcome, note: written }),
     });
-    const data = (await response.json().catch(() => ({}))) as { stage?: Stage; church?: Church };
+    const data = (await response.json().catch(() => ({}))) as { stage?: Stage; done?: boolean; church?: Church };
     if (!response.ok || !data.stage) return;
     if (data.church) setChurch(data.church);
-    setGrown(data.stage);
+    setGrown({ stage: data.stage, done: data.done === true });
   }
 
   if (grown && outcome) {
     const copy = outcomeCopy(outcome, t);
     return (
       <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-6 text-center">
-        <Seedling stage={grown} pulse={outcome === "worked"} size={240} />
+        <Seedling stage={grown.stage} pulse={grown.done} size={240} />
         <p className="mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-leaf">{copy.title}</p>
-        <h1 className="mt-3 break-words text-5xl font-semibold">{copy.sentence}</h1>
-        {outcome === "worked" ? (
+        <h1 ref={savedHeading} tabIndex={-1} className="mt-3 scroll-mt-4 break-words text-5xl font-semibold">
+          {copy.sentence}
+        </h1>
+        {grown.done ? (
           <>
             <p className="mt-4 text-sm font-semibold tracking-[0.18em] text-leaf">{t("pastor.happened.doingIt")}</p>
             <p className="mt-2 text-xl">{t("pastor.happened.grew")}</p>
@@ -79,7 +85,7 @@ function Happened({ churchId }: { churchId: string }) {
         <Link href={`/pastor/seed/${params.id}/rest`} className="tap mt-4 text-sm font-semibold text-ink/50">
           {t("pastor.seed.rest")}
         </Link>
-        {outcome === "worked" ? <Scripture id="increase" className="mt-8" /> : null}
+        {grown.done ? <Scripture id="increase" className="mt-8" /> : null}
       </main>
     );
   }
@@ -89,7 +95,7 @@ function Happened({ churchId }: { churchId: string }) {
       <Link href={`/pastor/seed/${seed.id}`} className="tap text-sm font-semibold text-leaf">
         {t("common.back")}
       </Link>
-      <h1 className="mt-4 break-words text-2xl font-semibold tracking-tight md:text-5xl">{t("pastor.happened.with", { milestone: current?.title ?? "" })}</h1>
+      <h1 className="mt-4 break-words text-2xl font-semibold tracking-tight md:text-5xl">{t("pastor.happened.with", { milestone: milestoneLabel(current?.title ?? "") })}</h1>
       <p className="mt-2 text-lg">{t("pastor.happened.line")}</p>
       <div className="mt-3 grid gap-2">
         {CHOICES.map((choice) => {

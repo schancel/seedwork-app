@@ -309,7 +309,7 @@ export function BrainLoop({ data, church = "Hills" }: { data: BrainData; church?
             key={hub.id}
             type="button"
             data-hub={hub.id}
-            className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full px-0.5 text-center font-semibold leading-tight text-white shadow-card ${label.length > 9 ? "text-[10px]" : "text-[12px]"}`}
+            className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full px-0.5 text-center font-semibold leading-tight text-white shadow-card ${label.length > 9 ? "text-[0.625rem]" : "text-xs"}`}
             style={{
               width: hub.r * 2,
               height: hub.r * 2,

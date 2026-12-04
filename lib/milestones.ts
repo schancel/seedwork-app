@@ -1,6 +1,9 @@
 import type { Church, Effort, Milestone, MilestoneStatus, MilestoneTask, Outcome, Seed } from "./domain";
 import { newId } from "./ids";
 import { tEn, type T } from "./i18n";
+import { milestoneLabel } from "./seed-facts";
+
+export { plainWords } from "./seed-facts";
 
 type Template = { title: string; tasks: { title: string; effort: Effort; tacticId: string }[] };
 
@@ -146,9 +149,9 @@ export function progressLine(seed: { milestones?: { status: MilestoneStatus; tit
   const done = milestones.filter((item) => item.status === "done");
   const next = milestones.find((item) => item.status === "now") ?? milestones.find((item) => item.status === "proposed");
   const total = Math.max(milestones.length, done.length);
-  if (next) return t("milestone.progressNext", { done: done.length, total, next: next.title });
+  if (next) return t("milestone.progressNext", { done: done.length, total, next: milestoneLabel(next.title) });
   const latest = done[done.length - 1];
-  const detail = latest?.title || t("milestone.moving");
+  const detail = latest ? milestoneLabel(latest.title) : t("milestone.moving");
   return t("milestone.progress", { done: done.length, total, detail });
 }
 
@@ -251,32 +254,3 @@ export function stageFromMilestones(status: string, milestones: Milestone[]): Se
   return "seed";
 }
 
-/**
- * Plain, pastoral wording for milestone, task and note text that came from the simulated
- * history. A screenshot of a pastor's or mentor's screen must not read as a pressure campaign
- * ("escalate", "delegation", "media note") or as a register of names. Display only: the
- * vendored export is not changed. An empty result means "use the milestone title".
- */
-const PLAIN: [RegExp, string][] = [
-  [/^Voices reach the steward$/, "Voices reach the pastor"],
-  [/^No reply — escalate$/, "No reply yet — ask again"],
-  [/^Collect more voices$/, "Hear from more households"],
-  [/^Second letter$/, "Write a second letter"],
-  [/^Join the delegation$/, "Go with the pastor to the office"],
-  [/^Two cultivators check a week later$/, "Two neighbours check a week later"],
-  [/^The first voices, named and dated\.$/, "First voices heard, with their dates."],
-  [/^Marked done\. Later milestones in a growing seed carry more names than the first one\.$/, ""],
-  [/^AI proposed this milestone\..*$/, ""],
-  [
-    /^No reply by the date asked\. The steward approved an escalation.*$/,
-    "No reply by the date asked. The pastor sent a follow-up letter and heard from more households.",
-  ],
-  [/, not from a louder demand\./, "."],
-  [/^Cultivators checked /, "Neighbours checked "],
-];
-
-export function plainWords(text: string): string {
-  let out = text;
-  for (const [pattern, replacement] of PLAIN) out = out.replace(pattern, replacement);
-  return out;
-}
