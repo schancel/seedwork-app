@@ -53,7 +53,8 @@ export function attachSeed(church: Church, topicId: string, confident: boolean, 
  */
 export function receiptFields(church: Church, topicId: string, seedId?: string): VoiceResponseInit {
   const seed = seedId ? church.seeds.find((item) => item.id === seedId) : undefined;
-  const neighbours = church.voices.filter((item) => item.topicId === topicId).length;
+  // Only the voices on this seed: "you and N others raised this" must mean this problem, not the whole topic.
+  const neighbours = seed ? church.voices.filter((item) => item.seedId === seed.id).length : 0;
   return {
     topicId,
     topicTitle: topicById(topicId).title,

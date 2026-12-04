@@ -128,6 +128,9 @@ function stepMilestone(seed: Seed, entry: Seed["history"][number]) {
 export function neighbourView(church: Church, now = Date.now()): NeighbourView {
   const voicesByTopic: Record<string, number> = {};
   for (const voice of church.voices) voicesByTopic[voice.topicId] = (voicesByTopic[voice.topicId] ?? 0) + 1;
+  // A seed's count is the voices that joined that seed, not every voice on its topic church-wide.
+  const voicesBySeed: Record<string, number> = {};
+  for (const voice of church.voices) if (voice.seedId) voicesBySeed[voice.seedId] = (voicesBySeed[voice.seedId] ?? 0) + 1;
   return {
     id: church.id,
     name: church.name,
@@ -136,7 +139,7 @@ export function neighbourView(church: Church, now = Date.now()): NeighbourView {
     voicesByTopic,
     hands: handsRaised(church),
     milestonesDone: milestonesReached(church),
-    seeds: church.seeds.map((seed) => neighbourSeed(seed, voicesByTopic[seed.topicId] ?? 0, now)),
+    seeds: church.seeds.map((seed) => neighbourSeed(seed, voicesBySeed[seed.id] ?? 0, now)),
   };
 }
 
