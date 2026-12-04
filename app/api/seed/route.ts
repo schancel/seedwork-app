@@ -19,6 +19,7 @@ export async function POST(request: Request) {
     topicId?: string;
     name?: string;
     winLine?: string;
+    goal?: { who?: string; what?: string; measure?: string; byWhen?: string; line?: string };
     need?: "voice" | "hands";
     until?: number;
     story?: string;
@@ -38,13 +39,21 @@ export async function POST(request: Request) {
 
   if (body.op === "plant") {
     const topic = church.topics.find((item) => item.id === body.topicId) ?? church.topics[0];
-    const winLine = (body.winLine || "").trim();
+    const winLine = (body.winLine || body.goal?.line || "").trim();
+    const goal = {
+      who: body.goal?.who?.trim() || "the office in charge",
+      what: body.goal?.what?.trim() || topic.title,
+      measure: body.goal?.measure?.trim() || winLine || topic.title,
+      byWhen: body.goal?.byWhen?.trim() || undefined,
+      line: winLine || topic.title,
+    };
     const seed = {
       id: `seed-${Date.now().toString(36)}`,
       topicId: topic.id,
       name: (body.name || topic.title).trim(),
       summary: topic.summary,
-      winLine: winLine || topic.title,
+      winLine: goal.line,
+      goal,
       stage: "seed" as const,
       need: body.need === "voice" ? ("voice" as const) : ("hands" as const),
       helpers: [],
@@ -60,7 +69,7 @@ export async function POST(request: Request) {
     };
     church.seeds.unshift(seed);
     saveChurch(church);
-    void publishNote(church.id, "plant", `${seed.name}: ${seed.winLine}`);
+    void publishNote(church.id, "plant", `${seed.name}: ${seed.winLine}`, `${goal.who} delivers ${goal.what}. Check: ${goal.measure}.`);
     const link = `/c/${church.id}/seed/${seed.id}`;
     return NextResponse.json({
       church,

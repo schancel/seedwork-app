@@ -97,9 +97,11 @@ for (const viewport of [
       await expect(page.getByRole("heading", { name: "Listening" })).toBeVisible();
       await shot(page, "listening");
       await page.getByRole("link", { name: "Plant", exact: true }).first().click();
-      await expect(page.getByText("Harvest when")).toBeVisible();
+      await expect(page.getByText("Name it in your words")).toBeVisible();
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByRole("heading", { name: "Set the harvest goal" })).toBeVisible();
       await shot(page, "win-line");
-      await page.locator("input").nth(1).fill("The vlei edge stays free of new plots.");
+      await page.locator("input").fill("The vlei edge stays free of new plots.");
       await page.getByRole("button", { name: "Continue" }).click();
       await page.getByRole("button", { name: "Gather helpers" }).click();
       await page.getByRole("button", { name: "Plant" }).click();
@@ -278,6 +280,8 @@ for (const viewport of [
       const shot = shooter(`k-plant-ceremony-${viewport.name}`, viewport.height);
       await pastor(page);
       await page.goto("/pastor/plant?topic=wetlands");
+      await expect(page.getByText("Name it in your words")).toBeVisible();
+      await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByText("Harvest when")).toBeVisible();
       await page.getByRole("button", { name: "Help me write it" }).click();
       await page.getByRole("button", { name: "Continue" }).click();
@@ -316,6 +320,26 @@ for (const viewport of [
       await page.getByRole("button", { name: "Use this step" }).click();
       await expect(page.getByText("Write down what people are living with, and the dates.")).toBeVisible();
       await shot(page, "used");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("N harvest goal", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`n-harvest-goal-${viewport.name}`, viewport.height);
+      await pastor(page);
+      await page.goto("/pastor/plant?topic=refuse");
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByRole("heading", { name: "Set the harvest goal" })).toBeVisible();
+      await expect(page.getByText(/Similar:/).first()).toBeVisible();
+      await shot(page, "suggestions");
+      await page.getByText(/Similar:/).first().click();
+      const field = page.locator("input");
+      await field.fill("Refuse collected every Tuesday in Hills for 4 weeks, confirmed by the street");
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByRole("button", { name: "Gather helpers" }).click();
+      await page.getByRole("button", { name: "Plant" }).click();
+      await expect(page.getByRole("heading", { name: "Planted." })).toBeVisible();
+      await shot(page, "planted");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
   });

@@ -36,8 +36,8 @@ export function ensureSubkey(churchId: string): { pubkey: string } {
   return { pubkey: all[churchId].pubkey };
 }
 
-export async function publishNote(churchId: string, tag: string, text: string): Promise<void> {
-  await publishVoice(churchId, text, tag);
+export async function publishNote(churchId: string, tag: string, text: string, goal?: string): Promise<void> {
+  await publishVoice(churchId, goal ? `${text}\nHarvest goal: ${goal}` : text, tag);
 }
 
 export async function publishVoice(churchId: string, text: string, topicId: string): Promise<void> {

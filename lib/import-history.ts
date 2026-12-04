@@ -9,6 +9,7 @@ import path from "node:path";
 import type { Church, Handover, HistoryEntry, HistoryKind, Lesson, Outcome, Seed, Stage, Voice } from "./domain";
 import { generateSimulatedChurch } from "./demo-history";
 import { placeLabel, prettyWhen, stewardName } from "./domain";
+import { backfillGoal } from "./harvest-goal";
 import { TOPICS, canonicalTopic, matchTopic } from "./topics";
 
 /** Demo history stops on 3 Dec 2026. Later bundle dates are not shown as if they happened. */
@@ -49,6 +50,9 @@ function presentGarden(seeds: Seed[], voices: Voice[]): void {
     const topicVoices = Math.max(1, voicesByTopic.get(seed.topicId) ?? 1);
     const share = Math.max(1, seedsByTopic.get(seed.topicId) ?? 1);
     seed.signups = Math.max(1, Math.min(Math.floor(topicVoices * 0.45), Math.round((topicVoices * 0.4) / share)));
+    const goal = backfillGoal(seed);
+    seed.goal = goal;
+    seed.winLine = goal.line;
   }
 }
 
@@ -60,7 +64,7 @@ export function historyStamp(): string {
   try {
     if (fs.existsSync(VENDORED)) {
       const stat = fs.statSync(VENDORED);
-      return `vendored:v5:${stat.size}:${stat.mtimeMs}`;
+      return `vendored:v6:${stat.size}:${stat.mtimeMs}`;
     }
   } catch {
     /* fall through */

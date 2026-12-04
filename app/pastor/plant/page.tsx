@@ -2,7 +2,9 @@
 
 import { PastorFrame } from "@/components/PastorFrame";
 import { Seedling } from "@/components/Seedling";
+import type { HarvestGoal } from "@/lib/domain";
 import { voiceCount } from "@/lib/domain";
+import type { GoalSuggestion } from "@/lib/harvest-goal";
 import { useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -30,7 +32,10 @@ function Plant({ id }: { id: string }) {
   const [name, setName] = useState("");
   const [need, setNeed] = useState<"voice" | "hands" | null>(null);
   const [winLine, setWinLine] = useState("");
+  const [goal, setGoal] = useState<HarvestGoal | null>(null);
+  const [goals, setGoals] = useState<GoalSuggestion[]>([]);
   const [named, setNamed] = useState(false);
+  const [goaled, setGoaled] = useState(false);
   const [seedId, setSeedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,6 +46,20 @@ function Plant({ id }: { id: string }) {
     const found = church.topics.find((item) => item.id === topic);
     if (found) setName(found.title);
   }, [church, topicId]);
+
+  useEffect(() => {
+    if (!church || !topicId || !named) return;
+    void fetch("/api/goals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ churchId: church.id, topicId }),
+    })
+      .then((response) => response.json())
+      .then((data: { goals?: GoalSuggestion[] }) => {
+        if (data.goals?.length) setGoals(data.goals);
+      })
+      .catch(() => setGoals([]));
+  }, [church, topicId, named]);
 
   if (!ready || !church) return <main className="min-h-[60vh]" />;
   const topics = [...church.topics].filter((topic) => voiceCount(church, topic.id) > 0).sort((a, b) => voiceCount(church, b.id) - voiceCount(church, a.id));
@@ -64,7 +83,15 @@ function Plant({ id }: { id: string }) {
     const response = await fetch("/api/seed", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId: church!.id, op: "plant", topicId, name, need, winLine }),
+      body: JSON.stringify({
+        churchId: church!.id,
+        op: "plant",
+        topicId,
+        name,
+        need,
+        winLine,
+        goal: goal ? { ...goal, line: winLine } : { line: winLine, measure: winLine },
+      }),
     });
     const data = (await response.json()) as { seedId: string };
     setSeedId(data.seedId);
@@ -91,8 +118,12 @@ function Plant({ id }: { id: string }) {
       <Link href="/pastor/voices" className="text-sm font-semibold text-leaf">
         Back
       </Link>
-      <h1 className="mt-6 text-5xl font-semibold tracking-tight">Plant a seed</h1>
-      <p className="mt-3 text-xl text-ink/80">Name what your people are already saying.</p>
+      {named && !goaled ? null : (
+        <>
+          <h1 className="mt-6 text-5xl font-semibold tracking-tight">Plant a seed</h1>
+          <p className="mt-3 text-xl text-ink/80">Name what your people are already saying.</p>
+        </>
+      )}
       {!topicId ? (
         <div className="mt-8 grid gap-3">
           {topics.slice(0, 3).map((topic) => (
@@ -121,17 +152,46 @@ function Plant({ id }: { id: string }) {
             Name it in your words
             <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
+          <button type="button" disabled={!name.trim()} className="mt-6 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => setNamed(true)}>
+            Continue
+          </button>
+        </div>
+      ) : !goaled ? (
+        <div>
+          <h2 className="mt-4 text-3xl font-semibold">Set the harvest goal</h2>
+          <p className="mt-2 text-lg">Pick a goal you can check, or write your own.</p>
+          <button
+            type="button"
+            disabled={!winLine.trim()}
+            className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40"
+            onClick={() => setGoaled(true)}
+          >
+            Continue
+          </button>
+          <div className="mt-3 grid gap-2">
+            {goals.slice(0, 2).map((item) => (
+              <button
+                key={item.line}
+                type="button"
+                className={`rounded-2xl px-4 py-3 text-left shadow-card ${winLine === item.line ? "bg-sage" : "bg-white"}`}
+                onClick={() => {
+                  setGoal(item);
+                  setWinLine(item.line);
+                }}
+              >
+                <span className="block text-lg font-semibold">{item.line}</span>
+                <span className="mt-1 block text-sm text-ink/60">{item.evidence}</span>
+              </button>
+            ))}
+          </div>
           <label className="mt-4 block text-sm font-semibold">
             Harvest when
             <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={winLine} placeholder={harvestHint} onChange={(event) => setWinLine(event.target.value)} />
           </label>
-          <button type="button" className="mt-2 text-sm font-semibold text-leaf" onClick={() => setWinLine(harvestHint)}>
+          <button type="button" className="mt-2 text-sm font-semibold text-leaf" onClick={() => setWinLine(goals[0]?.line || harvestHint)}>
             Help me write it
           </button>
           {winLine.trim() ? null : <p className="mt-2 text-sm text-ink/60">Write what harvest looks like.</p>}
-          <button type="button" disabled={!name.trim() || !winLine.trim()} className="mt-6 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => setNamed(true)}>
-            Continue
-          </button>
         </div>
       ) : !need ? (
         <div className="mt-8 grid gap-3">

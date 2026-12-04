@@ -17,6 +17,10 @@ export function SeedStory({ seed, voices, next }: { seed: Seed; voices: Voice[];
   return (
     <ol className="mt-8 space-y-5 border-l-2 border-sage pl-5">
       <li>
+        <p className="text-lg">We'll harvest when {seed.goal?.line || seed.winLine}.</p>
+        {seed.goal ? <p className="mt-1 text-sm text-ink/70">Check: {seed.goal.measure}</p> : null}
+      </li>
+      <li>
         <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Voices</p>
         <ul className="mt-2 space-y-2">
           {starters.map(({ voice, extra }) => (

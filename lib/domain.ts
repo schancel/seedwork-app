@@ -21,6 +21,18 @@ export type Helper = {
   createdAt: number;
 };
 
+export type HarvestGoal = {
+  /** Who is meant to deliver. */
+  who: string;
+  /** What they deliver. */
+  what: string;
+  /** How the church will know it happened. */
+  measure: string;
+  byWhen?: string;
+  /** One line, shown as Harvest when. */
+  line: string;
+};
+
 export type SeedAction = {
   tacticId: string;
   text: string;
@@ -54,6 +66,8 @@ export type Seed = {
   summary: string;
   /** What harvest looks like, in the pastor's words. */
   winLine: string;
+  /** Structured harvest goal. The line matches winLine. */
+  goal?: HarvestGoal;
   stage: Stage;
   need: Need;
   action?: SeedAction;

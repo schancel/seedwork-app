@@ -29,13 +29,15 @@ export function fallbackDraft(church: Church, seed: Seed, step: string, tacticId
   if (kind === "meeting") {
     return `${church.name} invites you to a short meeting about ${seed.name}. Purpose: ${step}. Date, time and place: [Thursday 6pm, church hall]. ${count} households have spoken. Please bring what you have seen.`;
   }
+  const ask = seed.goal?.line || seed.winLine;
+  const check = seed.goal?.measure || ask;
   if (kind === "letter") {
-    return `Dear ${office}, ${church.name} writes with respect about ${seed.name}. ${law} ${count} households are living with this. We ask: ${seed.winLine}`;
+    return `Dear ${office}, ${church.name} writes with respect about ${seed.name}. ${law} ${count} households are living with this. We ask: ${ask}`;
   }
   if (kind === "followup") {
-    return `${church.name} is following up on ${earlier?.text ?? step} (${earlierWhen}). We remain ready to help. Our ask is unchanged: ${seed.winLine}`;
+    return `${church.name} is following up on ${earlier?.text ?? step} (${earlierWhen}). Please check: ${check}. Our ask is unchanged: ${ask}`;
   }
-  return `${church.name} is taking this step for ${seed.name}: ${step}. ${count} neighbours have spoken. If you can help, reply I'm in.`;
+  return `${church.name} is taking this step for ${seed.name}: ${step}. ${count} neighbours have spoken. Toward: ${ask}. If you can help, reply I'm in.`;
 }
 
 export function draftContext(church: Church, seed: Seed, step: string, tacticId: string) {

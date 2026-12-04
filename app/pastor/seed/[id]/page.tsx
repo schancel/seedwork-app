@@ -190,6 +190,7 @@ function SeedView({ churchId }: { churchId: string }) {
         <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">Next step</h2>
         <button type="button" className="mt-3 w-full rounded-3xl bg-sage px-5 py-5 text-left" onClick={() => void choose(offers.now)}>
           <span className="block text-2xl font-semibold">{offers.now.text}</span>
+          <span className="mt-1 block text-sm text-ink/60">Toward: {seed.goal?.line || seed.winLine}</span>
           {record ? <span className="mt-1 block text-sm">{record}</span> : null}
         </button>
         <div className="mt-3 grid gap-2">
