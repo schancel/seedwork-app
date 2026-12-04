@@ -125,7 +125,7 @@ function SeedView({ churchId }: { churchId: string }) {
 
   return (
     <main className="mx-auto max-w-[45rem] px-6 pb-20">
-      <Link href="/pastor/seeds" className="text-sm font-semibold text-leaf">
+      <Link href="/pastor/seeds" className="tap text-sm font-semibold text-leaf">
         Seeds
       </Link>
       <div className="mt-4">
@@ -160,7 +160,7 @@ function SeedView({ churchId }: { churchId: string }) {
           </button>
         </div>
       ) : null}
-      <div className="mt-6 flex flex-col items-center gap-3">
+      <div className="mt-6 flex flex-col items-center gap-1">
         {isClosed(seed) ? null : seed.stage === "harvest" ? (
           <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void replant()}>
             They backed out? Replant
@@ -171,12 +171,12 @@ function SeedView({ churchId }: { churchId: string }) {
           </Link>
         ) : null}
         {!isClosed(seed) && seed.stage !== "harvest" && !isResting(seed) ? (
-          <Link href={`/pastor/seed/${seed.id}/rest`} className="text-sm font-semibold text-leaf">
+          <Link href={`/pastor/seed/${seed.id}/rest`} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-leaf">
             Rest this seed
           </Link>
         ) : null}
         {!isClosed(seed) && seed.stage === "plant" ? (
-          <Link href={`/pastor/seed/${seed.id}/harvest`} className="text-sm font-semibold text-leaf">
+          <Link href={`/pastor/seed/${seed.id}/harvest`} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-leaf">
             Harvest
           </Link>
         ) : null}
@@ -190,7 +190,7 @@ function SeedView({ churchId }: { churchId: string }) {
         </p>
       </section>
       <AskMentor seedId={seed.id} />
-      <button type="button" className="mt-4 text-sm font-semibold text-leaf" onClick={() => setOpen((value) => !value)}>
+      <button type="button" className="tap mt-4 text-sm font-semibold text-leaf" onClick={() => setOpen((value) => !value)}>
         {open ? "Hide toolbox" : "Toolbox"}
       </button>
       {open ? (
@@ -240,10 +240,10 @@ function SeedView({ churchId }: { churchId: string }) {
               Use this step
             </button>
             <div className="mt-3 flex gap-4">
-              <button type="button" className="text-sm font-semibold text-leaf" onClick={() => void copyDraft()}>
+              <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => void copyDraft()}>
                 Copy
               </button>
-              <a href={waLink(text)} className="text-sm font-semibold text-leaf">
+              <a href={waLink(text)} className="tap text-sm font-semibold text-leaf">
                 Share to WhatsApp
               </a>
             </div>
