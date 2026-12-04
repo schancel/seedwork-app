@@ -26,6 +26,22 @@
   "images": {
     "binding": "IMAGES"
   },
+  // Workers Rate Limiting. namespace_id is any integer string, unique per limiter
+  // in the account; nothing is created ahead of time. period is 10 or 60 seconds.
+  "ratelimits": [
+    {
+      // /api/auth/login, keyed by church id + CF-Connecting-IP.
+      "name": "LOGIN_LIMIT",
+      "namespace_id": "4101",
+      "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      // /api/voice, keyed by CF-Connecting-IP.
+      "name": "VOICE_LIMIT",
+      "namespace_id": "4102",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
   "observability": {
     "enabled": true
   }

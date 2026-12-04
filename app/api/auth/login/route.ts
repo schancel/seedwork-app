@@ -1,5 +1,6 @@
 import { hashPassphrase, sessionCookie, stewardRow, validChurchId, verifyPassphrase } from "@/lib/auth";
 import { cf, secret } from "@/lib/cf";
+import { allow, clientIp, tooMany } from "@/lib/rate-limit";
 import { DEMO_CHURCH_ID, loadChurch } from "@/lib/store";
 import { NextResponse } from "next/server";
 
@@ -12,6 +13,7 @@ export async function POST(request: Request) {
   const churchId = typeof body?.churchId === "string" ? body.churchId.trim().toLowerCase() : "";
   const passphrase = typeof body?.passphrase === "string" ? body.passphrase : "";
   if (!validChurchId(churchId) || !passphrase || passphrase.length > 512) return WRONG();
+  if (!(await allow("LOGIN_LIMIT", `${churchId}|${clientIp(request)}`))) return tooMany();
 
   /* Seeds the demo row on first use. */
   const church = await loadChurch(churchId);

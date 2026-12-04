@@ -5,6 +5,7 @@ import { newId } from "@/lib/ids";
 import { sha256Hex, sniffImage } from "@/lib/image-bytes";
 import { completeJson } from "@/lib/llm";
 import { publish } from "@/lib/nostr";
+import { allow, clientIp, tooMany } from "@/lib/rate-limit";
 import { BadImageError, MAX_PHOTO_BYTES, photoKey, photoUrl, preparePhoto, UnsupportedPhotoError } from "@/lib/photo-store";
 import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 import { matchTopic, topicById } from "@/lib/topics";
@@ -61,6 +62,7 @@ async function classify(church: Church, text: string): Promise<string> {
 }
 
 export async function POST(request: Request) {
+  if (!(await allow("VOICE_LIMIT", clientIp(request)))) return tooMany();
   if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith(PROTOBUF)) return fail(415, "Send application/x-protobuf.");
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY) return fail(413, "That photo is too large.");
