@@ -82,10 +82,10 @@ Demo church id is **`hills`** (Hills Community Church, a made-up church in a Har
 npm install
 npm run dev          # predev pulls brain markdown (see below)
 # open http://localhost:3000/pastor  -> sign in (hills + DEMO_STEWARD_PASSPHRASE)
-npm run build && npx next start --port 4173   # production build, used by tests and recordings
+npx opennextjs-cloudflare build && npx opennextjs-cloudflare preview --port 4173 --ip 127.0.0.1   # Worker preview, used by tests and recordings (export SEEDWORK_DEMO_PASSPHRASE)
 npm run test:ux      # Playwright, 36 tests; needs the build; unset TFF_API_KEY is enforced
 ```
-`scripts/pull-brain.mjs` runs before dev/build: it clones `github.com/tylerkstevens/seedwork-brain`, copies `playbook/ tactics/ issues/ civics/ prompts/ lessons/` into `/brain`, and falls back to the shipped `/brain-seed` if the repo is empty or unreachable. (Note: until the brain PR merges, `main` of the brain repo is just a README, so the build uses `brain-seed`.) It does not run on a request. If the refresh itself throws, the build continues with whatever `/brain` is already there.
+`scripts/pull-brain.mjs --bundle-only` runs before dev/build and only bundles the committed `/brain`. `npm run brain:pull` (no flag) clones `github.com/tylerkstevens/seedwork-brain`, copies `playbook/ tactics/ issues/ civics/ prompts/ lessons/` into `/brain`, and falls back to the shipped `/brain-seed` if the repo is empty or unreachable. (Note: until the brain PR merges, `main` of the brain repo is just a README, so the build uses `brain-seed`.) It does not run on a request. If the refresh itself throws, the build continues with whatever `/brain` is already there.
 
 ### Deploy on Cloudflare Workers
 
@@ -112,7 +112,7 @@ State: each church is one D1 row (`migrations/0001_init.sql`), the Church JSON i
 Steward-only: every `/api/seed` op except `join` and `task`, the church reset, and the model routes. `GET /api/church/[id]` returns the public view (no WhatsApp numbers, no voice place or time) unless the caller is that church's steward.
 
 ### Screenshots and deck assets (regeneration)
-- `ux-screens/` has 375 and 1440 full-page screenshots for every journey (A-Q); `ux-screens/android/` has the 412x915 @2.625 Pixel-style shots used in the deck (`congregant-home.png`, `listening.png`, `seed-story.png`, `plant-goal.png`, `what-happened.png`, `harvest-check.png`, `im-in.png`, `neighbours-strip.png`, `brain.png`, etc.). Regenerate with `npm run build && npx next start --port 4173` then `npx playwright test ux/deck.spec.ts` (writes `ux-screens/android/`).
+- `ux-screens/` has 375 and 1440 full-page screenshots for every journey (A-Q); `ux-screens/android/` has the 412x915 @2.625 Pixel-style shots used in the deck (`congregant-home.png`, `listening.png`, `seed-story.png`, `plant-goal.png`, `what-happened.png`, `harvest-check.png`, `im-in.png`, `neighbours-strip.png`, `brain.png`, etc.). Regenerate against the Worker preview (see `playwright.config.ts`; needs `SEEDWORK_DEMO_PASSPHRASE`) with `npx playwright test ux/deck.spec.ts` (writes `ux-screens/android/`).
 - `deck-assets/clips/*.gif|mp4` and `deck-assets/stills/*.png` are REAL screen recordings of the app (voice, brain-desktop, brain-phone, plant, jump-in, grow, harvest, garden). Regenerate with `node scripts/record-deck.mjs` against the running production server (`DECK_BASE=http://127.0.0.1:4173`). Requires Playwright's Chromium and ffmpeg.
 - Deck build notes (how each slide's media was prepared, photo credits, known defects) are in `docs/deck/`.
 

@@ -23,7 +23,7 @@ Open http://localhost:8787/pastor and sign in with church code **hills** and the
 
 `TFF_API_KEY`, `LLM_MODEL` and `LLM_BASE_URL` in `.dev.vars` are optional. `TFF_API_KEY` stays on the server. `LLM_MODEL` defaults to `glm-5.3`. If the key is missing or the call fails, the app uses the saved guide. In production each is a Worker secret (`npx wrangler secret put NAME`).
 
-`npm run build` copies the brain markdown. If `github.com/tylerkstevens/seedwork-brain` is empty, `/brain-seed` is used. The three-year Hills history is not fetched. It is the vendored file `demo/history/export.json`.
+`npm run build` bundles the committed `/brain` markdown into `lib/generated/brain.json` without fetching anything. `npm run brain:pull` refreshes `/brain` from `github.com/tylerkstevens/seedwork-brain` (or `/brain-seed` if that repo is empty); commit the result deliberately. The three-year Hills history is not fetched. It is the vendored file `demo/history/export.json`.
 
 ## Simulated history
 
