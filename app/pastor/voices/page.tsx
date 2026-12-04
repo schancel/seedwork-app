@@ -26,7 +26,7 @@ function Voices({ id }: { id: string }) {
   });
   return (
     <main className="mx-auto max-w-[45rem] px-5 pb-16 md:px-8">
-      <Link href="/pastor" className="text-sm font-semibold text-leaf">
+      <Link href="/pastor" className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       <h1 className="mt-4 text-5xl font-semibold tracking-tight">Listening</h1>
@@ -49,7 +49,7 @@ function Voices({ id }: { id: string }) {
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 className="text-2xl font-semibold">
                   {topic.title}
-                  <span className="ml-2 text-base font-medium text-ink/60">{count} voices</span>
+                  <span className="ml-2 whitespace-nowrap text-base font-medium text-ink/60">{count} voices</span>
                 </h2>
                 <span className="flex items-center gap-3 font-semibold text-leaf">
                   <Spark values={series} />
@@ -67,7 +67,7 @@ function Voices({ id }: { id: string }) {
                 ))}
               </ul>
               <div className="mt-4 flex items-center gap-4">
-                <button type="button" className="text-sm font-semibold text-leaf" onClick={() => setOpen(open === topic.id ? null : topic.id)}>
+                <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setOpen(open === topic.id ? null : topic.id)}>
                   {open === topic.id ? "Fewer" : "More quotes"}
                 </button>
                 {meter.ready && !plantedSeed ? (
@@ -75,11 +75,11 @@ function Voices({ id }: { id: string }) {
                     Plant
                   </Link>
                 ) : plantedSeed ? (
-                  <Link href={`/pastor/seed/${plantedSeed.id}`} className="text-sm font-semibold text-leaf">
+                  <Link href={`/pastor/seed/${plantedSeed.id}`} className="tap text-sm font-semibold text-leaf">
                     Open seed →
                   </Link>
                 ) : (
-                  <Link href={`/pastor/plant?topic=${topic.id}`} className="text-sm font-semibold text-leaf">
+                  <Link href={`/pastor/plant?topic=${topic.id}`} className="tap text-sm font-semibold text-leaf">
                     Plant early
                   </Link>
                 )}
