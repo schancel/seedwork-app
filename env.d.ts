@@ -10,6 +10,7 @@ interface CloudflareEnv {
   DEMO_MENTOR_PASSPHRASE?: string;
   TFF_API_KEY?: string;
   LLM_MODEL?: string;
+    LLM_FALLBACK_MODELS?: string;
   LLM_BASE_URL?: string;
   /** Public local-news search used as evidence for reasoned causes (lib/news.ts). */
   NEWS_SEARCH_URL?: string;
