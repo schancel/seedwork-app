@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { handsRaised, milestonesReached, spoken, type Church } from "@/lib/domain";
 import { buildDemoChurch } from "@/lib/import-history";
 import { workSplit } from "@/lib/milestones";
-import { brainFromView, dayOf, neighbourView } from "@/lib/neighbour";
+import { brainFromView, dayOf, NEIGHBOUR_LABELS, neighbourView } from "@/lib/neighbour";
 
 const NOW = Date.UTC(2026, 11, 4, 9, 41, 17, 123);
 
@@ -119,5 +119,21 @@ describe("neighbour view", () => {
       expect(view.seeds[index].milestones.flatMap((m) => m.tasks).map((t) => t.signupCount)).toEqual(tasks.map((t) => t.signups.length));
     });
     expect(brainFromView(view).voicesByTopic).toEqual(view.voicesByTopic);
+  });
+
+  it("never shows the campaign-sounding milestone and task titles it neutralises", () => {
+    const source = buildDemoChurch(NOW);
+    const json = JSON.stringify(neighbourView(source, NOW));
+    for (const original of Object.keys(NEIGHBOUR_LABELS)) expect(json, original).not.toContain(original);
+    expect(json).not.toMatch(/escalat|delegation|evidence|more voices|cultivator|people power/i);
+    /* The church record keeps the originals. */
+    expect(JSON.stringify(source.seeds)).toContain("No reply — escalate");
+  });
+
+  it("names the milestone each finished step belongs to", () => {
+    const view = neighbourView(buildDemoChurch(NOW), NOW);
+    const steps = view.seeds.flatMap((seed) => seed.history.filter((entry) => entry.kind === "step"));
+    expect(steps.length).toBeGreaterThan(10);
+    expect(steps.every((entry) => typeof entry.title === "string" && entry.title.length > 0)).toBe(true);
   });
 });
