@@ -11,6 +11,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { apiErrorText, useT } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
+import { Scripture } from "@/components/Scripture";
 
 /** The server's message (full, too many tries) in the reader's language, or a general one. */
 function refused(t: T, data: unknown): string {
@@ -154,6 +155,7 @@ export default function ParishSeedPage() {
         <Seedling stage={seed.stage} marks={seed.milestones.filter((item) => item.status === "done").length} size={96} />
       </div>
       <SeedStory seed={seed} voices={seed.voices} next={currentMilestone(seed)?.title} />
+      <Scripture id="burdens" />
       <ParishTabs churchId={churchId} tab="garden" />
     </main>
   );

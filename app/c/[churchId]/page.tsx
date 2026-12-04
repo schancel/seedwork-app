@@ -13,6 +13,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n";
+import { Scripture } from "@/components/Scripture";
 
 /**
  * What this phone keeps after a neighbour speaks: never their words, only the seed it
@@ -376,6 +377,7 @@ export default function MyVoicePage() {
       <Link href={`/c/${churchId}/garden`} className="mt-4 flex min-h-14 w-full items-center justify-center rounded-full bg-white text-lg font-semibold shadow-card">
         {t("voice.seedsGrowing", { count: growing.length })}
       </Link>
+      <Scripture id="love" />
       <ParishTabs churchId={churchId} tab="voice" />
     </main>
   );
