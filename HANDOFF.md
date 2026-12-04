@@ -66,7 +66,7 @@ Next.js 15 (App Router) + Tailwind + Nostr (`nostr-tools`) + `react-force-graph-
 Pastor ("Steward") side: `/pastor` (home, one next step), `/pastor/voices` (Listening), `/pastor/seeds` (Garden, wins, fallow), `/pastor/seed/[id]` (seed story and timeline), `/pastor/seed/[id]/happened` (Worked / Partly / Didn't + optional note), `/pastor/seed/[id]/rest`, `/pastor/seed/[id]/harvest`, `/pastor/plant`, `/pastor/brain`, `/pastor/search?q=water`, `/pastor/story` (year in review), `/pastor/share`, `/pastor/settings`.
 Congregant ("Cultivator") side: `/` (enter a church link), `/c/hills` (voice + identity line), `/c/hills/garden`, `/c/hills/brain`, `/c/hills/seed/[id]`, `/c/hills?returning=1` (since you spoke).
 API routes: `/api/chat|choose|church/[id]|classify|draft|gap|goals|reflect|search|seed|tactics|voice`.
-Demo church id is **`hills`** (Hills Community Church, a made-up church in a Harare high-density suburb). On `/pastor` choose **Try the demo**.
+Demo church id is **`hills`** (Hills Community Church, a made-up church in a Harare high-density suburb). On `/pastor` sign in with church code `hills` and the `DEMO_STEWARD_PASSPHRASE` secret.
 
 ### Demo data (all SIMULATED)
 - `demo/history/export.json` is a vendored copy of the seedwork-brain bundle (schema v2, 40 seeds, 660 voices from 8 Jan 2024 to 3 Dec 2026). The app **filters it to one year: 1 Dec 2025 to 3 Dec 2026** (`WINDOW_START` in `lib/import-history.ts`).
@@ -75,35 +75,41 @@ Demo church id is **`hills`** (Hills Community Church, a made-up church in a Har
 - The Brain graph has 8 hubs: Water, Sewage, Power, Roads, Refuse, Health, Schools, Wetlands.
 
 ### The AI layer
-`lib/llm.ts` calls an OpenAI-compatible endpoint (Tokens for Friends gateway, default model `glm-5.3`) only if `TFF_API_KEY` is set (server side only). **With no key the app uses its saved guide** (`lib/fallback.ts`, `lib/guidance.ts`), so the demo never depends on a live model. **Never commit or log the key.** `.env.example` documents the variables; the real key lives only in Tyler's environment.
+`lib/llm.ts` calls an OpenAI-compatible endpoint (Tokens for Friends gateway, default model `glm-5.3`) only if `TFF_API_KEY` is set (server side only). **With no key the app uses its saved guide** (`lib/fallback.ts`, `lib/guidance.ts`), so the demo never depends on a live model. **Never commit or log the key.** `.dev.vars.example` documents the variables; the real key lives only in Tyler's environment.
 
 ### How to run
 ```bash
 npm install
 npm run dev          # predev pulls brain markdown (see below)
-# open http://localhost:3000/pastor  -> Try the demo
+# open http://localhost:3000/pastor  -> sign in (hills + DEMO_STEWARD_PASSPHRASE)
 npm run build && npx next start --port 4173   # production build, used by tests and recordings
 npm run test:ux      # Playwright, 36 tests; needs the build; unset TFF_API_KEY is enforced
 ```
 `scripts/pull-brain.mjs` runs before dev/build: it clones `github.com/tylerkstevens/seedwork-brain`, copies `playbook/ tactics/ issues/ civics/ prompts/ lessons/` into `/brain`, and falls back to the shipped `/brain-seed` if the repo is empty or unreachable. (Note: until the brain PR merges, `main` of the brain repo is just a README, so the build uses `brain-seed`.) It does not run on a request. If the refresh itself throws, the build continues with whatever `/brain` is already there.
 
-### Deploy on Vercel
+### Deploy on Cloudflare Workers
 
-Connect the GitHub repo once at https://vercel.com/account/authentication. After that, Vercel’s Git integration deploys on its own:
+The app runs on Cloudflare Workers through `@opennextjs/cloudflare`. `wrangler.jsonc` names the bindings: `DB` (D1 `seedwork`), `PHOTOS` (R2 `seedwork-photos`) and `IMAGES`. The D1 `database_id` is a placeholder until the database is created.
 
-- A push to `main` auto-deploys to **production**.
-- A push to any other branch, including `cursor/seedwork-mvp-e1e6`, gets a **preview URL**.
-
-No environment variable is required. With `TFF_API_KEY` unset, every model call uses the saved guide, so the demo works. Never commit or log the key. Optional variables go in the Vercel project (Settings → Environment Variables), server-side only. See `.env.example`.
+```bash
+npx wrangler d1 create seedwork            # paste the id into wrangler.jsonc
+npx wrangler d1 migrations apply seedwork --remote
+npx wrangler secret put SESSION_SECRET     # also KEY_ENC_SECRET, DEMO_STEWARD_PASSPHRASE
+npm run deploy
+```
 
 | Variable | Required | What it does |
 | --- | --- | --- |
-| *(none)* | | Demo mode. Saved guide. No live model. |
+| `SESSION_SECRET` | yes | Signs the steward session cookie. |
+| `KEY_ENC_SECRET` | yes | Encrypts each church's Nostr key in D1. Changing it makes stored keys unreadable. |
+| `DEMO_STEWARD_PASSPHRASE` | yes | Passphrase for the `hills` steward, set when the demo row is seeded. |
 | `TFF_API_KEY` | no | Tokens for Friends key. Server only. |
 | `LLM_MODEL` | no | Model id. Default `glm-5.3`. Used only when the key is set. |
 | `LLM_BASE_URL` | no | OpenAI-compatible base URL. Default `https://gateway.trytokenfactory.dev/v1`. |
 
-Runtime disk: `lib/cache.ts` (church state) and `lib/sign.ts` (church sub-key) write through `lib/writable-json.ts`. When `VERCEL` is set they write only under `/tmp/seedwork`. If that write fails, the value stays in the instance memory and the request still returns. Each serverless instance has its own memory, so this is fine for a read-only demo and not a live shared audience demo. Brain markdown and `demo/history/export.json` are read at runtime and are included in the server bundle (`outputFileTracingIncludes` in `next.config.ts`). Nostr relay publishes already time out and never block the response. `pull-brain` is build-time only.
+State: each church is one D1 row (`migrations/0001_init.sql`), the Church JSON in `doc`, written with compare-and-swap on `version` (`lib/store.ts`). Brain markdown is bundled at build time into `lib/generated/brain.json` by `scripts/pull-brain.mjs`; `demo/history/export.json` is imported statically. Nothing reads the filesystem at runtime. Nostr publishing is off by default and runs after the response via `waitUntil`.
+
+Steward-only: every `/api/seed` op except `join` and `task`, the church reset, and the model routes. `GET /api/church/[id]` returns the public view (no WhatsApp numbers, no voice place or time) unless the caller is that church's steward.
 
 ### Screenshots and deck assets (regeneration)
 - `ux-screens/` has 375 and 1440 full-page screenshots for every journey (A-Q); `ux-screens/android/` has the 412x915 @2.625 Pixel-style shots used in the deck (`congregant-home.png`, `listening.png`, `seed-story.png`, `plant-goal.png`, `what-happened.png`, `harvest-check.png`, `im-in.png`, `neighbours-strip.png`, `brain.png`, etc.). Regenerate with `npm run build && npx next start --port 4173` then `npx playwright test ux/deck.spec.ts` (writes `ux-screens/android/`).
@@ -111,7 +117,6 @@ Runtime disk: `lib/cache.ts` (church state) and `lib/sign.ts` (church sub-key) w
 - Deck build notes (how each slide's media was prepared, photo credits, known defects) are in `docs/deck/`.
 
 ### Known issues and risks
-- **Vercel state is per instance.** Cache and sub-key writes go to `/tmp` (or memory if that fails) and never crash a request. See **Deploy on Vercel** above. Do not promise a live shared audience demo.
 - Nostr relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort; the screen reads the server cache first, so slow relays never block the demo.
 - Cultivator posts are counter-signed on the server with a church sub-key (`lib/sign.ts`). A later version should use a steward-approved delegation instead of a server-held secret. Public relays plus "anonymous" does not equal safe; do not claim unbreakable anonymity (see red-team Q&A).
 - App headers read "Since 2025" next to the one-year figures. On the slide 8 jump-in screen the small "Neighbours did 4 tasks . Steward did 2" is one seed's count, not the 140/74 total.
@@ -130,7 +135,7 @@ Full per-slide text, speaker notes, sources and photo credits: `docs/pitch/deck-
 3. **Evan reworks his own open and close** in his own mouth (the drafts are recommendations, not his words). Confirm cleaned quotes attributed to him.
 4. **Update the pitch Google Doc** (`14brnLjKBLMNzIvaeE6fPoVFFoVAHnIZY3_dlPLzc2_w`) from v1 to the v2 script in `docs/pitch/script.md` (the doc is still the 12-slide v1).
 5. **Optional: add the "falling into action" line** to slide 8 (see section 8).
-6. **Real Vercel deploy plus an audience QR (last, optional, small footer only).** The cache write path is guarded (see **Deploy on Vercel**). Still blocked on Tyler connecting GitHub to Vercel at https://vercel.com/account/authentication. `TFF_API_KEY` is optional. No live audience demo and the QR is not the close.
+6. **Real deploy plus an audience QR (last, optional, small footer only).** See **Deploy on Cloudflare Workers**. `TFF_API_KEY` is optional. No live audience demo and the QR is not the close.
 7. Confirm the pitch slot time and who holds the clock (Signal group).
 
 ## 8. "Falling into action": the one theme with no on-screen line

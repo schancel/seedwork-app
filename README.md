@@ -11,9 +11,17 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000/pastor and choose **Try the demo**. No API key is required.
+The app runs on Cloudflare Workers with D1 (OpenNext adapter). For the first run:
 
-Copy `.env.example` to `.env.local` only if you want live model calls. `TFF_API_KEY` stays on the server. `LLM_MODEL` defaults to `glm-5.3`. If the key is missing or the call fails, the app uses the saved guide.
+```bash
+cp .dev.vars.example .dev.vars        # set SESSION_SECRET, KEY_ENC_SECRET, DEMO_STEWARD_PASSPHRASE
+npx wrangler d1 migrations apply seedwork --local
+npm run preview                       # build and serve the Worker locally
+```
+
+Open http://localhost:8787/pastor and sign in with church code **hills** and the `DEMO_STEWARD_PASSPHRASE` you set. No API key is required.
+
+`TFF_API_KEY`, `LLM_MODEL` and `LLM_BASE_URL` in `.dev.vars` are optional. `TFF_API_KEY` stays on the server. `LLM_MODEL` defaults to `glm-5.3`. If the key is missing or the call fails, the app uses the saved guide. In production each is a Worker secret (`npx wrangler secret put NAME`).
 
 `npm run build` copies the brain markdown. If `github.com/tylerkstevens/seedwork-brain` is empty, `/brain-seed` is used. The three-year Hills history is not fetched. It is the vendored file `demo/history/export.json`.
 
@@ -23,7 +31,7 @@ Copy `.env.example` to `.env.local` only if you want live model calls. `TFF_API_
 
 ## Screenshot list
 
-Open these after **Try the demo**. The strip reads since 2024.
+Open these after signing in as the hills steward. The strip reads since 2024.
 
 | Screen | Route |
 | --- | --- |
@@ -59,15 +67,15 @@ Open these after **Try the demo**. The strip reads since 2024.
 
 A. First-time congregant. Land on `/c/hills`, write, add a photo with Where and When, send, read the receipt, open the seed, choose Lend a hand, then the garden and the wins.
 B. Unmatched voice. A Monavale line is heard and not planted, then the same photo and line are sent again.
-C. First-time pastor. Try the demo, read the home card, open the next step, Listening, plant the ready topic with a win line, then the share screen.
+C. First-time pastor. Sign in, read the home card, open the next step, Listening, plant the ready topic with a win line, then the share screen.
 D. Pastor deep in a seed. Open the Budiriro sewer timeline, record Worked, Partly, and Didn't, rest it, wake it, harvest, see Wins, and replant.
 E. Search and the year in review. Search `water`, then the story of the handover.
 F. Edges. Empty send stays disabled, a 2000-character voice, Shona with an emoji, a double-tapped Send, back, refresh, a fallow date that has already passed, and a missing seed.
 
 ## Events
 
-Cultivator voices and pastor actions are Nostr kind-1 events from the church sub-key, tagged `t=seedwork`, `t=<church id>`, and `t=` one of `voice`, `plant`, `step`, `fallow`, `wake`, `harvest`, `replant`. The screen reads the server cache first. Relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort and never block the demo.
+Publishing to Nostr is off by default. The steward turns it on in Settings. When on, cultivator voices and pastor actions are Nostr kind-1 events from the church key, tagged `t=seedwork`, `t=<church id>`, and `t=` one of `voice`, `plant`, `step`, `fallow`, `wake`, `harvest`, `replant`. The screen reads D1. Relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort and never block the demo.
 
 ## Notes
 
-Cultivators never create an account. Their posts are counter-signed on the server with a church sub-key. A later version should use a steward-approved delegation instead of a server-held secret. Relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are the record; the server cache is what the demo reads so a slow relay never blocks the room.
+Cultivators never create an account. The steward signs in with a church code and passphrase. Each church has its own Nostr key, stored in D1 encrypted with `KEY_ENC_SECRET`. The steward can show it as 24 words, restore it, and hand over by changing the passphrase, which signs out every other device. D1 is the record; relays are best-effort and never block a request.
