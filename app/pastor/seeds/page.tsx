@@ -30,7 +30,7 @@ function Seeds({ id }: { id: string }) {
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {active.map((seed) => (
           <Link key={seed.id} href={`/pastor/seed/${seed.id}`} className="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-card">
-            <span className="flex w-24 shrink-0 justify-center">
+            <span className="flex w-16 shrink-0 justify-center sm:w-24">
               <Seedling stage={seed.stage} size={84} />
             </span>
             <span>
