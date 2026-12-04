@@ -73,6 +73,8 @@ const create: Handler = (church, body, now) => {
   const place = (body.place ?? "").replace(/\s+/g, " ").trim();
   if (!name) throw new OpError(400, "name", "causeName");
   if (!placeShapeOk(place)) throw new OpError(400, "place", "causePlace");
+  // A cause names a broken thing, never a person or a wrong: refused, not just warned (round 3, H1).
+  if (!lintName(name)) throw new OpError(400, "name", "causeBlame");
   const cause: Cause = { id: newId("cause"), typeId: null, place, name, status: "confirmed", origin: "pastor", createdAt: now };
   church.causes = [...(church.causes ?? []), cause];
   return { causeId: cause.id, warn: !lintName(name) || undefined };

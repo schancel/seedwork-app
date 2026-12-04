@@ -98,11 +98,13 @@ describe("places", () => {
     expect(target.causes ?? []).toHaveLength(0);
   });
 
-  it("C7: a pastor's name that hits the banned list is saved with a note, not blocked", () => {
+  it("C7 (round 3 H1): a pastor's cause name that blames anyone is refused, a physical one is saved", () => {
     const target = church();
-    expect(CAUSE_OPS.create(target, { name: "Vandalised cable", place: "Mbare" }, NOW).warn).toBe(true);
+    for (const name of ["Vandalised cable", "Council officials stole the pump money", "ZANU-PF councillor neglect"]) {
+      expect(() => CAUSE_OPS.create(target, { name, place: "Mbare" }, NOW), name).toThrow();
+    }
     expect(CAUSE_OPS.create(target, { name: "Cable cut", place: "Mbare" }, NOW).warn).toBeUndefined();
-    expect(target.causes?.map((cause) => cause.status)).toEqual(["confirmed", "confirmed"]);
+    expect(target.causes?.map((cause) => cause.status)).toEqual(["confirmed"]);
   });
 });
 

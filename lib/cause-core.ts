@@ -24,6 +24,7 @@ export const BANNED = [
   "corrupt",
   "brib",
   "mismanag",
+  "neglect",
   "negligen",
   "incompeten",
   "fund",
@@ -54,6 +55,12 @@ export const BANNED = [
 const BANNED_RE = new RegExp(`(^|[^\\p{L}])(${BANNED.join("|")})`, "iu");
 
 /** True when the text is free of every banned word. */
+/** Words that accuse someone. Never allowed in any text that can reach neighbours (seed names, milestone names, causes). */
+const ACCUSE_RE = /(^|[^\p{L}])(vandal|theft|thie|steal|stole|loot|sabotag|illegal|unlawful|corrupt|brib|mismanag|neglect|negligen|incompeten|greed|blame|embezzl|fraud|crook|criminal)/iu;
+export function accuses(text: string): boolean {
+  return ACCUSE_RE.test(text);
+}
+
 export function lintName(text: string): boolean {
   return !BANNED_RE.test(text);
 }

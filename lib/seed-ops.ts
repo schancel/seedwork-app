@@ -3,6 +3,7 @@ import { goalFromLine } from "./harvest-goal";
 import { newId } from "./ids";
 import { OTHER_TOPIC } from "./topics";
 import { causeType, voiceSaid } from "./causes";
+import { accuses } from "./cause-core";
 import { namesPlace } from "./voice-receipt";
 import { approveMilestone, currentMilestone, dropProposals, freshPlan, joinTask, recordOutcome } from "./milestones";
 import { adoptVoices } from "./voice-receipt";
@@ -84,6 +85,7 @@ function outcomeOf(value: unknown): Outcome {
 }
 
 const plant: Handler = (church, body) => {
+  if (typeof body.name === "string" && accuses(body.name)) throw new OpError(400, "name", "causeBlame");
   const cause = body.causeId ? church.causes?.find((item) => item.id === body.causeId) : undefined;
   if (body.causeId && cause?.status !== "confirmed") throw new OpError(400, "cause", "cause");
   /* A seed still needs one topic: from a cause, the most common topic among its linked voices. */
@@ -269,6 +271,7 @@ const rename: Handler = (church, body) => {
   const current = currentMilestone(seed);
   const title = clip(body.text, 200);
   if (!current || !title) throw new OpError(400, "milestone");
+  if (accuses(title)) throw new OpError(400, "name", "causeBlame");
   current.title = title;
   current.origin = "steward_edited";
   return { fields: { milestone: current } };
