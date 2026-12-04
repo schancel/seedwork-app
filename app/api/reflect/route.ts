@@ -1,8 +1,8 @@
-import { requireAnySteward } from "@/lib/auth";
 import { fallbackLesson, fallbackQuestions } from "@/lib/fallback";
 import { asStrings, completeJson } from "@/lib/llm";
 import type { Outcome } from "@/lib/types";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
+import { modelRequest } from "@/lib/model-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -12,16 +12,16 @@ function outcomeOf(value: unknown): Outcome {
 }
 
 export async function POST(request: Request) {
-  const denied = await requireAnySteward(request);
-  if (denied) return denied;
-  const body = (await request.json().catch(() => null)) as {
+  const gate = await modelRequest<{
     phase?: string;
     outcome?: string;
     note?: string;
     tacticName?: string;
     problem?: string;
     answers?: { q?: string; a?: string }[];
-  } | null;
+  }>(request);
+  if (gate.denied) return gate.denied;
+  const body = gate.body;
   const outcome = outcomeOf(body?.outcome);
   const note = body?.note?.trim() ?? "";
   const tacticName = body?.tacticName?.trim() || "This response";
@@ -34,11 +34,11 @@ export async function POST(request: Request) {
     const cached = fallbackLesson({ outcome, note, tacticName, problem, answers });
     const live = await completeJson("reflect", JSON.stringify({ phase: "lesson", outcome, note, tacticName, problem, answers }));
     const summary = typeof live?.summary === "string" ? live.summary.trim() : "";
-    return NextResponse.json({ source: summary ? "live" : "cached", summary: summary || cached });
+    return json({ source: summary ? "live" : "cached", summary: summary || cached });
   }
 
   const cached = fallbackQuestions(outcome);
   const live = await completeJson("reflect", JSON.stringify({ phase: "questions", outcome, note, tacticName, problem }));
   const questions = asStrings(live?.questions, 2);
-  return NextResponse.json({ source: questions.length ? "live" : "cached", questions: questions.length ? questions : cached });
+  return json({ source: questions.length ? "live" : "cached", questions: questions.length ? questions : cached });
 }

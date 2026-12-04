@@ -128,7 +128,7 @@ export function focusMilestone(seed: Seed): Milestone | undefined {
   return seed.milestones?.find((item) => item.status === "now") ?? seed.milestones?.find((item) => item.status === "proposed");
 }
 
-export function currentMilestone(seed: Seed): Milestone | undefined {
+export function currentMilestone<M extends { status: MilestoneStatus }>(seed: { milestones?: M[] }): M | undefined {
   return seed.milestones?.find((item) => item.status === "now");
 }
 
@@ -140,7 +140,7 @@ export function doneCount(seed: Seed): number {
   return (seed.milestones ?? []).filter((item) => item.status === "done").length;
 }
 
-export function progressLine(seed: Seed): string {
+export function progressLine(seed: { milestones?: { status: MilestoneStatus; title: string }[] }): string {
   const milestones = seed.milestones ?? [];
   const done = milestones.filter((item) => item.status === "done");
   const latest = done[done.length - 1];
@@ -155,16 +155,16 @@ export function effortLabel(effort: Effort): string {
   return "Bigger · a delegation";
 }
 
-export function taskProgress(task: MilestoneTask): string {
+export function taskProgress(task: { finished?: boolean; done: number }): string {
   if (task.finished) return `Done · ${task.done} in`;
   return `${task.done} signed up`;
 }
 
-export function tasksByEase(tasks: MilestoneTask[]): MilestoneTask[] {
+export function tasksByEase<T extends { effort: Effort }>(tasks: T[]): T[] {
   return [...tasks].sort((a, b) => ORDER.indexOf(a.effort) - ORDER.indexOf(b.effort));
 }
 
-export function jumpTask(seed: Seed): MilestoneTask | undefined {
+export function jumpTask<T extends { effort: Effort; finished?: boolean }>(seed: { milestones?: { status: MilestoneStatus; tasks: T[] }[] }): T | undefined {
   const now = currentMilestone(seed);
   if (!now) return undefined;
   return tasksByEase(now.tasks).find((task) => !task.finished);

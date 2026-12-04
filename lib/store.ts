@@ -110,6 +110,25 @@ export async function mutateChurch<T>(id: string, fn: (church: Church) => T | Pr
   throw new ConflictError();
 }
 
+/** Voices kept in the church doc. Older ones move to D1 voices_archive (migrations/0004). */
+export const MAX_VOICES = 2000;
+
+/**
+ * Keep the newest MAX_VOICES voices in the doc and copy the rest to voices_archive.
+ * Runs inside mutateChurch, so it may run more than once: the insert is idempotent
+ * (primary key church_id, id) and happens before the doc that drops them is written.
+ */
+export async function capVoices(church: Church): Promise<void> {
+  if (church.voices.length <= MAX_VOICES) return;
+  church.voices.sort((a, b) => b.createdAt - a.createdAt);
+  const overflow = church.voices.slice(MAX_VOICES);
+  const insert = db().prepare("INSERT OR IGNORE INTO voices_archive (church_id, id, json, created_at) VALUES (?, ?, ?, ?)");
+  for (let start = 0; start < overflow.length; start += 50) {
+    await db().batch(overflow.slice(start, start + 50).map((voice) => insert.bind(church.id, voice.id, JSON.stringify(voice), voice.createdAt)));
+  }
+  church.voices.length = MAX_VOICES;
+}
+
 /** Rebuild the hills demo from the vendored history. Keeps the steward passphrase and church key. */
 export async function resetDemo(): Promise<Church> {
   const current = await readRow(DEMO_CHURCH_ID);

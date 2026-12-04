@@ -35,7 +35,7 @@ export function MentorFrame({ children }: { children: (overview: MentorOverview,
   if (!overview) return <MentorSignIn onSignedIn={() => void reload()} />;
 
   async function signOut() {
-    await fetch("/api/mentor/logout", { method: "POST" }).catch(() => null);
+    await fetch("/api/mentor/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
     setOverview(null);
   }
 

@@ -2,7 +2,7 @@ import { requireSteward, validChurchId } from "@/lib/auth";
 import { loadChurch } from "@/lib/store";
 import { draftContext, fallbackDraft } from "@/lib/step-draft";
 import { completeJson } from "@/lib/llm";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +13,13 @@ export async function POST(request: Request) {
     tacticId?: string;
     step?: string;
   } | null;
-  if (!validChurchId(body?.churchId)) return NextResponse.json({ error: "missing" }, { status: 400 });
+  if (!validChurchId(body?.churchId)) return json({ error: "missing" }, { status: 400 });
   const denied = await requireSteward(request, body.churchId);
   if (denied) return denied;
   const church = await loadChurch(body.churchId);
   const seed = church?.seeds.find((item) => item.id === body?.seedId);
   const step = body?.step?.trim() ?? "";
-  if (!church || !seed || !step) return NextResponse.json({ error: "missing" }, { status: 400 });
+  if (!church || !seed || !step) return json({ error: "missing" }, { status: 400 });
   const tacticId = body?.tacticId || "written-request";
   const fallback = fallbackDraft(church, seed, step, tacticId);
   const live = await completeJson(
@@ -31,5 +31,5 @@ export async function POST(request: Request) {
     }),
   );
   const draft = typeof live?.draft === "string" && live.draft.trim() ? live.draft.trim() : fallback;
-  return NextResponse.json({ draft });
+  return json({ draft });
 }

@@ -2,7 +2,9 @@
 
 import { BrainLoop } from "@/components/BrainLoop";
 import { PastorFrame } from "@/components/PastorFrame";
+import { brainFromChurch } from "@/lib/neighbour";
 import { useChurch } from "@/lib/use-church";
+import { useMemo } from "react";
 
 export default function PastorBrainPage() {
   return <PastorFrame>{(id) => <Brain churchId={id} />}</PastorFrame>;
@@ -10,10 +12,11 @@ export default function PastorBrainPage() {
 
 function Brain({ churchId }: { churchId: string }) {
   const { church, ready } = useChurch(churchId);
-  if (!ready || !church) return <main className="min-h-[50vh]" />;
+  const data = useMemo(() => (church ? brainFromChurch(church) : null), [church]);
+  if (!ready || !church || !data) return <main className="min-h-[50vh]" />;
   return (
     <main>
-      <BrainLoop church={church} churchId={churchId} />
+      <BrainLoop data={data} />
     </main>
   );
 }

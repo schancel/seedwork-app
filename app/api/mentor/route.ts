@@ -2,11 +2,10 @@ import { mentorOf } from "@/lib/auth";
 import { mentorTotals } from "@/lib/mentor";
 import { activeLinks, mentorQuestions } from "@/lib/mentor-store";
 import { loadChurch } from "@/lib/store";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-const NO_STORE = { "Cache-Control": "no-store" };
 
 /**
  * Mentor only. One card per linked church, totals only (lib/mentor.ts mentorTotals),
@@ -15,7 +14,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export async function GET(request: Request) {
   const mentor = await mentorOf(request);
   /* Signed out is an answer, not an error, like /api/auth/me. */
-  if (!mentor) return NextResponse.json({ mentor: null }, { headers: NO_STORE });
+  if (!mentor) return json({ mentor: null });
   const links = await activeLinks(mentor.id);
   const churches = [];
   const names = new Map<string, string>();
@@ -33,5 +32,5 @@ export async function GET(request: Request) {
     status: question.status,
     createdAt: question.createdAt,
   }));
-  return NextResponse.json({ mentor, churches, questions }, { headers: NO_STORE });
+  return json({ mentor, churches, questions });
 }

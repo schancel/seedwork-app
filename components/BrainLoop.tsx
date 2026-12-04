@@ -1,7 +1,6 @@
 "use client";
 
-import { growingSeeds, voiceCount, type Church } from "@/lib/domain";
-import { focusMilestone } from "@/lib/milestones";
+import type { BrainData } from "@/lib/neighbour";
 import { useEffect, useRef, useState } from "react";
 
 type HubId = "water" | "sewage" | "power" | "roads" | "refuse" | "health" | "schools" | "wetlands";
@@ -51,21 +50,22 @@ function hash(text: string): number {
   return n;
 }
 
-function buildGraph(church: Church, width: number, height: number): { nodes: GNode[]; links: GLink[] } {
+function buildGraph(data: BrainData, width: number, height: number): { nodes: GNode[]; links: GLink[] } {
   const cx = width / 2;
   const cy = height / 2;
   const rx = Math.max(90, width * 0.34);
   const ry = Math.max(80, height * 0.32);
   const nodes: GNode[] = [];
   const links: GLink[] = [];
-  const maxVoices = Math.max(1, ...HUBS.map((hub) => hub.topics.reduce((sum, topic) => sum + voiceCount(church, topic), 0)));
+  const voiceCount = (topic: string) => data.voicesByTopic[topic] ?? 0;
+  const maxVoices = Math.max(1, ...HUBS.map((hub) => hub.topics.reduce((sum, topic) => sum + voiceCount(topic), 0)));
 
   HUBS.forEach((hub, index) => {
     const angle = (index / HUBS.length) * Math.PI * 2 - Math.PI / 2;
-    const count = hub.topics.reduce((sum, topic) => sum + voiceCount(church, topic), 0);
-    const seeds = growingSeeds(church).filter((seed) => hub.topics.includes(seed.topicId));
-    const focus = seeds.map((seed) => focusMilestone(seed)).find(Boolean);
-    const attention = seeds.some((seed) => focusMilestone(seed)?.status === "proposed");
+    const count = hub.topics.reduce((sum, topic) => sum + voiceCount(topic), 0);
+    const seeds = data.seeds.filter((seed) => hub.topics.includes(seed.topicId));
+    const focus = seeds.map((seed) => seed.focus).find(Boolean);
+    const attention = seeds.some((seed) => seed.focus?.status === "proposed");
     const homeX = cx + Math.cos(angle) * rx;
     const homeY = cy + Math.sin(angle) * ry;
     nodes.push({
@@ -120,16 +120,14 @@ function buildGraph(church: Church, width: number, height: number): { nodes: GNo
         vy: 0,
         homeX,
         homeY,
-        attention: focusMilestone(seed)?.status === "proposed",
+        attention: seed.focus?.status === "proposed",
       });
       links.push({ a: hub.id, b: id });
     });
-    const mine = church.voices.filter((voice) => hub.topics.includes(voice.topicId));
-    const take = Math.min(20, mine.length);
-    const step = Math.max(1, Math.floor(mine.length / Math.max(1, take)));
+    /* One dot per voice, up to 20. Placed by a hash of the hub and index: no voice is sent here. */
+    const take = Math.min(20, count);
     for (let i = 0; i < take; i += 1) {
-      const voice = mine[i * step];
-      if (!voice) break;
+      const voice = { id: `${hub.id}-${i}` };
       const spin = hash(voice.id) / 4294967296;
       const dist = 46 + (hash(voice.id + "d") % 48);
       const a = angle + (spin - 0.5) * 1.4;
@@ -198,7 +196,7 @@ function stepPhysics(nodes: GNode[], links: GLink[], settle: number) {
   }
 }
 
-export function BrainLoop({ church }: { church: Church; churchId: string }) {
+export function BrainLoop({ data }: { data: BrainData }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const graph = useRef<{ nodes: GNode[]; links: GLink[] } | null>(null);
@@ -222,7 +220,7 @@ export function BrainLoop({ church }: { church: Church; churchId: string }) {
       canvas!.width = Math.round(width * ratio);
       canvas!.height = Math.round(height * ratio);
       ctx!.setTransform(ratio, 0, 0, ratio, 0, 0);
-      graph.current = buildGraph(church, width, height);
+      graph.current = buildGraph(data, width, height);
       if (reduced) {
         for (let i = 0; i < 80; i += 1) stepPhysics(graph.current.nodes, graph.current.links, 1);
       }
@@ -293,7 +291,7 @@ export function BrainLoop({ church }: { church: Church; churchId: string }) {
       alive = false;
       window.removeEventListener("resize", onResize);
     };
-  }, [church]);
+  }, [data]);
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10" aria-label="Community brain">

@@ -74,8 +74,8 @@ F. Edges. Empty send stays disabled, a 2000-character voice, Shona with an emoji
 
 ## Events
 
-Publishing to Nostr is off by default. The steward turns it on in Settings. When on, cultivator voices and pastor actions are Nostr kind-1 events from the church key, tagged `t=seedwork`, `t=<church id>`, and `t=` one of `voice`, `plant`, `step`, `fallow`, `wake`, `harvest`, `replant`. The screen reads D1. Relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort and never block the demo.
+Publishing to Nostr is off by default. The steward turns it on in Settings. When on, the steward's own seed actions are Nostr kind-1 events from the church key, tagged `t=seedwork`, `t=<church id>`, and `t=` one of `plant`, `step`, `fallow`, `wake`, `harvest`, `replant`. Neighbours' voices are never published, not even their text. The screen reads D1. Relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort and never block the demo.
 
 ## Notes
 
-Cultivators never create an account. The steward signs in with a church code and passphrase. Each church has its own Nostr key, stored in D1 encrypted with `KEY_ENC_SECRET`. The steward can show it as 24 words, restore it, and hand over by changing the passphrase, which signs out every other device. D1 is the record; relays are best-effort and never block a request.
+Cultivators never create an account. The steward signs in with a church code and passphrase. Each church has its own Nostr key, stored in D1 encrypted with `KEY_ENC_SECRET`. The steward can show it as 24 words or restore it (both ask for the current passphrase again), and hand over by changing the passphrase, which signs out every other device. Sign out (steward or mentor) also ends every session of that steward or mentor, on every device. D1 is the record; relays are best-effort and never block a request.

@@ -1,20 +1,20 @@
-import { requireAnySteward } from "@/lib/auth";
 import { loadLessons, loadTactics } from "@/lib/brain";
 import { fallbackChat } from "@/lib/fallback";
 import { asStrings, completeJson } from "@/lib/llm";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
+import { modelRequest } from "@/lib/model-gate";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const denied = await requireAnySteward(request);
-  if (denied) return denied;
-  const body = (await request.json().catch(() => null)) as {
+  const gate = await modelRequest<{
     tacticId?: string;
     problem?: string;
     message?: string;
     history?: { role?: string; text?: string }[];
-  } | null;
+  }>(request);
+  if (gate.denied) return gate.denied;
+  const body = gate.body;
   const tactic = loadTactics().find((item) => item.id === body?.tacticId) ?? null;
   const message = body?.message?.trim() ?? "";
   const problem = body?.problem?.trim() || "this problem";
@@ -35,9 +35,9 @@ export async function POST(request: Request) {
     }),
   );
   const reply = typeof live?.reply === "string" ? live.reply.trim() : "";
-  if (!reply) return NextResponse.json({ source: "cached", ...cached });
+  if (!reply) return json({ source: "cached", ...cached });
   const options = asStrings(live?.options, 3);
-  return NextResponse.json({
+  return json({
     source: "live",
     reply,
     options: options.length ? options : cached.options,

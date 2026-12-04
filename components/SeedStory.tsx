@@ -1,5 +1,6 @@
 import { MilestoneLadder } from "@/components/Progress";
-import { entryText, groupedQuotes, outcomeCopy, spoken, type Seed, type Voice } from "@/lib/domain";
+import { entryText, groupedQuotes, outcomeCopy, spoken, type HistoryEntry, type Seed, type Voice } from "@/lib/domain";
+import type { NeighbourSeed } from "@/lib/neighbour";
 import { progressLine } from "@/lib/milestones";
 import { topicScore } from "@/lib/topics";
 import { goalClause } from "@/lib/format";
@@ -8,15 +9,18 @@ function when(at: number): string {
   return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function SeedStory({ seed, voices, next }: { seed: Seed; voices: Voice[]; next?: string }) {
-  const mine = voices.filter((voice) => voice.topicId === seed.topicId);
+/** `voices` is the church's voices for the steward, or only a count for neighbours (no words, no photos). */
+export function SeedStory({ seed, voices, next }: { seed: Seed | NeighbourSeed; voices: Voice[] | number; next?: string }) {
+  const mine = typeof voices === "number" ? [] : voices.filter((voice) => voice.topicId === seed.topicId);
+  const spokenCount = typeof voices === "number" ? voices : mine.length;
+  const history: HistoryEntry[] = seed.history;
   const starters = groupedQuotes(
     [...mine].sort((a, b) => topicScore(seed.topicId, spoken(b.text)) - topicScore(seed.topicId, spoken(a.text)) || a.createdAt - b.createdAt),
     3,
   );
-  const planted = seed.history.find((entry) => entry.kind === "planted");
-  const beats = seed.history.filter((entry) => entry.kind !== "planted");
-  const harvest = seed.history.find((entry) => entry.kind === "harvest");
+  const planted = history.find((entry) => entry.kind === "planted");
+  const beats = history.filter((entry) => entry.kind !== "planted");
+  const harvest = history.find((entry) => entry.kind === "harvest");
   return (
     <ol className="mt-8 space-y-5 border-l-2 border-sage pl-5">
       <li>
@@ -36,7 +40,7 @@ export function SeedStory({ seed, voices, next }: { seed: Seed; voices: Voice[];
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-sm text-ink/70">{mine.length} neighbours have spoken.</p>
+        <p className="mt-2 text-sm text-ink/70">{spokenCount} neighbours have spoken.</p>
       </li>
       <li>
         <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Planted</p>

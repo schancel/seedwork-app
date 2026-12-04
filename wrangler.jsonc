@@ -48,6 +48,42 @@
       "name": "QUESTION_LIMIT",
       "namespace_id": "4103",
       "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      // /api/voice, keyed by church id: caps a flood spread over many IPs.
+      "name": "VOICE_CHURCH_LIMIT",
+      "namespace_id": "4111",
+      "simple": { "limit": 120, "period": 60 }
+    },
+    {
+      // Public /api/seed ops (join, task), keyed by CF-Connecting-IP.
+      "name": "SEED_IP_LIMIT",
+      "namespace_id": "4112",
+      "simple": { "limit": 20, "period": 60 }
+    },
+    {
+      // Public /api/seed ops (join, task), keyed by church id.
+      "name": "SEED_CHURCH_LIMIT",
+      "namespace_id": "4113",
+      "simple": { "limit": 120, "period": 60 }
+    },
+    {
+      // /api/auth/login and /api/mentor/login, keyed by church or mentor id alone.
+      "name": "LOGIN_ID_LIMIT",
+      "namespace_id": "4114",
+      "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      // Passphrase checks by a signed-in steward (/api/steward/passphrase, key reveal and restore), keyed by church id.
+      "name": "PASSPHRASE_LIMIT",
+      "namespace_id": "4115",
+      "simple": { "limit": 5, "period": 60 }
+    },
+    {
+      // Model routes (/api/chat, reflect, gap, classify), keyed by church id.
+      "name": "MODEL_LIMIT",
+      "namespace_id": "4116",
+      "simple": { "limit": 30, "period": 60 }
     }
   ],
   "observability": {

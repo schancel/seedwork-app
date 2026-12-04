@@ -109,7 +109,7 @@ npm run deploy
 
 State: each church is one D1 row (`migrations/0001_init.sql`), the Church JSON in `doc`, written with compare-and-swap on `version` (`lib/store.ts`). Brain markdown is bundled at build time into `lib/generated/brain.json` by `scripts/pull-brain.mjs`; `demo/history/export.json` is imported statically. Nothing reads the filesystem at runtime. Nostr publishing is off by default and runs after the response via `waitUntil`.
 
-Steward-only: every `/api/seed` op except `join` and `task`, the church reset, and the model routes. `GET /api/church/[id]` returns the public view (no WhatsApp numbers, no voice place or time) unless the caller is that church's steward.
+Steward-only: every `/api/seed` op except `join` and `task`, the church reset, and the model routes. `GET /api/church/[id]` returns the full church only to that church's steward; everyone else (and the `/c` pages, via `?view=neighbour`) gets the allow-listed neighbour view in `lib/neighbour.ts`: counts per topic, seeds, milestones and signup counts, day-level dates. No voice text, photos, places or times, no nicknames or numbers, no steward notes, lessons, handover or pastor name. `/api/search` returns voices and seeds only to the steward; anyone else gets the bundled brain markdown, without the lessons mentors shared.
 
 ### Screenshots and deck assets (regeneration)
 - `ux-screens/` has 375 and 1440 full-page screenshots for every journey (A-Q); `ux-screens/android/` has the 412x915 @2.625 Pixel-style shots used in the deck (`congregant-home.png`, `listening.png`, `seed-story.png`, `plant-goal.png`, `what-happened.png`, `harvest-check.png`, `im-in.png`, `neighbours-strip.png`, `brain.png`, etc.). Regenerate against the Worker preview (see `playwright.config.ts`; needs `SEEDWORK_DEMO_PASSPHRASE`) with `npx playwright test ux/deck.spec.ts` (writes `ux-screens/android/`).
@@ -118,7 +118,7 @@ Steward-only: every `/api/seed` op except `join` and `task`, the church reset, a
 
 ### Known issues and risks
 - Nostr relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort; the screen reads the server cache first, so slow relays never block the demo.
-- Cultivator posts are counter-signed on the server with a church key (`lib/nostr.ts`, encrypted in D1, publishing off by default). A later version should use a steward-approved delegation instead of a server-held secret. Public relays plus "anonymous" does not equal safe; do not claim unbreakable anonymity (see red-team Q&A).
+- Cultivator voices are never published to relays. Steward seed actions are signed on the server with a church key (`lib/nostr.ts`, encrypted in D1, publishing off by default). A later version should use a steward-approved delegation instead of a server-held secret. Public relays plus "anonymous" does not equal safe; do not claim unbreakable anonymity (see red-team Q&A).
 - App headers read "Since 2025" next to the one-year figures. On the slide 8 jump-in screen the small "Neighbours did 4 tasks . Steward did 2" is one seed's count, not the 140/74 total.
 - Slide 5 photo has a small seated child in the crowd (not in focus); consider swapping. Slide 11 photo is a rural community gathering in Buhera, not a church service. Slide 1 notes still carry a stale "TODO swap in trust stat" (the stat is on slide 10).
 

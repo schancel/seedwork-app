@@ -159,7 +159,9 @@ for (const viewport of [
       await expect(page.getByText("Councillor promised a crew by Friday.").first()).toBeVisible();
       await shot(page, "awake");
       await page.goto("/c/hills/seed/hcc-2026-35-sewage");
-      await expect(page.getByText("Councillor promised a crew by Friday.").first()).toBeVisible();
+      /* Neighbours see the outcome, never the steward's own note. */
+      await expect(page.getByText("This step worked.").first()).toBeVisible();
+      await expect(page.getByText("Councillor promised a crew by Friday.")).toHaveCount(0);
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
       await page.getByRole("link", { name: "Harvest" }).click();
       await expect(page.getByRole("heading", { name: "Did they deliver?" })).toBeVisible();
@@ -410,20 +412,20 @@ for (const viewport of [
     test("Q who did the work", async ({ page, request }) => {
       const log = watch(page);
       const shot = shooter(`q-work-strip-${viewport.name}`, viewport.height);
-      const church = (await (await request.get("/api/church/hills")).json()) as {
+      const church = (await (await steward.get("/api/church/hills")).json()) as {
         seeds: { milestones: { status: string; tasks: { finished?: boolean; signups: unknown[] }[] }[] }[];
       };
       let neighbours = 0;
-      let steward = 0;
+      let stewardDid = 0;
       for (const seed of church.seeds) {
         for (const milestone of seed.milestones) {
-          if (milestone.status === "done") steward += 1;
+          if (milestone.status === "done") stewardDid += 1;
           for (const task of milestone.tasks) {
             if (task.finished && task.signups.length > 0) neighbours += 1;
           }
         }
       }
-      const line = `Neighbours did ${neighbours} tasks · Steward did ${steward}`;
+      const line = `Neighbours did ${neighbours} tasks · Steward did ${stewardDid}`;
       await pastor(page);
       await page.goto("/pastor");
       await expect(page.getByText(line)).toBeVisible();
@@ -726,8 +728,8 @@ async function postPhoto(page: Page) {
 }
 
 async function voiceCount(request: APIRequestContext) {
-  const body = (await (await request.get("/api/church/hills")).json()) as { voices: unknown[] };
-  return body.voices.length;
+  const body = (await (await request.get("/api/church/hills")).json()) as { voiceTotal: number };
+  return body.voiceTotal;
 }
 
 /** Wait until the map has drawn what it was told to (after load or a filter change). */

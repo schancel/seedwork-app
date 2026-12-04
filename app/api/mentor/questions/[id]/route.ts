@@ -1,7 +1,7 @@
 import { mentorOf } from "@/lib/auth";
 import { answerQuestion, keepAnswer, mentorQuestion, shareLesson } from "@/lib/mentor-store";
 import { loadChurch } from "@/lib/store";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +29,10 @@ async function view(mentorId: string, id: string) {
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const mentor = await mentorOf(request);
-  if (!mentor) return NextResponse.json({ error: "sign in" }, { status: 401 });
+  if (!mentor) return json({ error: "sign in" }, { status: 401 });
   const question = await view(mentor.id, id);
-  if (!question) return NextResponse.json({ error: "unknown" }, { status: 404 });
-  return NextResponse.json(question, { headers: { "Cache-Control": "no-store" } });
+  if (!question) return json({ error: "unknown" }, { status: 404 });
+  return json(question);
 }
 
 /**
@@ -43,25 +43,25 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const mentor = await mentorOf(request);
-  if (!mentor) return NextResponse.json({ error: "sign in" }, { status: 401 });
+  if (!mentor) return json({ error: "sign in" }, { status: 401 });
   const question = await mentorQuestion(mentor.id, id);
-  if (!question) return NextResponse.json({ error: "unknown" }, { status: 404 });
+  if (!question) return json({ error: "unknown" }, { status: 404 });
   const body = (await request.json().catch(() => null)) as { op?: unknown; answer?: unknown; keep?: unknown; title?: unknown } | null;
 
   if (body?.op === "answer") {
     const answer = typeof body.answer === "string" ? body.answer.trim().slice(0, MAX_ANSWER) : "";
-    if (!answer) return NextResponse.json({ error: "Write an answer first." }, { status: 400 });
+    if (!answer) return json({ error: "Write an answer first." }, { status: 400 });
     await answerQuestion(mentor.id, id, answer);
   } else if (body?.op === "keep" && typeof body.keep === "boolean") {
-    if (question.status !== "answered") return NextResponse.json({ error: "Answer it first." }, { status: 400 });
+    if (question.status !== "answered") return json({ error: "Answer it first." }, { status: 400 });
     await keepAnswer(mentor.id, id, body.keep);
   } else if (body?.op === "share") {
-    if (!question.keep || !question.answer) return NextResponse.json({ error: "Mark the answer worth keeping first." }, { status: 400 });
+    if (!question.keep || !question.answer) return json({ error: "Mark the answer worth keeping first." }, { status: 400 });
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
-    if (!title) return NextResponse.json({ error: "Give the lesson a short title." }, { status: 400 });
+    if (!title) return json({ error: "Give the lesson a short title." }, { status: 400 });
     await shareLesson(id, title, question.answer);
   } else {
-    return NextResponse.json({ error: "op" }, { status: 400 });
+    return json({ error: "op" }, { status: 400 });
   }
-  return NextResponse.json(await view(mentor.id, id));
+  return json(await view(mentor.id, id));
 }

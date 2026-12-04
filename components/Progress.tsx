@@ -1,6 +1,7 @@
 "use client";
 
-import { PATH, handsRaised, milestonesReached, pathIndex, type Church, type Seed } from "@/lib/domain";
+import { PATH, handsRaised, milestonesReached, pathIndex, type Church, type MilestoneStatus, type Seed } from "@/lib/domain";
+import type { NeighbourView } from "@/lib/neighbour";
 
 export function Path({ seed }: { seed: Seed }) {
   const current = pathIndex(seed);
@@ -16,18 +17,21 @@ export function Path({ seed }: { seed: Seed }) {
   );
 }
 
-export function Contribution({ church, flash }: { church: Church; flash?: string }) {
-  const wins = church.seeds.filter((seed) => seed.stage === "harvest").length;
+export function Contribution({ church, flash }: { church: Church | NeighbourView; flash?: string }) {
+  const totals =
+    "voiceTotal" in church
+      ? { voices: church.voiceTotal, hands: church.hands, milestones: church.milestonesDone, wins: church.seeds.filter((seed) => seed.stage === "harvest").length }
+      : { voices: church.voices.length, hands: handsRaised(church), milestones: milestonesReached(church), wins: church.seeds.filter((seed) => seed.stage === "harvest").length };
   const year = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
   return (
     <p className="text-[15px] font-medium text-ink/80">
-      Since {year} · {church.voices.length} voices · {handsRaised(church)} hands · {milestonesReached(church)} milestones · {wins} wins
+      Since {year} · {totals.voices} voices · {totals.hands} hands · {totals.milestones} milestones · {totals.wins} wins
       {flash ? <span className="ml-2 font-semibold text-leaf">{flash}</span> : null}
     </p>
   );
 }
 
-export function MilestoneLadder({ seed }: { seed: Seed }) {
+export function MilestoneLadder({ seed }: { seed: { milestones?: { id: string; status: MilestoneStatus; title: string; note?: string }[] } }) {
   const milestones = seed.milestones ?? [];
   if (!milestones.length) return null;
   return (

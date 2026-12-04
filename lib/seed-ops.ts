@@ -51,6 +51,9 @@ export const PUBLIC_OPS = new Set(["join", "task"]);
 
 const MAX_TEXT = 2000;
 const MAX_SHORT = 120;
+/** Caps on what anyone can add without signing in, so the church doc cannot be flooded. */
+export const MAX_HELPERS = 500;
+export const MAX_SIGNUPS = 500;
 
 function clip(value: string | undefined, max = MAX_TEXT): string {
   return (value ?? "").trim().slice(0, max);
@@ -111,6 +114,8 @@ const approve: Handler = (church, body) => {
 
 const task: Handler = (church, body) => {
   const seed = findSeed(church, body);
+  const target = seed.milestones?.find((item) => item.status === "now")?.tasks.find((item) => item.id === body.taskId);
+  if (target && target.signups.length >= MAX_SIGNUPS) throw new OpError(409, "This task has all the names it can hold. Thank you.");
   const found = joinTask(seed, body.taskId || "", clip(body.nickname, 60) || "A neighbour");
   if (!found) throw new OpError(400, "task");
   return { fields: { done: found.done, goal: found.goal, unit: found.unit, title: found.title } };
@@ -169,6 +174,7 @@ const replant: Handler = (church, body) => {
 
 const join: Handler = (church, body) => {
   const seed = findSeed(church, body);
+  if (seed.helpers.length >= MAX_HELPERS) throw new OpError(409, "This seed has all the helpers it can list. Thank you.");
   seed.helpers.unshift({
     id: newId("h"),
     nickname: clip(body.nickname, 60) || "A neighbour",

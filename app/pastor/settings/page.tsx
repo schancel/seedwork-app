@@ -27,6 +27,7 @@ function errorText(data: Record<string, unknown>, fallback: string): string {
 function Settings({ id }: { id: string }) {
   const { church, ready, reload } = useChurch(id);
   const [mnemonic, setMnemonic] = useState("");
+  const [keyPass, setKeyPass] = useState("");
   const [keyNote, setKeyNote] = useState("");
   const [phrase, setPhrase] = useState("");
   const [restoreNote, setRestoreNote] = useState("");
@@ -46,7 +47,7 @@ function Settings({ id }: { id: string }) {
   if (!ready || !church) return <main className="min-h-[40vh]" />;
 
   async function reveal() {
-    const { ok, data } = await post("/api/steward/key", { op: "reveal" });
+    const { ok, data } = await post("/api/steward/key", { op: "reveal", passphrase: keyPass });
     if (ok && typeof data.mnemonic === "string") {
       setMnemonic(data.mnemonic);
       setKeyNote("");
@@ -66,7 +67,7 @@ function Settings({ id }: { id: string }) {
   }
 
   async function restore() {
-    const { ok, data } = await post("/api/steward/key", { op: "restore", mnemonic: phrase });
+    const { ok, data } = await post("/api/steward/key", { op: "restore", mnemonic: phrase, passphrase: keyPass });
     if (ok) {
       setPhrase("");
       setMnemonic("");
@@ -105,7 +106,11 @@ function Settings({ id }: { id: string }) {
       </Link>
       <h1 className="mt-6 text-5xl font-semibold tracking-tight">Church key</h1>
       <p className="mt-4 text-xl">This key belongs to the community, and the steward can hand it on.</p>
-      <button type="button" className="tap mt-6 text-sm font-semibold text-leaf" onClick={() => void reveal()}>
+      <label className="mt-6 block text-sm font-semibold">
+        Your passphrase, to show or restore the key
+        <input type="password" autoComplete="current-password" className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" value={keyPass} onChange={(event) => setKeyPass(event.target.value)} />
+      </label>
+      <button type="button" disabled={!keyPass} className="tap mt-4 text-sm font-semibold text-leaf disabled:opacity-60" onClick={() => void reveal()}>
         Show the church key
       </button>
       {keyNote ? <p className="mt-2 text-base text-ink/80">{keyNote}</p> : null}
@@ -125,7 +130,7 @@ function Settings({ id }: { id: string }) {
         Key words
         <textarea className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" value={phrase} onChange={(event) => setPhrase(event.target.value)} />
       </label>
-      <button type="button" disabled={!phrase.trim()} className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-60" onClick={() => void restore()}>
+      <button type="button" disabled={!phrase.trim() || !keyPass} className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-60" onClick={() => void restore()}>
         Restore
       </button>
       {restoreNote ? <p className="mt-2 text-base text-ink/80">{restoreNote}</p> : null}
@@ -173,6 +178,7 @@ function Settings({ id }: { id: string }) {
           Sign out
         </button>
       </div>
+      <p className="mt-2 text-base text-ink/80">Signing out ends the session on every device.</p>
       {resetNote ? <p className="mt-2 text-base text-ink/80">{resetNote}</p> : null}
     </main>
   );

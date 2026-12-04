@@ -1,6 +1,5 @@
 import { cf, secret } from "./cf";
 import { constantTimeEqual, fromB64, fromB64Url, hmacSha256, pbkdf2, PBKDF2_ITERATIONS, randomBytes, toB64, toB64Url } from "./crypto";
-import type { Church } from "./domain";
 
 /**
  * Steward auth. One passphrase per church (PBKDF2-SHA256), one signed session cookie.
@@ -43,6 +42,24 @@ export async function stewardRow(churchId: string): Promise<StewardRow | null> {
     .env.DB.prepare("SELECT steward_hash, steward_salt, steward_epoch FROM churches WHERE id = ?")
     .bind(churchId)
     .first<StewardRow>();
+}
+
+/** True when `passphrase` is this church's current steward passphrase. */
+export async function stewardPassphraseOk(churchId: string, passphrase: unknown): Promise<boolean> {
+  if (typeof passphrase !== "string" || !passphrase || passphrase.length > 512) return false;
+  const row = await stewardRow(churchId);
+  if (!row?.steward_hash || !row.steward_salt) return false;
+  return verifyPassphrase(passphrase, row.steward_hash, row.steward_salt);
+}
+
+/** Sign out every session of this church's steward (bumps steward_epoch). */
+export async function endStewardSessions(churchId: string): Promise<void> {
+  await cf().env.DB.prepare("UPDATE churches SET steward_epoch = steward_epoch + 1 WHERE id = ?").bind(churchId).run();
+}
+
+/** Sign out every session of this mentor (bumps mentors.epoch). */
+export async function endMentorSessions(mentorId: string): Promise<void> {
+  await cf().env.DB.prepare("UPDATE mentors SET epoch = epoch + 1 WHERE id = ?").bind(mentorId).run();
 }
 
 /**
@@ -169,39 +186,13 @@ export async function mentorOf(request: Request): Promise<{ id: string; name: st
 /** Null when the request is from this church's steward, otherwise a 401 or 403 response to return. */
 export async function requireSteward(request: Request, churchId: string): Promise<Response | null> {
   const steward = await stewardOf(request);
-  if (!steward) return Response.json({ error: "sign in" }, { status: 401 });
-  if (steward !== churchId) return Response.json({ error: "forbidden" }, { status: 403 });
+  if (!steward) return Response.json({ error: "sign in" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  if (steward !== churchId) return Response.json({ error: "forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
   return null;
 }
 
 /** For steward tools that are not tied to one church in the request body (LLM helpers). */
 export async function requireAnySteward(request: Request): Promise<Response | null> {
   if (await stewardOf(request)) return null;
-  return Response.json({ error: "sign in" }, { status: 401 });
-}
-
-/**
- * What a cultivator may see. Drops helpers' WhatsApp numbers and the voice
- * place, time and area fields, none of which the cultivator pages render.
- */
-export function publicView(church: Church): Church {
-  return {
-    ...church,
-    voices: church.voices.map((voice) => {
-      const { area: _area, where: _where, when: _when, ...rest } = voice;
-      return rest;
-    }),
-    seeds: church.seeds.map((seed) => ({
-      ...seed,
-      helpers: seed.helpers.map((helper) => {
-        const { whatsapp: _whatsapp, ...rest } = helper;
-        return rest;
-      }),
-    })),
-  };
-}
-
-/** The full church for its own steward, the public view for everyone else. */
-export async function viewFor(request: Request, church: Church): Promise<Church> {
-  return (await stewardOf(request)) === church.id ? church : publicView(church);
+  return Response.json({ error: "sign in" }, { status: 401, headers: { "Cache-Control": "no-store" } });
 }

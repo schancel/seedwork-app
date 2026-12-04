@@ -80,7 +80,7 @@ export function MentorSettings() {
         <div className="mt-4 rounded-3xl bg-white p-5 shadow-card">
           <p className="whitespace-nowrap text-2xl font-semibold tracking-widest sm:text-3xl">{code}</p>
           <p className="mt-2 text-base text-ink/80">
-            Give this code to your mentor. They sign in at {origin}/mentor and enter it. It works once and is shown only now.
+            Give this code to your mentor. They sign in at {origin}/mentor and enter it. It works once, for 7 days, and is shown only now.
           </p>
           <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => setCode("")}>
             Done
