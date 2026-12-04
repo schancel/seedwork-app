@@ -3,7 +3,7 @@
 import { PastorFrame } from "@/components/PastorFrame";
 import { Path } from "@/components/Progress";
 import { Seedling, stageLabel } from "@/components/Seedling";
-import { isResting, pathIndex } from "@/lib/domain";
+import { handsOn, isClosed, isResting, pathIndex, similarSeeds, spoken } from "@/lib/domain";
 import { toolboxFor } from "@/lib/facts";
 import { suggestions, tacticRecord } from "@/lib/guidance";
 import { topicById } from "@/lib/topics";
@@ -36,8 +36,13 @@ function SeedView({ churchId }: { churchId: string }) {
   const topic = topicById(seed.topicId);
   const box = toolboxFor(topic.issueId);
   const offers = suggestions(seed);
-  const quotes = church.voices.filter((voice) => voice.topicId === seed.topicId).slice(0, 3);
-  const hands = seed.helpers.filter((helper) => helper.kind === "help").length;
+  const quotes = church.voices
+    .filter((voice) => voice.topicId === seed.topicId)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 3);
+  const similar = similarSeeds(church, seed);
+  const timeline = [...seed.history].sort((a, b) => a.at - b.at);
+  const hands = handsOn(seed);
   const record = tacticRecord(church, offers.now.tacticId);
 
   async function replant() {
@@ -77,19 +82,65 @@ function SeedView({ churchId }: { churchId: string }) {
         <Path seed={seed} />
       </div>
       <div className="mt-4 flex flex-col items-center text-center">
-        <Seedling stage={seed.stage} size={200} />
-        <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{stageLabel(seed.stage)}</p>
-        <h1 className="mt-3 text-5xl font-semibold tracking-tight">{seed.name}</h1>
+        <Seedling stage={seed.stage} size={112} />
+        <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{isClosed(seed) ? (seed.closed === "failed" ? "Didn't hold" : seed.closed === "partial" ? "Part way" : "Set aside") : stageLabel(seed.stage)}</p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">{seed.name}</h1>
         <p className="mt-3 text-xl text-ink/80">{seed.summary}</p>
       </div>
-      <ul className="mt-8 space-y-2">
+      <div className="mt-6 flex flex-col items-start gap-3">
+        {isClosed(seed) ? null : seed.stage === "harvest" ? (
+          <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void replant()}>
+            They backed out? Replant
+          </button>
+        ) : isResting(seed) ? (
+          <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void wake()}>
+            Wake it
+          </button>
+        ) : pathIndex(seed) < 2 ? null : (
+          <Link href={`/pastor/seed/${seed.id}/happened`} className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
+            What happened?
+          </Link>
+        )}
+        {!isClosed(seed) && seed.stage !== "harvest" && !isResting(seed) ? (
+          <Link href={`/pastor/seed/${seed.id}/rest`} className="text-sm font-semibold text-ink/60">
+            Rest this seed
+          </Link>
+        ) : null}
+        {!isClosed(seed) && seed.stage === "plant" ? (
+          <Link href={`/pastor/seed/${seed.id}/harvest`} className="text-sm font-semibold text-leaf">
+            Harvest
+          </Link>
+        ) : null}
+      </div>
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">What happened</h2>
+        <ol className="mt-3 space-y-2">
+          {timeline.map((entry) => (
+            <li key={entry.id} className="rounded-2xl bg-white px-4 py-3 shadow-card">
+              <span className="text-xs font-semibold uppercase tracking-widest text-ink/50">
+                {new Date(entry.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                {entry.outcome ? ` · ${entry.outcome === "didnt" ? "Didn’t" : entry.outcome === "partly" ? "Partly" : "Worked"}` : ""}
+              </span>
+              <span className="mt-1 block text-base">{entry.text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <ul className="mt-6 space-y-2">
         {quotes.map((voice) => (
           <li key={voice.id} className="rounded-2xl bg-white px-4 py-3 text-lg shadow-card">
-            {voice.text}
+            {spoken(voice.text)}
           </li>
         ))}
       </ul>
-      <button type="button" className="mt-6 text-sm font-semibold text-leaf" onClick={() => setOpen((value) => !value)}>
+      <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">From the brain</h2>
+        <p className="mt-2">{box.law[0]}</p>
+        <p className="mt-2 text-ink/80">
+          {similar.total} similar {similar.total === 1 ? "seed" : "seeds"}, {similar.harvested} harvested.
+        </p>
+      </section>
+      <button type="button" className="mt-4 text-sm font-semibold text-leaf" onClick={() => setOpen((value) => !value)}>
         {open ? "Hide toolbox" : "Toolbox"}
       </button>
       {open ? (
@@ -163,46 +214,10 @@ function SeedView({ churchId }: { churchId: string }) {
           </a>
         ) : null}
       </section>
-      {seed.history.filter((entry) => entry.kind === "step" || entry.kind === "replant").length ? (
-        <ul className="mt-6 space-y-1 text-sm text-ink/70">
-          {seed.history
-            .filter((entry) => entry.kind === "step" || entry.kind === "replant" || entry.kind === "harvest")
-            .map((entry) => (
-              <li key={entry.id}>
-                {new Date(entry.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {entry.text}
-              </li>
-            ))}
-        </ul>
-      ) : null}
       <section className="mt-8">
         <h2 className="text-lg font-semibold">{hands === 1 ? "1 hand" : `${hands} hands`}</h2>
-        <p className="mt-2 text-ink/80">{seed.helpers.map((helper) => helper.nickname).join(", ") || "No one has joined yet."}</p>
+        <p className="mt-2 text-ink/80">{seed.helpers.map((helper) => helper.nickname).join(", ") || (hands ? "Neighbours have signed their names." : "No one has joined yet.")}</p>
       </section>
-      <div className="mt-10 flex flex-col items-start gap-3">
-        {seed.stage === "harvest" ? (
-          <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void replant()}>
-            They backed out? Replant
-          </button>
-        ) : isResting(seed) ? (
-          <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void wake()}>
-            Wake it
-          </button>
-        ) : pathIndex(seed) < 2 ? null : (
-          <Link href={`/pastor/seed/${seed.id}/happened`} className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
-            What happened?
-          </Link>
-        )}
-        {seed.stage !== "harvest" && !isResting(seed) ? (
-          <Link href={`/pastor/seed/${seed.id}/rest`} className="text-sm font-semibold text-ink/60">
-            Rest this seed
-          </Link>
-        ) : null}
-        {seed.stage === "plant" ? (
-          <Link href={`/pastor/seed/${seed.id}/harvest`} className="text-sm font-semibold text-leaf">
-            Harvest
-          </Link>
-        ) : null}
-      </div>
     </main>
   );
 }

@@ -13,22 +13,48 @@ Open http://localhost:3000/pastor and choose **Try the demo**. No API key is req
 
 Copy `.env.example` to `.env.local` only if you want live model calls. `TFF_API_KEY` stays on the server. `LLM_MODEL` defaults to `glm-5.3`. If the key is missing or the call fails, the app uses the saved guide.
 
-`npm run build` copies the brain. If `github.com/tylerkstevens/seedwork-brain` is empty, `/brain-seed` is used.
+`npm run build` copies the brain markdown. If `github.com/tylerkstevens/seedwork-brain` is empty, `/brain-seed` is used. The three-year Hills history is not fetched. It is the vendored file `demo/history/export.json`.
+
+## Simulated history
+
+`demo/history/export.json` is a copy of the seedwork-brain bundle (`cursor/seedwork-brain-initial-a327`, schema in `demo/history/SCHEMA.md`). It is simulated demo data for Hills Community Church, January 2024 to December 2026: 40 seeds, 680 voices, a steward handover in March 2025, and the bundle's stats. Every voice is marked simulated. The app maps that bundle into its own church shape. If the file is missing or cannot be read, `lib/demo-history.ts` fills a smaller fallback. Real playbook cases are only the markdown under `brain/playbook`. This bundle is not a source of facts.
+
+## Screenshot list
+
+Open these after **Try the demo**. The strip reads since 2024.
+
+| Screen | Route |
+| --- | --- |
+| Pastor home | `/pastor` |
+| Listening, with sparklines | `/pastor/voices` |
+| Garden, wins, and fallow | `/pastor/seeds` |
+| Seed timeline | `/pastor/seed/hcc-2026-35-sewage` |
+| Search | `/pastor/search?q=water` |
+| Year in review | `/pastor/story` |
+| Congregant voice | `/c/hills` |
+| Congregant garden | `/c/hills/garden` |
 
 ## Two-minute demo
 
-Open `/pastor` full screen and choose **Try the demo**.
+1. **Home.** One card: plant Monavale wetlands, which is ready. **Take this step.**
+2. **Plant.** Name it, write the win in one line, choose **Gather helpers**, then **Plant**. **Open the seed.**
+3. **Path.** Heard, Planted, First step, Growing, Harvest. The timeline is the months already on the seed. **From the brain** cites the law line and similar seeds.
+4. **What happened?** Worked, a note, one question, **Save.** The seedling grows. **Rest this seed.**
+5. **Fallow.** Pick 2 weeks. The garden says Resting until that date. **Wake it** brings the seed back.
+6. **Harvest.** On Budiriro sewer burst, **Harvest**, confirm they delivered, and it moves to Wins.
+7. **Replant.** On that win, **They backed out? Replant.** History stays.
+8. **Phone, 375px.** Open `/c/hills`. Write a line about sewage and Send. The receipt names the seed and how many others raised it. Open the seed, tap **I’m in**, and pick Voice only, Keep me posted, or Lend a hand.
 
-1. **Home.** One card: plant medicine, which is ready. **Take this step.**
-2. **Plant.** The topic is already chosen. Name it, write the win in one line, choose **Gather helpers**, then **Plant**. **Open the seed.**
-3. **Path.** Heard, Planted, First step, Growing, Harvest. Open **Toolbox** if you want the sourced numbers. Pick the suggested step and **Use this step.**
-4. **What happened?** Worked, a note, one question, **Save.** The seedling grows. **Rest this seed** if you want to show fallow, or go to **Seeds** and open **The Mukuvisi line**.
-5. **Fallow.** On a growing seed, **Rest this seed**, pick 2 weeks. The garden greys it: Resting until that date.
-6. **Harvest.** On the sewage seed, **Harvest**, confirm they delivered, and it moves to Wins.
-7. **Replant.** Open **The corner borehole** and tap **They backed out? Replant.** History stays.
-8. **Phone, 375px.** Open `/c/hills`. Write a line about sewage and Send. The receipt names the seed and how many others raised it. Open the seed and tap **I’m in**.
+## UX journeys
 
-A thin strip on both sides counts voices, hands, steps, and wins. Listening topics show a meter such as “7 of 10 voices”. Only a ready topic gets a prominent Plant button. Reset demo is in Settings.
+`npm run test:ux` runs these against the built app with no `TFF_API_KEY`. Each step is a full-page screenshot at 375 and at 1440 under `ux-screens/`.
+
+A. First-time congregant. Land on `/c/hills`, write, add a photo with Where and When, send, read the receipt, open the seed, choose Lend a hand, then the garden and the wins.
+B. Unmatched voice. A Monavale line is heard and not planted, then the same photo and line are sent again.
+C. First-time pastor. Try the demo, read the home card, open the next step, Listening, plant the ready topic with a win line, then the share screen.
+D. Pastor deep in a seed. Open the Budiriro sewer timeline, record Worked, Partly, and Didn't, rest it, wake it, harvest, see Wins, and replant.
+E. Search and the year in review. Search `water`, then the story of the handover.
+F. Edges. Empty send stays disabled, a 2000-character voice, Shona with an emoji, a double-tapped Send, back, refresh, a fallow date that has already passed, and a missing seed.
 
 ## Events
 

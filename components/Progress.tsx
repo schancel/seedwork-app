@@ -18,9 +18,23 @@ export function Path({ seed }: { seed: Seed }) {
 
 export function Contribution({ church }: { church: Church }) {
   const wins = church.seeds.filter((seed) => seed.stage === "harvest").length;
+  const year = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
   return (
     <p className="text-sm text-ink/60">
-      {church.voices.length} voices · {handsRaised(church)} hands · {stepsTaken(church)} steps · {wins} wins
+      Since {year} · {church.voices.length} voices · {handsRaised(church)} hands · {stepsTaken(church)} steps · {wins} wins
     </p>
+  );
+}
+
+export function Spark({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values);
+  const width = Math.max(values.length, 1) * 4;
+  return (
+    <svg viewBox={`0 0 ${width} 16`} className="h-4 w-24 shrink-0" role="img" aria-label="Voices over time">
+      {values.map((value, index) => {
+        const height = Math.max(value ? 1.5 : 0, (value / max) * 16);
+        return <rect key={index} x={index * 4} y={16 - height} width="2.4" height={height} rx="0.6" fill="#146C38" opacity={value ? 0.85 : 0.15} />;
+      })}
+    </svg>
   );
 }

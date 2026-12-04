@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Church } from "./domain";
-import { buildDemoChurch } from "./demo-church";
+import { buildDemoChurch, historyStamp } from "./demo-church";
 import { ensureSubkey } from "./sign";
 
 function wakeDue(church: Church, now = Date.now()): boolean {
@@ -18,7 +18,7 @@ function wakeDue(church: Church, now = Date.now()): boolean {
 
 const FILE = path.join(process.cwd(), "data", "church-cache.json");
 
-type Bag = { churches: Record<string, Church> };
+type Bag = { churches: Record<string, Church>; historyStamp?: string };
 
 function bag(): Bag {
   const g = globalThis as { __seedwork?: Bag };
@@ -26,17 +26,22 @@ function bag(): Bag {
   return g.__seedwork;
 }
 
+function fresh(): Bag {
+  return { churches: { hills: stamp(buildDemoChurch()) }, historyStamp: historyStamp() };
+}
+
 function load(): Bag {
+  const stampNow = historyStamp();
   try {
     if (fs.existsSync(FILE)) {
       const parsed = JSON.parse(fs.readFileSync(FILE, "utf8")) as Bag;
-      if (parsed?.churches?.hills) return parsed;
+      const hills = parsed?.churches?.hills;
+      if (hills && hills.demoVersion === 3 && parsed.historyStamp === stampNow) return parsed;
     }
   } catch {
     /* reseed */
   }
-  const demo = stamp(buildDemoChurch());
-  const next = { churches: { hills: demo } };
+  const next = fresh();
   persist(next);
   return next;
 }
@@ -53,6 +58,12 @@ function stamp(church: Church): Church {
 }
 
 export function getChurch(id: string): Church | null {
+  const current = bag();
+  if (current.historyStamp !== historyStamp()) {
+    const next = fresh();
+    (globalThis as { __seedwork?: Bag }).__seedwork = next;
+    persist(next);
+  }
   const found = bag().churches[id];
   if (!found) return null;
   if (wakeDue(found)) persist(bag());
@@ -65,9 +76,10 @@ export function saveChurch(church: Church) {
 }
 
 export function resetDemo(): Church {
-  const church = stamp(buildDemoChurch());
-  saveChurch(church);
-  return structuredClone(church);
+  const next = fresh();
+  (globalThis as { __seedwork?: Bag }).__seedwork = next;
+  persist(next);
+  return structuredClone(next.churches.hills);
 }
 
 export function publicChurch(church: Church): Church {

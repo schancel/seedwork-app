@@ -21,7 +21,7 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
       <main className="flex min-h-dvh flex-col items-center justify-center bg-sand px-6 text-center">
         <Logo size={56} />
         <h1 className="mt-8 max-w-xl font-sans text-5xl font-semibold tracking-tight text-ink">Open the Hills demo.</h1>
-        <p className="mt-4 max-w-md text-xl text-ink/80">Pastor Tendai, one congregation, Harare.</p>
+        <p className="mt-4 max-w-md text-xl text-ink/80">One congregation, Harare.</p>
         <button
           type="button"
           className="mt-10 min-h-16 w-full max-w-sm rounded-full bg-leaf text-lg font-semibold text-white"
@@ -38,15 +38,17 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
 
   return (
     <div className="min-h-dvh bg-sand text-ink">
-      <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-8 py-5">
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 md:px-8">
         <Link href="/pastor" className="flex items-center gap-3">
           <Logo size={36} />
           <span className="text-sm font-semibold">Hills Community Church</span>
         </Link>
         <Strip churchId={id} />
-        <Link href="/pastor/settings" className="text-sm font-semibold text-leaf">
-          Settings
-        </Link>
+        <nav className="flex gap-4 text-sm font-semibold text-leaf">
+          <Link href="/pastor/search">Search</Link>
+          <Link href="/pastor/story">Story</Link>
+          <Link href="/pastor/settings">Settings</Link>
+        </nav>
       </header>
       <div key={id}>{children(id)}</div>
     </div>

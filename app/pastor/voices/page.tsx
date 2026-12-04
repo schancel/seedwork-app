@@ -1,7 +1,8 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
-import { meterLabel, readiness, voiceCount } from "@/lib/domain";
+import { meterLabel, monthlySeries, readiness, spoken, voiceCount } from "@/lib/domain";
+import { Spark } from "@/components/Progress";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useState } from "react";
@@ -14,7 +15,13 @@ function Voices({ id }: { id: string }) {
   const { church, ready } = useChurch(id);
   const [open, setOpen] = useState<string | null>(null);
   if (!ready || !church) return <main className="min-h-[60vh]" />;
-  const topics = [...church.topics].sort((a, b) => voiceCount(church, b.id) - voiceCount(church, a.id));
+  const topics = [...church.topics].sort((a, b) => {
+    const rank = (topic: (typeof church.topics)[number]) => {
+      const planted = church.seeds.some((seed) => seed.topicId === topic.id && seed.stage !== "harvest" && !seed.closed);
+      return readiness(church, topic.id).ready && !planted ? 0 : 1;
+    };
+    return rank(a) - rank(b) || voiceCount(church, b.id) - voiceCount(church, a.id);
+  });
   return (
     <main className="mx-auto max-w-5xl px-8 pb-16">
       <Link href="/pastor" className="text-sm font-semibold text-leaf">
@@ -27,18 +34,25 @@ function Voices({ id }: { id: string }) {
           const count = voiceCount(church, topic.id);
           if (!count) return null;
           const meter = readiness(church, topic.id);
-          const planted = church.seeds.some((seed) => seed.topicId === topic.id && seed.stage !== "harvest");
-          const quotes = church.voices.filter((voice) => voice.topicId === topic.id).slice(0, open === topic.id ? 6 : 2);
+          const planted = church.seeds.some((seed) => seed.topicId === topic.id && seed.stage !== "harvest" && !seed.closed);
+          const quotes = church.voices
+            .filter((voice) => voice.topicId === topic.id)
+            .sort((a, b) => b.createdAt - a.createdAt)
+            .slice(0, open === topic.id ? 6 : 2);
+          const series = monthlySeries(church.voices, topic.id);
           return (
             <article key={topic.id} className="rise rounded-3xl bg-white p-6 shadow-card">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 className="text-2xl font-semibold">{topic.title}</h2>
-                <span className="font-semibold text-leaf">{planted ? "Planted" : meterLabel(meter)}</span>
+                <span className="flex items-center gap-3 font-semibold text-leaf">
+                  <Spark values={series} />
+                  {planted ? "Planted" : meterLabel(meter)}
+                </span>
               </div>
               <ul className="mt-4 space-y-2 text-lg leading-snug">
                 {quotes.map((voice) => (
                   <li key={voice.id} className="border-l-2 border-sage pl-3">
-                    {voice.text}
+                    {spoken(voice.text)}
                     {voice.where ? <span className="mt-1 block text-sm text-ink/60">{voice.where} · {voice.when}</span> : null}
                   </li>
                 ))}

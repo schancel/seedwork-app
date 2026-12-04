@@ -1,0 +1,285 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+const PHOTO = path.join(process.cwd(), "ux", "dot.png");
+
+test.beforeAll(() => {
+  fs.writeFileSync(PHOTO, PNG);
+});
+
+test.beforeEach(async ({ request }) => {
+  const response = await request.post("/api/church/hills", { data: { reset: true } });
+  expect(response.ok()).toBeTruthy();
+});
+
+for (const viewport of [
+  { name: "375", width: 375, height: 812 },
+  { name: "1440", width: 1440, height: 900 },
+] as const) {
+  test.describe(`viewport ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("A first-time congregant", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`a-congregant-${viewport.name}`, viewport.height);
+      await page.goto("/c/hills");
+      await expect(page.getByRole("heading", { name: "What needs fixing?" })).toBeVisible();
+      await shot(page, "land");
+      await page.getByRole("button", { name: "Write" }).click();
+      await page.locator("textarea").fill("Sewage is in the lane behind the shops again.");
+      await shot(page, "write");
+      await page.locator("input[type=file]").setInputFiles(PHOTO);
+      await page.getByPlaceholder("Where?").fill("Lane behind the shops");
+      await page.getByPlaceholder("When?").fill("This morning");
+      await shot(page, "photo");
+      await page.getByRole("button", { name: "Send" }).click();
+      await expect(page.getByText("Your voice was added to")).toBeVisible();
+      await shot(page, "receipt");
+      await page.getByRole("link", { name: "Open seed" }).click();
+      await expect(page.getByRole("button", { name: /I.m in/ })).toBeVisible();
+      await shot(page, "seed");
+      await page.getByRole("button", { name: /I.m in/ }).click();
+      await shot(page, "levels");
+      await page.getByRole("button", { name: "Lend a hand" }).click();
+      await page.getByPlaceholder("Nickname").fill("Rudo");
+      await page.getByRole("button", { name: "Confirm" }).click();
+      await expect(page.getByText(/You're one of \d+ hands/)).toBeVisible();
+      await shot(page, "hands");
+      await page.getByRole("link", { name: "Garden" }).first().click();
+      await expect(page.getByRole("heading", { name: "Garden" })).toBeVisible();
+      await shot(page, "garden");
+      await expect(page.getByRole("heading", { name: "Wins" })).toBeVisible();
+      await shot(page, "wins");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("B unmatched voice, then the same photo twice", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`b-unmatched-${viewport.name}`, viewport.height);
+      await page.goto("/c/hills");
+      await page.getByRole("button", { name: "Write" }).click();
+      await page.locator("textarea").fill("They marked new plots on the Monavale vlei this week.");
+      await page.locator("input[type=file]").setInputFiles(PHOTO);
+      await page.getByPlaceholder("Where?").fill("The vlei edge");
+      await page.getByPlaceholder("When?").fill("Sunday");
+      await page.getByRole("button", { name: "Send" }).click();
+      await expect(page.getByRole("heading", { name: "Your voice was heard." })).toBeVisible();
+      await shot(page, "heard");
+      await postPhoto(page);
+      await shot(page, "same-photo-again");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("C first-time pastor", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`c-pastor-first-${viewport.name}`, viewport.height);
+      await page.addInitScript(() => {
+        if (sessionStorage.getItem("seedwork.gate")) return;
+        sessionStorage.setItem("seedwork.gate", "1");
+        localStorage.removeItem("seedwork.church");
+      });
+      await page.goto("/pastor");
+      await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
+      await shot(page, "gate");
+      await page.getByRole("button", { name: "Try the demo" }).click();
+      await expect(page.getByText("Your next step")).toBeVisible();
+      await shot(page, "home");
+      await page.getByRole("link", { name: "Take this step" }).click();
+      await expect(page.getByRole("heading", { name: "Plant a seed" })).toBeVisible();
+      await shot(page, "next-step");
+      await page.getByRole("link", { name: "Back" }).click();
+      await expect(page.getByRole("heading", { name: "Listening" })).toBeVisible();
+      await shot(page, "listening");
+      await page.getByRole("link", { name: "Plant", exact: true }).first().click();
+      await expect(page.getByText("What does harvest look like?")).toBeVisible();
+      await shot(page, "win-line");
+      await page.locator("input").nth(1).fill("The vlei edge stays free of new plots.");
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByRole("button", { name: "Gather helpers" }).click();
+      await page.getByRole("button", { name: "Plant" }).click();
+      await expect(page.getByRole("heading", { name: "Planted." })).toBeVisible();
+      await shot(page, "planted");
+      await page.goto("/pastor/share");
+      await expect(page.getByRole("heading", { name: "Share your church link" })).toBeVisible();
+      await shot(page, "share");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("D pastor deep in a seed", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`d-pastor-deep-${viewport.name}`, viewport.height);
+      await pastor(page);
+      await page.goto("/pastor/seed/hcc-2026-35-sewage");
+      await expect(page.getByRole("heading", { name: "Budiriro sewer burst" })).toBeVisible();
+      await shot(page, "timeline");
+      for (const [label, file] of [
+        ["Worked", "worked"],
+        ["Partly", "partly"],
+        [/Didn/, "didnt"],
+      ] as const) {
+        await page.goto("/pastor/seed/hcc-2026-35-sewage/happened");
+        await page.getByRole("button", { name: label }).click();
+        await page.locator("textarea").fill(file);
+        await page.getByRole("button", { name: "Continue" }).click();
+        await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+        await page.locator("textarea").fill("Noted.");
+        await page.getByRole("button", { name: "Save" }).click();
+        await expect(page.getByRole("heading", { name: "It grew." })).toBeVisible();
+        await shot(page, file);
+      }
+      await page.getByRole("link", { name: "Rest this seed" }).click();
+      await page.getByRole("button", { name: "2 weeks" }).click();
+      await expect(page.getByRole("heading", { name: "Resting." })).toBeVisible();
+      await shot(page, "fallow");
+      await page.goto("/pastor/seed/hcc-2026-35-sewage");
+      await page.getByRole("button", { name: "Wake it" }).click();
+      await expect(page.getByRole("link", { name: "What happened?" })).toBeVisible();
+      await shot(page, "awake");
+      await page.getByRole("link", { name: "Harvest" }).click();
+      await expect(page.getByRole("heading", { name: "Did they deliver?" })).toBeVisible();
+      await shot(page, "confirm");
+      await page.getByRole("button", { name: "Harvest" }).click();
+      await expect(page.getByRole("heading", { name: "Harvested." })).toBeVisible();
+      await shot(page, "harvested");
+      await page.getByRole("link", { name: "See the win" }).click();
+      await page.goto("/pastor/seeds");
+      await expect(page.getByRole("heading", { name: "Wins" })).toBeVisible();
+      await shot(page, "wins");
+      await page.goto("/pastor/seed/hcc-2026-35-sewage");
+      await page.getByRole("button", { name: "They backed out? Replant" }).click();
+      await expect(page.getByText("Replanted")).toBeVisible();
+      await shot(page, "replant");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("E search and year in review", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`e-search-story-${viewport.name}`, viewport.height);
+      await pastor(page);
+      await page.goto("/pastor/search?q=water");
+      await expect(page.getByRole("heading", { name: "Voices" })).toBeVisible();
+      await shot(page, "search");
+      await page.goto("/pastor/story");
+      await expect(page.getByRole("heading", { name: "The story so far" })).toBeVisible();
+      await expect(page.getByText("Steward Nyasha")).toBeVisible();
+      await shot(page, "year");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("F edge cases", async ({ page, request }) => {
+      const log = watch(page);
+      const shot = shooter(`f-edges-${viewport.name}`, viewport.height);
+      await page.goto("/c/hills");
+      await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+      await shot(page, "empty");
+      await page.getByRole("button", { name: "Write" }).click();
+      await page.locator("textarea").fill(`${"The tap ran brown. ".repeat(120)}`.slice(0, 2000));
+      await page.getByRole("button", { name: "Send" }).click();
+      await expect(page.getByText(/raised this/)).toBeVisible();
+      await shot(page, "long");
+      await page.goto("/c/hills");
+      await page.getByRole("button", { name: "Write" }).click();
+      await page.locator("textarea").fill("Mvura haina kunaka, tinoda mvura yakachena 💧");
+      await page.getByRole("button", { name: "Send" }).click();
+      await expect(page.getByText(/raised this/)).toBeVisible();
+      await shot(page, "shona");
+      await page.goto("/c/hills");
+      await page.getByRole("button", { name: "Write" }).click();
+      const before = await voiceCount(request);
+      await page.locator("textarea").fill("A second call, and still no ambulance.");
+      await page.getByRole("button", { name: "Send" }).dblclick();
+      await expect(page.getByRole("heading", { name: /Your voice was/ })).toBeVisible();
+      expect(await voiceCount(request)).toBe(before + 1);
+      await shot(page, "double-tap");
+      await page.goto("/c/hills/garden");
+      await shot(page, "garden");
+      await page.goBack();
+      await expect(page.getByRole("heading", { name: "What needs fixing?" })).toBeVisible();
+      await shot(page, "back");
+      await page.getByRole("button", { name: "Write" }).click();
+      await page.locator("textarea").fill("Halfway through a sentence");
+      await page.reload();
+      await expect(page.getByRole("heading", { name: "What needs fixing?" })).toBeVisible();
+      await shot(page, "refresh");
+      await pastor(page);
+      await page.goto("/pastor/seed/not-a-real-seed");
+      await expect(page.getByRole("heading", { name: "That seed is not here." })).toBeVisible();
+      await shot(page, "missing-pastor");
+      await page.goto("/c/hills/seed/not-a-real-seed");
+      await expect(page.getByRole("heading", { name: "That seed is not here." })).toBeVisible();
+      await shot(page, "missing-congregant");
+      await request.post("/api/seed", {
+        data: { churchId: "hills", op: "fallow", seedId: "hcc-2026-40-electricity", until: Date.now() - 60_000, note: "The date passed." },
+      });
+      await page.goto("/pastor/seed/hcc-2026-40-electricity");
+      await expect(page.getByText("The rest ended.")).toBeVisible();
+      await shot(page, "fallow-passed");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+  });
+}
+
+function watch(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    if (text.includes("favicon")) return;
+    errors.push(text);
+  });
+  return { errors };
+}
+
+function shooter(journey: string, fold: number) {
+  let n = 0;
+  const trail: string[] = [];
+  return async (page: Page, step: string) => {
+    n += 1;
+    const dir = path.join("ux-screens", journey);
+    fs.mkdirSync(dir, { recursive: true });
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) animation.finish();
+    });
+    await page.screenshot({ path: path.join(dir, `${String(n).padStart(2, "0")}-${step}.png`), fullPage: true });
+    if (fold <= 812) {
+      const primary = page.locator("main a.bg-leaf, main button.bg-leaf").first();
+      if (await primary.count()) {
+        const box = await primary.boundingBox();
+        expect(box, `${step} has no primary box`).toBeTruthy();
+        expect(box!.y + Math.min(box!.height, 64), `${journey} ${step} primary is below the fold`).toBeLessThanOrEqual(fold);
+      }
+    }
+    const pathname = new URL(page.url()).pathname;
+    const menus = new Set(["/pastor", "/pastor/seeds", "/pastor/voices"]);
+    if (menus.has(pathname) && trail.includes(pathname) && trail.at(-1) !== pathname) {
+      throw new Error(`Loop back to ${pathname} on ${step}`);
+    }
+    if (trail.at(-1) !== pathname) trail.push(pathname);
+  };
+}
+
+async function pastor(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("seedwork.church", "hills"));
+}
+
+async function postPhoto(page: Page) {
+      await page.goto("/c/hills");
+      await page.getByRole("button", { name: "Write" }).click();
+      await page.locator("textarea").fill("They marked new plots on the Monavale vlei this week.");
+      await page.locator("input[type=file]").setInputFiles(PHOTO);
+      await page.getByPlaceholder("Where?").fill("The vlei edge");
+      await page.getByPlaceholder("When?").fill("Sunday");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("heading", { name: "Your voice was heard." })).toBeVisible();
+}
+
+async function voiceCount(request: APIRequestContext) {
+  const body = (await (await request.get("/api/church/hills")).json()) as { voices: unknown[] };
+  return body.voices.length;
+}

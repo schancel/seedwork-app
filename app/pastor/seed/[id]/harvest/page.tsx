@@ -1,6 +1,7 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
+import { spoken } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -57,20 +58,20 @@ function Harvest({ churchId }: { churchId: string }) {
       <Link href={`/pastor/seed/${seed.id}`} className="text-sm font-semibold text-leaf">
         Back
       </Link>
-      <h1 className="mt-6 text-5xl font-semibold">Did they deliver?</h1>
+      <h1 className="mt-6 text-4xl font-semibold">Did they deliver?</h1>
       <p className="mt-4 text-xl">{seed.winLine}</p>
+      <textarea className="mt-4 w-full rounded-3xl border border-line bg-white px-4 py-3 text-lg" rows={2} placeholder="The short story" value={story} onChange={(event) => setStory(event.target.value)} />
+      <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void confirm()}>
+        Harvest
+      </button>
       <ul className="mt-6 space-y-2">
         {recent.map((voice) => (
           <li key={voice.id} className="rounded-2xl bg-white px-4 py-3">
             <span className="mr-2 text-sm font-semibold text-leaf">{voice.tone}</span>
-            {voice.text}
+            {spoken(voice.text)}
           </li>
         ))}
       </ul>
-      <textarea className="mt-4 w-full rounded-3xl border border-line bg-white px-4 py-3 text-lg" placeholder="The short story" value={story} onChange={(event) => setStory(event.target.value)} />
-      <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void confirm()}>
-        Harvest
-      </button>
     </main>
   );
 }

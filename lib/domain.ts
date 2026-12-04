@@ -61,6 +61,10 @@ export type Seed = {
   /** When set and still in the future, the seed is resting. */
   fallowUntil?: number | null;
   fallowNote?: string;
+  /** A partial, failed, or abandoned seed stays in the record and leaves the active row. */
+  closed?: "partial" | "failed" | "abandoned";
+  /** Signup count from the history bundle, plus any hands added in this session via helpers. */
+  signups?: number;
   story?: string;
   history: HistoryEntry[];
   createdAt: number;
@@ -73,6 +77,13 @@ export type Topic = {
   issueId: string;
 };
 
+export type Handover = {
+  at: number;
+  from: string;
+  to: string;
+  note: string;
+};
+
 export type Church = {
   id: string;
   name: string;
@@ -81,6 +92,13 @@ export type Church = {
   /** Public church key. The signing secret stays on the server. */
   pubkey: string;
   demo: boolean;
+  /** Simulated history for the pitch. Never treat these voices as real testimony. */
+  simulated?: boolean;
+  /** Bump when the built-in demo shape changes so a stale cache reseeds. */
+  demoVersion?: number;
+  /** When this church's record begins. Hills starts in January 2024. */
+  since?: number;
+  handover?: Handover;
   topics: Topic[];
   voices: Voice[];
   seeds: Seed[];
@@ -99,11 +117,66 @@ export function voiceCount(church: Church, topicId: string): number {
 }
 
 export function isResting(seed: Seed, now = Date.now()): boolean {
-  return typeof seed.fallowUntil === "number" && seed.fallowUntil > now;
+  return typeof seed.fallowUntil === "number" && seed.fallowUntil > now && !isClosed(seed);
+}
+
+export function isClosed(seed: Seed): boolean {
+  return seed.closed === "partial" || seed.closed === "failed" || seed.closed === "abandoned";
+}
+
+export function handsOn(seed: Seed): number {
+  return (seed.signups ?? 0) + seed.helpers.filter((helper) => helper.kind === "help").length;
+}
+
+/** Drop the simulated-demo prefix for display. The stored text keeps it. */
+export function spoken(text: string): string {
+  return text.replace(/^SAMPLE SIMULATED:\s*/i, "");
 }
 
 export function growingSeeds(church: Church, now = Date.now()): Seed[] {
-  return church.seeds.filter((seed) => seed.stage !== "harvest" && !isResting(seed, now));
+  return church.seeds.filter((seed) => seed.stage !== "harvest" && !isClosed(seed) && !isResting(seed, now));
+}
+
+export function harvestedSeeds(church: Church): Seed[] {
+  return church.seeds
+    .filter((seed) => seed.stage === "harvest")
+    .sort((a, b) => harvestAt(b) - harvestAt(a));
+}
+
+export function harvestAt(seed: Seed): number {
+  return seed.history.find((entry) => entry.kind === "harvest")?.at ?? seed.createdAt;
+}
+
+export function similarSeeds(church: Church, seed: Seed): { total: number; harvested: number } {
+  const rows = church.seeds.filter((item) => item.topicId === seed.topicId && item.id !== seed.id);
+  return { total: rows.length, harvested: rows.filter((item) => item.stage === "harvest").length };
+}
+
+/** Monthly voice counts from January 2024, thirty-six months, for the tiny topic sparkline. */
+export function monthlySeries(voices: Voice[], topicId: string, fromYear = 2024, months = 36): number[] {
+  const buckets = new Array<number>(months).fill(0);
+  for (const voice of voices) {
+    if (voice.topicId !== topicId) continue;
+    const date = new Date(voice.createdAt);
+    const index = (date.getFullYear() - fromYear) * 12 + date.getMonth();
+    if (index >= 0 && index < months) buckets[index] += 1;
+  }
+  return buckets;
+}
+
+export function winsByYear(church: Church): { year: number; count: number }[] {
+  const counts = new Map<number, number>();
+  for (const seed of harvestedSeeds(church)) {
+    const year = new Date(harvestAt(seed)).getFullYear();
+    counts.set(year, (counts.get(year) ?? 0) + 1);
+  }
+  const start = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
+  const years = [start, start + 1, start + 2];
+  return years.map((year) => ({ year, count: counts.get(year) ?? 0 }));
+}
+
+export function firstSeed(church: Church): Seed | undefined {
+  return [...church.seeds].sort((a, b) => a.createdAt - b.createdAt)[0];
 }
 
 export const VOICE_GOAL = 10;
@@ -139,7 +212,7 @@ export function pathIndex(seed: Seed): number {
 }
 
 export function handsRaised(church: Church): number {
-  return church.seeds.reduce((sum, seed) => sum + seed.helpers.filter((helper) => helper.kind === "help").length, 0);
+  return church.seeds.reduce((sum, seed) => sum + handsOn(seed), 0);
 }
 
 export function stepsTaken(church: Church): number {

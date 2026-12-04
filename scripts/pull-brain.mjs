@@ -64,11 +64,11 @@ function pull() {
     const count = folders.reduce((n, folder) => n + markdownCount(path.join(tmp, folder)), 0);
     if (count < 3) {
       useSeed(`remote has ${count} markdown files`);
-      return;
+    } else {
+      console.log(`[pull-brain] copied ${count} files from ${repo}`);
+      copyTree(tmp, dest);
+      fs.writeFileSync(path.join(dest, ".pull-source"), `github: ${repo}\n`);
     }
-    console.log(`[pull-brain] copied ${count} files from ${repo}`);
-    copyTree(tmp, dest);
-    fs.writeFileSync(path.join(dest, ".pull-source"), `github: ${repo}\n`);
   } catch (error) {
     const message = error instanceof Error ? error.message.split("\n")[0] : "clone failed";
     useSeed(message);

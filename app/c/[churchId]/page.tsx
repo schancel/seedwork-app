@@ -6,7 +6,7 @@ import { growingSeeds } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export default function MyVoicePage() {
   const params = useParams<{ churchId: string }>();
@@ -22,6 +22,8 @@ export default function MyVoicePage() {
   const [nickname, setNickname] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [done, setDone] = useState("");
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
 
   if (!ready) return <main className="min-h-dvh bg-sand" />;
   if (!church) {
@@ -38,6 +40,9 @@ export default function MyVoicePage() {
   const growing = growingSeeds(church);
 
   async function send() {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
     const spoken = text.trim() || "A photo from the neighbourhood.";
     const response = await fetch("/api/voice", {
       method: "POST",
@@ -46,6 +51,7 @@ export default function MyVoicePage() {
     });
     const data = (await response.json()) as { seedName: string | null; seedId: string | null; others: number };
     setResult({ seedName: data.seedName, seedId: data.seedId, others: data.others ?? 0 });
+    setSending(false);
     await reload();
   }
 
@@ -100,7 +106,7 @@ export default function MyVoicePage() {
               <input className="rounded-2xl border border-line px-3 py-3" placeholder="When?" value={when} onChange={(event) => setWhen(event.target.value)} />
             </div>
           ) : null}
-          <button type="button" disabled={!text.trim() && !photo} className="mt-4 min-h-14 w-full rounded-full bg-leaf font-semibold text-white disabled:opacity-40" onClick={() => void send()}>
+          <button type="button" disabled={sending || (!text.trim() && !photo)} className="mt-4 min-h-14 w-full rounded-full bg-leaf font-semibold text-white disabled:opacity-40" onClick={() => void send()}>
             Send
           </button>
         </section>

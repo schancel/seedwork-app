@@ -1,4 +1,5 @@
 import { getChurch, saveChurch } from "@/lib/cache";
+import { isClosed } from "@/lib/domain";
 import { matchTopic, topicById } from "@/lib/topics";
 import { publishVoice } from "@/lib/sign";
 import { completeJson } from "@/lib/llm";
@@ -33,7 +34,11 @@ export async function POST(request: Request) {
   }
 
   const seed = church.seeds.find(
-    (item) => item.topicId === topicId && item.stage !== "harvest" && !(typeof item.fallowUntil === "number" && item.fallowUntil > Date.now()),
+    (item) =>
+      item.topicId === topicId &&
+      item.stage !== "harvest" &&
+      !isClosed(item) &&
+      !(typeof item.fallowUntil === "number" && item.fallowUntil > Date.now()),
   );
   const voice = {
     id: `v-${Date.now().toString(36)}`,
