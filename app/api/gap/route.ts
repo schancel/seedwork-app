@@ -1,19 +1,19 @@
-import { requireAnySteward } from "@/lib/auth";
 import { gapFromGuide } from "@/lib/fallback";
 import { loadIssue, loadFolder } from "@/lib/brain";
 import { asStrings, completeJson } from "@/lib/llm";
 import { json } from "@/lib/http";
+import { modelRequest } from "@/lib/model-gate";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const denied = await requireAnySteward(request);
-  if (denied) return denied;
-  const body = (await request.json().catch(() => null)) as {
+  const gate = await modelRequest<{
     issueId?: string;
     title?: string;
     testimonies?: string[];
-  } | null;
+  }>(request);
+  if (gate.denied) return gate.denied;
+  const body = gate.body;
   const issue = body?.issueId ? loadIssue(body.issueId) : null;
   const civics = loadFolder("civics")
     .map((file) => file.body)

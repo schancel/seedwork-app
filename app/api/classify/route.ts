@@ -1,18 +1,18 @@
-import { requireAnySteward } from "@/lib/auth";
 import { classifyText } from "@/lib/fallback";
 import { asStrings, completeJson } from "@/lib/llm";
 import type { ProblemNode } from "@/lib/types";
 import { json } from "@/lib/http";
+import { modelRequest } from "@/lib/model-gate";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const denied = await requireAnySteward(request);
-  if (denied) return denied;
-  const body = (await request.json().catch(() => null)) as {
+  const gate = await modelRequest<{
     text?: string;
     nodes?: Pick<ProblemNode, "id" | "title" | "issueId">[];
-  } | null;
+  }>(request);
+  if (gate.denied) return gate.denied;
+  const body = gate.body;
   const text = body?.text?.trim() ?? "";
   const nodes = Array.isArray(body?.nodes) ? body.nodes : [];
   const cached = classifyText(text, nodes);
