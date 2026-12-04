@@ -7,7 +7,7 @@ import vendored from "../demo/history/export.json";
 import { placeLabel, prettyWhen, stewardName, type Church, type Handover, type HistoryEntry, type HistoryKind, type Lesson, type Milestone, type MilestoneTask, type Outcome, type Seed, type Stage, type Voice } from "./domain";
 import { simulatedArea } from "./demo-areas";
 import { backfillGoal, goalFromLine } from "./harvest-goal";
-import { proposeNext, stageFromMilestones } from "./milestones";
+import { plainWords, proposeNext, stageFromMilestones } from "./milestones";
 import { TOPICS, canonicalTopic, matchTopic } from "./topics";
 
 /** The demo shows one year: 1 Dec 2025 through 3 Dec 2026. */
@@ -37,7 +37,7 @@ function presentGarden(seeds: Seed[], voices: Voice[]): void {
 type Loose = Record<string, unknown>;
 
 /** Bump when export.json or the demo shape changes, so a stored demo church reseeds. */
-export const HISTORY_STAMP = "vendored:v12";
+export const HISTORY_STAMP = "vendored:v13";
 
 export function historyStamp(): string {
   return HISTORY_STAMP;
@@ -173,7 +173,8 @@ function brainSeed(row: unknown, index: number, now: number): Seed | null {
       id: `${milestone.id}-happened`,
       at: milestone.at,
       kind: "step",
-      text: milestone.note || milestone.title,
+      /* No note: the outcome sentence shows ("This step worked."), never a repeat of the title. */
+      text: milestone.note || "",
       outcome: milestone.outcome,
     });
   }
@@ -241,13 +242,13 @@ function v2Milestones(raw: unknown, seedId: string): Milestone[] {
     return {
       id,
       n,
-      title: pickString(row, ["name", "title"], `Milestone ${n}`),
+      title: plainWords(pickString(row, ["name", "title"], `Milestone ${n}`)),
       status,
       origin,
       tasks: v2Tasks(row.tasks, id),
       at: completed || started || undefined,
       outcome: marked ? normalizeOutcome(pickString(row, ["outcome"])) : undefined,
-      note: pickString(row, ["what_happened", "note"]) || undefined,
+      note: plainWords(pickString(row, ["what_happened", "note"])) || undefined,
     };
   });
 }
@@ -262,7 +263,7 @@ function v2Tasks(raw: unknown, milestoneId: string): MilestoneTask[] {
     const finished = task?.done === true;
     return {
       id: `${milestoneId}-${task ? pickString(task, ["id"], `t${index}`) : `t${index}`}`,
-      title,
+      title: plainWords(title),
       effort,
       goal: Math.max(1, names.length),
       unit: "people",

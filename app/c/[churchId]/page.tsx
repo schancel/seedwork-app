@@ -15,6 +15,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
+import { Scripture } from "@/components/Scripture";
 
 type SendError = "photoFailed" | "tooLong" | "sendFailed";
 type Receipt = { seedName: string | null; seedId: string | null; others: number; text: string; noArea: boolean };
@@ -372,6 +373,7 @@ export default function MyVoicePage() {
       <Link href={`/c/${churchId}/garden`} className="mt-4 flex min-h-14 w-full items-center justify-center rounded-full bg-white text-lg font-semibold shadow-card">
         {t("voice.seedsGrowing", { count: growing.length })}
       </Link>
+      <Scripture id="love" />
       <ParishTabs churchId={churchId} tab="voice" />
     </main>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { MentorFrame, useShortDate } from "@/components/MentorFrame";
 import { useT } from "@/lib/i18n/client";
 import { entryText } from "@/lib/domain";
@@ -31,14 +32,14 @@ function Seeds() {
   if (denied) {
     return (
       <main className="mx-auto max-w-3xl px-5 py-10 md:px-8">
-        <p className="text-xl">{t("mentor.church.notShared")}</p>
+        <p className="text-xl">{t("mentor.church.nothing")}</p>
         <Link href="/mentor" className="tap mt-4 inline-block text-sm font-semibold text-leaf">
           {t("common.back")}
         </Link>
       </main>
     );
   }
-  if (!data) return <main className="min-h-[50vh]" />;
+  if (!data) return <Loading />;
 
   return (
     <main className="mx-auto max-w-3xl px-5 pb-16 md:px-8">
@@ -51,11 +52,16 @@ function Seeds() {
         {data.seeds.map((seed) => (
           <li key={seed.id} className="rounded-3xl bg-white p-5 shadow-card">
             <p className="text-sm text-ink/60">
-              {seed.topic} · {t(`mentor.status.${seed.status}`)}
+              {seed.topic} · {seed.status === "growing" ? t(`stage.${seed.stage === "harvest" ? "plant" : seed.stage}`) : t(`mentor.status.${seed.status}`)}
             </p>
             <h2 className="mt-1 text-2xl font-semibold">{seed.name}</h2>
             <p className="mt-1 text-lg">{t("mentor.church.harvestWhen", { goal: goalClause(seed.goal.line) })}</p>
             {seed.goal.who ? <p className="text-sm text-ink/70">{t("mentor.church.whoDelivers", { who: seed.goal.who })}</p> : null}
+            {seed.goalChanges.map((change) => (
+              <p key={change.at} className="text-sm text-ink/70">
+                {t("pastor.goal.changed", { date: shortDate(change.at), from: change.from })}
+              </p>
+            ))}
             <button type="button" className="tap mt-3 text-sm font-semibold text-leaf" onClick={() => setOpen(open === seed.id ? null : seed.id)}>
               {open === seed.id ? t("mentor.church.less") : t("mentor.church.more")}
             </button>

@@ -1,11 +1,14 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { Seedling } from "@/components/Seedling";
-import type { HarvestGoal } from "@/lib/domain";
+import type { Church, HarvestGoal } from "@/lib/domain";
 import { voiceCount } from "@/lib/domain";
 import type { GoalSuggestion } from "@/lib/harvest-goal";
 import { useChurch, waLink } from "@/lib/use-church";
+import { looksLikeActivity } from "@/lib/harvest-goal";
+import { OTHER_TOPIC } from "@/lib/topics";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
@@ -28,7 +31,7 @@ export default function PlantPage() {
 }
 
 function Plant({ id }: { id: string }) {
-  const { church, ready } = useChurch(id);
+  const { church, ready, setChurch } = useChurch(id);
   const [topicId, setTopicId] = useState<string | null>(null);
   const [why, setWhy] = useState("");
   const [name, setName] = useState("");
@@ -39,6 +42,9 @@ function Plant({ id }: { id: string }) {
   const [named, setNamed] = useState(false);
   const [goaled, setGoaled] = useState(false);
   const [seedId, setSeedId] = useState<string | null>(null);
+  /* The activity check: shown once per goal text; "Keep my words" accepts it as written. */
+  const [checking, setChecking] = useState(false);
+  const [keptLine, setKeptLine] = useState("");
   const { t, locale } = useI18n();
 
   useEffect(() => {
@@ -48,10 +54,11 @@ function Plant({ id }: { id: string }) {
     setTopicId(topic);
     const found = church.topics.find((item) => item.id === topic);
     if (found) setName(topicTitle(found, t));
+    if (topic === OTHER_TOPIC.id) setWhy(t("pastor.plant.otherWhy"));
   }, [church, topicId, t]);
 
   useEffect(() => {
-    if (!church || !topicId || !named) return;
+    if (!church || !topicId || !named || topicId === OTHER_TOPIC.id) return;
     void fetch("/api/goals", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -64,9 +71,19 @@ function Plant({ id }: { id: string }) {
       .catch(() => setGoals([]));
   }, [church, topicId, named]);
 
-  if (!ready || !church) return <main className="min-h-[60vh]" />;
+  if (!ready || !church) return <Loading />;
   const topics = [...church.topics].filter((topic) => voiceCount(church, topic.id) > 0).sort((a, b) => voiceCount(church, b.id) - voiceCount(church, a.id));
-  const harvestHint = HARVEST_LINE[topicId ?? ""] ?? "The need will be met, and people will see it.";
+  const harvestHint = HARVEST_LINE[topicId ?? ""] ?? t("pastor.plant.otherHint");
+  const activity = looksLikeActivity(winLine) && keptLine !== winLine;
+
+  function continueGoal() {
+    if (activity) {
+      setChecking(true);
+      return;
+    }
+    setChecking(false);
+    setGoaled(true);
+  }
 
   async function help() {
     const response = await fetch("/api/choose", {
@@ -100,8 +117,9 @@ function Plant({ id }: { id: string }) {
             : { who: goal?.who, what: goal?.what, byWhen: goal?.byWhen, measure: winLine, line: winLine },
       }),
     });
-    const data = (await response.json()) as { seedId: string };
-    setSeedId(data.seedId);
+    const data = (await response.json().catch(() => ({}))) as { seedId?: string; church?: Church };
+    if (data.church) setChurch(data.church);
+    if (data.seedId) setSeedId(data.seedId);
   }
 
   if (seedId) {
@@ -110,7 +128,10 @@ function Plant({ id }: { id: string }) {
         <Seedling stage="seed" pulse size={200} />
         <h1 className="mt-4 text-5xl font-semibold tracking-tight">{t("pastor.plant.planted")}</h1>
         <p className="mt-4 text-xl">{t("pastor.plant.plantedLine", { church: church.name, name: name || t("pastor.share.aSeed") })}</p>
-        <a href={waLink(t("pastor.plant.shareText", { church: church.name, name: name || t("pastor.share.aSeed") }))} className="tap mt-6 text-sm font-semibold text-leaf">
+        <a
+          href={waLink(t("pastor.share.seedMessage", { church: church.name, seed: name || t("pastor.share.aSeed"), link: `${window.location.origin}/c/${church.id}/seed/${seedId}` }))}
+          className="tap mt-6 text-sm font-semibold text-leaf"
+        >
           {t("pastor.share.whatsapp")}
         </a>
         <Link href={`/pastor/seed/${seedId}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
@@ -122,9 +143,15 @@ function Plant({ id }: { id: string }) {
 
   return (
     <main className="mx-auto max-w-[45rem] px-6 py-8">
-      <Link href="/pastor/voices" className="tap text-sm font-semibold text-leaf">
-        {t("common.back")}
-      </Link>
+      {named && !goaled ? (
+        <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setNamed(false)}>
+          {t("common.back")}
+        </button>
+      ) : (
+        <Link href="/pastor/voices" className="tap text-sm font-semibold text-leaf">
+          {t("common.back")}
+        </Link>
+      )}
       {named && !goaled ? null : (
         <>
           <h1 className="mt-6 break-words text-5xl font-semibold tracking-tight">{t("pastor.plant.title")}</h1>
@@ -148,6 +175,17 @@ function Plant({ id }: { id: string }) {
               <span className="ml-2 text-leaf">{voiceCount(church, topic.id)}</span>
             </button>
           ))}
+          <button
+            type="button"
+            className="min-h-14 rounded-3xl border border-line bg-white/60 px-5 text-left text-lg font-semibold"
+            onClick={() => {
+              setTopicId(OTHER_TOPIC.id);
+              setName("");
+              setWhy(t("pastor.plant.otherWhy"));
+            }}
+          >
+            {t("pastor.plant.other")}
+          </button>
           <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => void help()}>
             {t("pastor.plant.helpChoose")}
           </button>
@@ -167,14 +205,6 @@ function Plant({ id }: { id: string }) {
         <div>
           <h2 className="mt-4 text-3xl font-semibold">{t("pastor.plant.goalTitle")}</h2>
           <p className="mt-2 text-lg">{t("pastor.plant.goalLine")}</p>
-          <button
-            type="button"
-            disabled={!winLine.trim()}
-            className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40"
-            onClick={() => setGoaled(true)}
-          >
-            {t("pastor.continue")}
-          </button>
           <div className="mt-3 grid gap-2">
             {goals.slice(0, 2).map((item) => (
               <button
@@ -184,6 +214,7 @@ function Plant({ id }: { id: string }) {
                 onClick={() => {
                   setGoal(item);
                   setWinLine(item.line);
+                  setChecking(false);
                 }}
               >
                 <span className="block text-lg font-semibold">{item.line}</span>
@@ -193,12 +224,41 @@ function Plant({ id }: { id: string }) {
           </div>
           <label className="mt-4 block text-sm font-semibold">
             {t("pastor.plant.harvestWhen")}
-            <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={winLine} placeholder={harvestHint} onChange={(event) => setWinLine(event.target.value)} />
+            <input
+              className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg"
+              value={winLine}
+              placeholder={harvestHint}
+              onChange={(event) => {
+                setWinLine(event.target.value);
+                setChecking(false);
+              }}
+            />
           </label>
-          <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => setWinLine(goals[0]?.line || harvestHint)}>
-            {t("pastor.plant.helpWrite")}
+          <button type="button" disabled={!winLine.trim()} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={continueGoal}>
+            {t("pastor.continue")}
           </button>
+          {goals.length || topicId !== OTHER_TOPIC.id ? (
+            <button type="button" className="tap mt-2 block text-sm font-semibold text-leaf" onClick={() => setWinLine(goals[0]?.line || harvestHint)}>
+              {t("pastor.plant.helpWrite")}
+            </button>
+          ) : null}
           {winLine.trim() ? null : <p className="mt-2 text-sm text-ink/60">{t("pastor.plant.writeHarvest")}</p>}
+          {checking && activity ? (
+            <div className="mt-4 rounded-3xl bg-white p-4 shadow-card" role="status">
+              <p className="text-lg">{t("pastor.goal.check")}</p>
+              <button
+                type="button"
+                className="tap mt-2 text-sm font-semibold text-leaf"
+                onClick={() => {
+                  setKeptLine(winLine);
+                  setChecking(false);
+                  setGoaled(true);
+                }}
+              >
+                {t("pastor.goal.keep")}
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : !need ? (
         <div className="mt-8 grid gap-3">

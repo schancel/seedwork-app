@@ -67,7 +67,7 @@ test.describe("android deck", () => {
     await pastor(page);
     await page.goto("/pastor");
     await expect(page.getByText("This week at Hills")).toBeVisible();
-    await expect(page.getByText(/Neighbours did \d+ tasks · Steward did \d+/)).toBeVisible();
+    await expect(page.getByText(/Neighbours did \d+ tasks · Pastor did \d+/)).toBeVisible();
     await shot("pastor-home");
     await page.getByText(/Neighbours did \d+ tasks/).screenshot({ path: path.join(DIR, "neighbours-strip.png") });
 
@@ -85,6 +85,8 @@ test.describe("android deck", () => {
     await expect(page.locator("textarea")).toBeVisible();
     await shot("step-draft");
 
+    /* What happened? asks about an approved milestone only. */
+    await steward.post("/api/seed", { data: { churchId: "hills", op: "approve", seedId: "hcc-2026-35-sewage" } });
     await page.goto("/pastor/seed/hcc-2026-35-sewage/happened");
     await page.getByRole("button", { name: "Worked" }).click();
     await expect(page.getByLabel("Add a note (optional)")).toBeVisible();

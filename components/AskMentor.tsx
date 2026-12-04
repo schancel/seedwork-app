@@ -29,6 +29,11 @@ export function AskMentor({ seedId }: { seedId: string }) {
     void load();
   }, [load]);
 
+  /* Opened from the home card: bring the answers into view once they arrive. */
+  useEffect(() => {
+    if (data && window.location.hash === "#ask-mentor") document.getElementById("ask-mentor")?.scrollIntoView({ block: "start" });
+  }, [data]);
+
   if (!data) return null;
 
   async function ask() {
@@ -59,7 +64,7 @@ export function AskMentor({ seedId }: { seedId: string }) {
   }
 
   return (
-    <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
+    <section id="ask-mentor" className="mt-6 scroll-mt-4 rounded-3xl bg-white p-5 shadow-card">
       <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.ask.title")}</h2>
       {!data.mentors.length ? (
         <p className="mt-2 text-base">

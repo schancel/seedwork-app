@@ -49,4 +49,8 @@ export const errors = {
   "errors.photoType": "Send a JPEG, PNG, WebP or HEIC photo.",
   "errors.photoJpegOnly": "Only JPEG photos can be prepared right now.",
   "errors.photoUnreadable": "This photo couldn't be read.",
+  /* r1-stewards: added keys */
+  "errors.approveFirst": "Approve a milestone first.",
+  "errors.retiredKey": "Those key words were retired at a handover. They cannot come back.",
+  "errors.withdrawFirst": "Take it out of the shared guide first.",
 };

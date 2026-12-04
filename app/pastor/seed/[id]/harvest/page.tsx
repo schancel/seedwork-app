@@ -1,8 +1,9 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { Seedling } from "@/components/Seedling";
-import { spoken } from "@/lib/domain";
+import { groupedQuotes, spoken } from "@/lib/domain";
 import { touchChurch, useChurch, waLink } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -10,12 +11,16 @@ import { useState } from "react";
 import { goalClause } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
 
-function toneOf(text: string): string {
+/** A keyword guess, so it only decides which voices to show first, never the harvest. */
+function toneOf(text: string): "done" | "notYet" | "other" {
   const line = text.toLowerCase();
-  if (/\b(fixed|repaired|restocked|came back|working now|cleared|delivered)\b/.test(line)) return "Sounds done";
-  if (/\b(still|again|none|never|waiting|overflow|no )\b/.test(line)) return "Not yet";
-  return "Recent";
+  if (/\b(fixed|repaired|restocked|came back|working now|cleared|delivered)\b/.test(line)) return "done";
+  if (/\b(still|again|none|never|waiting|overflow)\b/.test(line) || /\bno (water|power|medicine|ambulance|collection|reply)\b/.test(line)) return "notYet";
+  return "other";
 }
+
+/** Only voices from the last 30 days can say the problem is not finished. */
+const RECENT_DAYS = 30;
 
 export default function HarvestPage() {
   return <PastorFrame>{(id) => <Harvest churchId={id} />}</PastorFrame>;
@@ -26,29 +31,33 @@ function Harvest({ churchId }: { churchId: string }) {
   const { church, ready } = useChurch(churchId);
   const [story, setStory] = useState("");
   const [done, setDone] = useState(false);
-  const { t, locale } = useI18n();
+  const [confirming, setConfirming] = useState(false);
+  const { t, locale, date } = useI18n();
 
-  if (!ready || !church) return <main className="min-h-[40vh]" />;
+  if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
   if (!seed) return <main className="px-8 py-10 text-3xl">{t("pastor.happened.missing")}</main>;
-  const recent = church.voices
-    .filter((voice) => voice.topicId === seed.topicId)
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, 3)
-    .map((voice) => ({ ...voice, tone: toneOf(voice.text) }));
+  const since = Date.now() - RECENT_DAYS * 86400000;
+  const recent = groupedQuotes(
+    church.voices.filter((voice) => (voice.seedId === seed.id || voice.topicId === seed.topicId) && voice.createdAt >= since).sort((a, b) => b.createdAt - a.createdAt),
+    4,
+  ).map(({ voice, extra }) => ({ ...voice, extra, tone: toneOf(voice.text) }));
+  const notFinished = recent.some((voice) => voice.tone === "notYet");
 
   async function confirm() {
-    await fetch("/api/seed", {
+    const response = await fetch("/api/seed", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "harvest", seedId: seed!.id, story: story || seed!.winLine }),
-    });
+    }).catch(() => null);
+    if (!response?.ok) return;
     setDone(true);
     touchChurch(t("pastor.harvest.flash"));
   }
 
   if (done) {
     const line = t("pastor.harvest.doneLine", { church: church.name, seed: seed.name });
+    const share = `${line} ${window.location.origin}/c/${church.id}/seed/${seed.id}`;
     return (
       <main className="mx-auto flex min-h-[78vh] max-w-[45rem] flex-col items-center justify-center px-6 text-center">
         <div className="ceremony">
@@ -56,7 +65,7 @@ function Harvest({ churchId }: { churchId: string }) {
         </div>
         <h1 className="mt-4 text-5xl font-semibold">{t("pastor.harvest.harvested")}</h1>
         <p className="mt-4 max-w-xl text-xl">{line}</p>
-        <a href={waLink(line)} className="tap mt-6 text-sm font-semibold text-leaf">
+        <a href={waLink(share)} className="tap mt-6 text-sm font-semibold text-leaf">
           {t("pastor.share.whatsapp")}
         </a>
         <Link href={`/pastor/seed/${seed.id}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
@@ -78,41 +87,49 @@ function Harvest({ churchId }: { churchId: string }) {
         {t("pastor.happened.note")}
         <textarea className="mt-2 w-full rounded-3xl border border-line bg-white px-4 py-3 text-lg font-normal" rows={2} placeholder={t("pastor.happened.placeholder")} value={story} onChange={(event) => setStory(event.target.value)} />
       </label>
-      {recent.some((voice) => voice.tone === "Sounds done") && !recent.some((voice) => voice.tone === "Not yet") ? (
-        <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void confirm()}>
-          {t("pastor.seed.harvest")}
-        </button>
-      ) : (
-        <>
-          <p className="mt-4 text-lg">{t("pastor.harvest.notFinished")}</p>
-          <div className="mt-4 flex flex-col items-start gap-3">
-            <Link href={`/pastor/seed/${seed.id}`} className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
-              {t("pastor.harvest.followUp")}
-            </Link>
-            <button type="button" className="tap text-sm font-semibold text-ink/50" onClick={() => void confirm()}>
-              {t("pastor.harvest.anyway")}
+      {notFinished ? <p className="mt-4 text-lg">{t("pastor.harvest.notFinished")}</p> : null}
+      {confirming ? (
+        <div className="mt-4 rounded-3xl bg-white p-4 shadow-card" role="status">
+          <p className="text-lg">{t("pastor.harvest.confirm")}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void confirm()}>
+              {t("pastor.harvest.yes")}
+            </button>
+            <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setConfirming(false)}>
+              {t("pastor.harvest.notYet")}
             </button>
           </div>
-        </>
+        </div>
+      ) : notFinished ? (
+        <div className="mt-4 flex flex-col items-start gap-3">
+          <Link href={`/pastor/seed/${seed.id}`} className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
+            {t("pastor.harvest.followUp")}
+          </Link>
+          <button type="button" className="tap text-sm font-semibold text-ink/60" onClick={() => setConfirming(true)}>
+            {t("pastor.harvest.anyway")}
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => setConfirming(true)}>
+          {t("pastor.seed.harvest")}
+        </button>
       )}
-      <div className="mt-6 grid gap-4">
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.harvest.for")}</h2>
+      <section className="mt-6">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.harvest.toCheck")}</h2>
+        {recent.length ? (
           <ul className="mt-2 space-y-2">
-            {recent.filter((voice) => voice.tone === "Sounds done").map((voice) => (
-              <li key={voice.id} className="rounded-2xl bg-white px-4 py-3">{spoken(voice.text)}</li>
+            {recent.map((voice) => (
+              <li key={voice.id} className="rounded-2xl bg-white px-4 py-3">
+                <span className="block text-sm text-ink/60">{date(voice.createdAt, "dayMonthYear")}</span>
+                {spoken(voice.text)}
+                {voice.extra > 0 ? <span className="mt-1 block text-sm text-ink/60">{t("story.sameExtra", { count: voice.extra })}</span> : null}
+              </li>
             ))}
           </ul>
-        </div>
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.harvest.against")}</h2>
-          <ul className="mt-2 space-y-2">
-            {recent.filter((voice) => voice.tone === "Not yet").map((voice) => (
-              <li key={voice.id} className="rounded-2xl bg-white px-4 py-3">{spoken(voice.text)}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
+        ) : (
+          <p className="mt-2 text-ink/70">{t("pastor.harvest.noRecent")}</p>
+        )}
+      </section>
     </main>
   );
 }

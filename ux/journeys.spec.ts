@@ -90,7 +90,7 @@ for (const viewport of [
       const shot = shooter(`c-pastor-first-${viewport.name}`, viewport.height);
       await page.context().clearCookies();
       await page.goto("/pastor");
-      await expect(page.getByRole("heading", { name: "Steward sign in." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Pastor sign in." })).toBeVisible();
       await shot(page, "gate");
       await signInThroughForm(page);
       await expect(page.getByText("Your next step")).toBeVisible();
@@ -142,12 +142,20 @@ for (const viewport of [
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
       await expect(page.getByRole("heading", { name: "Budiriro sewer burst" })).toBeVisible();
       await shot(page, "timeline");
+      /* Nothing to record until a milestone is approved: a proposal is never marked done. */
+      await page.goto("/pastor/seed/hcc-2026-35-sewage/happened");
+      await expect(page.getByText("Approve a milestone on the seed first.", { exact: false })).toBeVisible();
+      await page.goto("/pastor/seed/hcc-2026-35-sewage");
+      await page.getByRole("button", { name: "Approve" }).click();
+      await expect(page.getByRole("link", { name: "What happened?" })).toBeVisible();
+      /* Partly and Didn't keep the milestone open and the seed where it was; only Worked grows it. */
       for (const [label, file, headline, written] of [
-        ["Worked", "worked", "This step worked.", "Councillor promised a crew by Friday."],
         ["Partly", "partly", "It helped, but it's not done.", ""],
         [/Didn/, "didnt", "This step didn't work.", "Noted."],
+        ["Worked", "worked", "This step worked.", "Councillor promised a crew by Friday."],
       ] as const) {
         await page.goto("/pastor/seed/hcc-2026-35-sewage/happened");
+        await expect(page.getByRole("heading", { name: /What happened with/ })).toBeVisible();
         await page.getByRole("button", { name: label }).click();
         await expect(page.getByRole("button", { name: label, pressed: true })).toBeVisible();
         await expect(page.getByText("A short note helps, but it's optional.")).toBeVisible();
@@ -160,6 +168,7 @@ for (const viewport of [
           await page.getByRole("button", { name: "Skip" }).click();
         }
         await expect(page.getByRole("heading", { name: headline })).toBeVisible();
+        if (file !== "worked") await expect(page.getByText("The milestone stays open.", { exact: false })).toBeVisible();
         await shot(page, file);
       }
       await page.getByRole("link", { name: "Choose the next step" }).click();
@@ -169,7 +178,8 @@ for (const viewport of [
       await shot(page, "fallow");
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
       await page.getByRole("button", { name: "Wake now" }).click();
-      await expect(page.getByRole("link", { name: "What happened?" })).toBeVisible();
+      /* Worked finished the milestone, so the next one waits for approval. */
+      await expect(page.getByRole("button", { name: "Approve" })).toBeVisible();
       await expect(page.getByText("Councillor promised a crew by Friday.").first()).toBeVisible();
       await shot(page, "awake");
       await page.goto("/c/hills/seed/hcc-2026-35-sewage");
@@ -180,7 +190,9 @@ for (const viewport of [
       await page.getByRole("link", { name: "Harvest" }).click();
       await expect(page.getByRole("heading", { name: "Did they deliver?" })).toBeVisible();
       await shot(page, "confirm");
-      await page.getByRole("button", { name: "Harvest anyway" }).click();
+      await page.getByRole("button", { name: /^Harvest/ }).first().click();
+      await expect(page.getByText("Neighbours will see this as fixed.", { exact: false })).toBeVisible();
+      await page.getByRole("button", { name: "Yes, it is fixed" }).click();
       await expect(page.getByRole("heading", { name: "Harvested." })).toBeVisible();
       await shot(page, "harvested");
       await page.getByRole("link", { name: "Continue" }).click();
@@ -328,7 +340,8 @@ for (const viewport of [
       const shot = shooter(`l-harvest-ceremony-${viewport.name}`, viewport.height);
       await pastor(page);
       await page.goto("/pastor/seed/hcc-2026-35-sewage/harvest");
-      await page.getByRole("button", { name: /Harvest/ }).click();
+      await page.getByRole("button", { name: /^Harvest/ }).first().click();
+      await page.getByRole("button", { name: "Yes, it is fixed" }).click();
       await expect(page.getByRole("heading", { name: "Harvested." })).toBeVisible();
       await expect(page.getByRole("link", { name: "Share to WhatsApp" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Continue" })).toBeVisible();
@@ -379,7 +392,7 @@ for (const viewport of [
       await pastor(page);
       await page.goto("/pastor/seed/hcc-2026-40-electricity");
       await expect(page.getByRole("heading", { name: /Mabvuku feeder faults/ })).toBeVisible();
-      await expect(page.getByText("The brain suggests this milestone.")).toBeVisible();
+      await expect(page.getByText("Suggested next milestone.")).toBeVisible();
       const title = page.locator("input").first();
       await title.fill("Plant the seed and tell the street");
       await shot(page, "proposed");
@@ -437,16 +450,16 @@ for (const viewport of [
           }
         }
       }
-      const line = `Neighbours did ${neighbours} tasks · Steward did ${stewardDid}`;
+      const line = `Neighbours did ${neighbours} tasks · Pastor did ${stewardDid}`;
       await pastor(page);
       await page.goto("/pastor");
       await expect(page.getByText(line)).toBeVisible();
       await shot(page, "home");
       await page.goto("/pastor/seed/hcc-2026-35-sewage");
-      await expect(page.getByText(/Neighbours did \d+ tasks · Steward did \d+/)).toBeVisible();
+      await expect(page.getByText(/Neighbours did \d+ tasks · Pastor did \d+/)).toBeVisible();
       await shot(page, "seed");
       await page.goto("/c/hills/seed/hcc-2026-35-sewage");
-      await expect(page.getByText(/Neighbours did \d+ tasks · Steward did \d+/)).toBeVisible();
+      await expect(page.getByText(/Neighbours did \d+ tasks · Pastor did \d+/)).toBeVisible();
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
 
@@ -465,6 +478,8 @@ for (const viewport of [
       await page.goto("/pastor/map");
       await expect(page.getByRole("heading", { name: "Map", exact: true })).toBeVisible();
       await expect(page.getByText("Simulated areas")).toBeVisible();
+      await expect(page.getByText("OpenStreetMap. It sees which area you look at", { exact: false })).toBeVisible();
+      await page.getByRole("button", { name: /Load the map/ }).click();
       const box = page.locator("[data-map]");
       await expect(box.locator("canvas.maplibregl-canvas")).toBeVisible();
       await idle(page);
@@ -541,7 +556,7 @@ for (const viewport of [
         await mentor.goto("/mentor");
         await expect(mentor.getByRole("heading", { name: "Mentor sign in." })).toBeVisible();
         await shot(mentor, "mentor-gate");
-        await mentor.getByLabel("Mentor name").fill(MENTOR_ID);
+        await mentor.getByLabel("Mentor ID or name").fill(MENTOR_ID);
         await mentor.getByLabel("Passphrase").fill(mentorPassphrase());
         await mentor.getByRole("button", { name: "Sign in" }).click();
         await expect(mentor.getByText("No church has linked to you yet.")).toBeVisible();
@@ -552,6 +567,8 @@ for (const viewport of [
         await expect(mentor.getByRole("heading", { name: church.name })).toBeVisible();
         await expect(mentor.getByText("Voices, last 90 days")).toBeVisible();
         await expect(mentor.getByRole("link", { name: "Seed list →" })).toHaveCount(0);
+        await expect(mentor.getByText("Your pastor has not shared the seed list.")).toBeVisible();
+        await expect(mentor.getByText("Where you could help")).toBeVisible();
         await expectNoVoices(mentor, voiceTexts);
         await shot(mentor, "totals");
 
@@ -563,7 +580,7 @@ for (const viewport of [
 
         await mentor.reload();
         await mentor.getByRole("link", { name: "Seed list →" }).click();
-        await expect(mentor.getByText("The steward shared the seed list.", { exact: false })).toBeVisible();
+        await expect(mentor.getByText("Your pastor shared the seed list.", { exact: false })).toBeVisible();
         await expect(mentor.getByRole("heading", { name: "Budiriro sewer burst" })).toBeVisible();
         await expectNoVoices(mentor, voiceTexts);
         await shot(mentor, "seed-list");
@@ -582,7 +599,7 @@ for (const viewport of [
         expect(mentorLog.errors, mentorLog.errors.join("\n")).toEqual([]);
         /* The seed list is refused now (a 403 the browser logs), and the page says so. */
         await mentor.goto("/mentor/church/hills");
-        await expect(mentor.getByText("The steward has not shared the seed list.")).toBeVisible();
+        await expect(mentor.getByText("Nothing to show here.")).toBeVisible();
         await expect(mentor.getByRole("heading", { name: "Budiriro sewer burst" })).toHaveCount(0);
       } finally {
         await mentorContext.close();
@@ -630,21 +647,22 @@ for (const viewport of [
         const mentor = await mentorContext.newPage();
         const mentorLog = watch(mentor);
         await mentor.goto("/mentor");
-        await expect(mentor.getByText("Questions waiting")).toBeVisible();
+        await expect(mentor.getByRole("heading", { name: "Questions waiting" })).toBeVisible();
         await shot(mentor, "waiting");
         await mentor.getByRole("link", { name: new RegExp(`${run}b`) }).click();
-        await expect(mentor.getByRole("heading", { name: withVoices })).toBeVisible();
+        await expect(mentor.getByRole("heading", { name: /Question from Hills Community Church/ })).toBeVisible();
+        await expect(mentor.getByText(withVoices)).toBeVisible();
         /* The seed card starts folded so Send answer stays above the fold on a phone. */
-        await expect(mentor.getByText("The steward added neighbours' words.")).toBeVisible();
+        await expect(mentor.getByText("Your pastor added neighbours' words.")).toBeVisible();
         await expect(mentor.getByRole("button", { name: "Send answer" })).toBeInViewport();
         await mentor.getByRole("button", { name: "Show the seed" }).click();
-        await expect(mentor.getByText("Neighbours' words, shared by the steward")).toBeVisible();
+        await expect(mentor.getByText("Neighbours' words, shared by your pastor")).toBeVisible();
         await shot(mentor, "with-words", { longRead: true });
         await mentor.goto("/mentor");
         await mentor.getByRole("link", { name: new RegExp(`${run}a`) }).click();
-        await expect(mentor.getByRole("heading", { name: plain })).toBeVisible();
+        await expect(mentor.getByText(plain)).toBeVisible();
         await expect(mentor.getByText("About the seed")).toBeVisible();
-        await expect(mentor.getByText("Neighbours' words, shared by the steward")).toHaveCount(0);
+        await expect(mentor.getByText("Neighbours' words, shared by your pastor")).toHaveCount(0);
         await mentor.getByLabel("Your answer").fill(answer);
         await shot(mentor, "answer");
         await mentor.getByRole("button", { name: "Send answer" }).click();
@@ -654,15 +672,22 @@ for (const viewport of [
         await page.reload();
         await expect(page.getByText(answer)).toBeVisible();
         await shot(page, "answer-on-seed");
+        /* The answer also reaches the pastor's home, not only this seed. */
+        await page.goto("/pastor");
+        await expect(page.getByText("Your mentor answered")).toBeVisible();
+        await page.getByRole("link", { name: `${MENTOR_NAME} answered about Budiriro sewer burst` }).first().click();
+        await expect(page.getByText(answer)).toBeVisible();
 
         await mentor.getByLabel("Worth keeping").click();
         await expect(mentor.getByLabel("Worth keeping")).toBeChecked();
         await mentor.getByRole("button", { name: "Add to the shared guide" }).click();
-        await expect(mentor.getByText("Every church's companion will be able to cite this answer.", { exact: false })).toBeVisible();
+        await expect(mentor.getByText("Any church's companion will be able to cite this answer. The question, the church's name and your name stay out.", { exact: false })).toBeVisible();
         await mentor.getByLabel("Short title").fill(title);
         await shot(mentor, "confirm-share", { longRead: true }); // the confirm box opens below Worth keeping; on a phone its button sits just under the fold
         await mentor.getByRole("button", { name: "Add to the shared guide" }).click();
         await expect(mentor.getByText("In the shared guide.", { exact: false })).toBeVisible();
+        /* While it is in the guide, Worth keeping stays ticked: taking it out is its own step. */
+        await expect(mentor.getByLabel("Worth keeping")).toBeDisabled();
         await shot(mentor, "shared");
         expect(mentorLog.errors, mentorLog.errors.join("\n")).toEqual([]);
 
@@ -670,6 +695,13 @@ for (const viewport of [
         await expect(page.getByRole("heading", { name: "Playbook · 1" })).toBeVisible();
         await expect(page.getByText(title)).toBeVisible();
         await shot(page, "search");
+
+        /* A mentor can take an answer back out of the shared guide. */
+        await mentor.getByRole("button", { name: "Take it out of the shared guide" }).click();
+        await expect(mentor.getByText("Take this answer out of the shared guide?")).toBeInViewport();
+        await mentor.getByRole("button", { name: "Take it out of the shared guide" }).click();
+        await expect(mentor.getByRole("button", { name: "Add to the shared guide" })).toBeVisible();
+        await expect(mentor.getByLabel("Worth keeping")).toBeEnabled();
 
         /* Kept answers carries the reader's own header: the steward's for the steward, the mentor's for the mentor. */
         await page.goto("/mentor/lessons");

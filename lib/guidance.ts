@@ -88,10 +88,12 @@ export function pastorNext(church: Church): { title: string; sentence: string; h
       href: "/pastor/seeds",
     };
   }
-  if (!seed.action) {
+  /* Follow the seed's real state: a milestone in progress asks what happened; a proposal asks for approval. */
+  const focus = seed.milestones?.find((item) => item.status === "now") ?? seed.milestones?.find((item) => item.status === "proposed");
+  if (focus?.status === "proposed" || (!focus && !seed.action)) {
     return {
-      title: `Name the first step for ${seed.name}`,
-      sentence: "A seed needs one step before it can grow.",
+      title: focus ? `Approve the next milestone for ${seed.name}` : `Name the first step for ${seed.name}`,
+      sentence: focus ? `Suggested: ${focus.title}.` : "A seed needs one step before it can grow.",
       href: `/pastor/seed/${seed.id}`,
     };
   }

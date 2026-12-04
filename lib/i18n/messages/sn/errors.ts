@@ -47,4 +47,8 @@ export const errors = {
   "errors.photoType": "Tumira mufananidzo weJPEG, PNG, WebP kana HEIC.",
   "errors.photoJpegOnly": "Mifananidzo yeJPEG chete ndiyo inogona kugadzirwa parizvino.",
   "errors.photoUnreadable": "Mufananidzo uyu hauna kuverengeka.",
+  /* r1-stewards: added keys */
+  "errors.approveFirst": "Bvumai danho kutanga.",
+  "errors.retiredKey": "Mazwi ekiyi iwayo akabviswa pakuchinjana mufundisi. Haachadzoki.",
+  "errors.withdrawFirst": "Ibvisei mugwaro rinogovaniswa kutanga.",
 } satisfies Partial<Record<keyof typeof en, string>>;

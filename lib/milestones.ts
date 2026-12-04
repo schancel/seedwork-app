@@ -7,7 +7,7 @@ type Template = { title: string; tasks: { title: string; effort: Effort; tacticI
 /** Names and tasks taken from the schema 2 history, in path order. Used only to propose the next milestone. */
 const PATH: Template[] = [
   {
-    title: "Voices reach the steward",
+    title: "Voices reach the pastor",
     tasks: [
       { title: "Send a dated note of what failed", effort: "easy", tacticId: "record-the-dates" },
       { title: "Name the street or the clinic", effort: "easy", tacticId: "record-the-dates" },
@@ -42,17 +42,17 @@ const PATH: Template[] = [
     ],
   },
   {
-    title: "No reply — escalate",
+    title: "No reply yet — ask again",
     tasks: [
       { title: "Send one follow-up", effort: "easy", tacticId: "written-request" },
-      { title: "Collect more voices", effort: "easy", tacticId: "prayer-and-listening" },
-      { title: "Second letter", effort: "medium", tacticId: "written-request" },
+      { title: "Hear from more households", effort: "easy", tacticId: "prayer-and-listening" },
+      { title: "Write a second letter", effort: "medium", tacticId: "written-request" },
     ],
   },
   {
     title: "Meeting with the councillor or the office",
     tasks: [
-      { title: "Join the delegation", effort: "bigger", tacticId: "ward-meeting-request" },
+      { title: "Go with the pastor to the office", effort: "bigger", tacticId: "ward-meeting-request" },
       { title: "Take notes of what was promised", effort: "medium", tacticId: "record-the-dates" },
     ],
   },
@@ -66,7 +66,7 @@ const PATH: Template[] = [
   {
     title: "Confirm the fix on the ground",
     tasks: [
-      { title: "Two cultivators check a week later", effort: "medium", tacticId: "quiet-visit" },
+      { title: "Two neighbours check a week later", effort: "medium", tacticId: "quiet-visit" },
       { title: "Say whether the harvest goal is met", effort: "easy", tacticId: "record-the-dates" },
     ],
   },
@@ -105,7 +105,7 @@ export function freshPlan(seedId: string, at: number): Milestone[] {
   return PATH.slice(0, 3).map((template, index) => {
     const n = index + 1;
     if (n <= 2) {
-      const note = n === 1 ? "Voices reached the steward." : "People who raised it can see it.";
+      const note = n === 1 ? "Voices reached the pastor." : "People who raised it can see it.";
       return makeMilestone(seedId, n, template, "done", at, note);
     }
     return makeMilestone(seedId, n, template, "proposed");
@@ -144,9 +144,11 @@ export function doneCount(seed: Seed): number {
 export function progressLine(seed: { milestones?: { status: MilestoneStatus; title: string }[] }, t: T = tEn): string {
   const milestones = seed.milestones ?? [];
   const done = milestones.filter((item) => item.status === "done");
+  const next = milestones.find((item) => item.status === "now") ?? milestones.find((item) => item.status === "proposed");
+  const total = Math.max(milestones.length, done.length);
+  if (next) return t("milestone.progressNext", { done: done.length, total, next: next.title });
   const latest = done[done.length - 1];
   const detail = latest?.title || t("milestone.moving");
-  const total = Math.max(milestones.length, done.length);
   return t("milestone.progress", { done: done.length, total, detail });
 }
 
@@ -194,17 +196,28 @@ export function joinTask(seed: Seed, taskId: string, nickname: string): Mileston
   return undefined;
 }
 
-export function completeMilestone(seed: Seed, outcome: Outcome, note?: string): Milestone | undefined {
-  const current = currentMilestone(seed) ?? proposedMilestone(seed);
+/**
+ * Record an outcome on the milestone in progress. Worked marks it done (and proposes the next);
+ * Partly and Didn't leave it in progress with the outcome and note, so it is never shown as done.
+ * A proposed milestone the steward has not approved is never touched.
+ */
+export function recordOutcome(seed: Seed, outcome: Outcome, note?: string): Milestone | undefined {
+  const current = currentMilestone(seed);
   if (!current) return undefined;
+  const written = note?.trim();
+  current.outcome = outcome;
+  current.note = written || undefined;
+  if (outcome !== "worked") return current;
   current.status = "done";
   current.at = Date.now();
-  current.outcome = outcome;
-  const written = note?.trim();
-  current.note = written || undefined;
   for (const task of current.tasks) task.finished = true;
   proposeNext(seed);
   return current;
+}
+
+/** A harvested seed asks nothing more: proposals and their tasks are dropped. */
+export function dropProposals(seed: Seed): void {
+  seed.milestones = (seed.milestones ?? []).filter((item) => item.status !== "proposed");
 }
 
 /** Neighbours finished the tasks they joined. The steward marked the milestone done. */
@@ -236,4 +249,34 @@ export function stageFromMilestones(status: string, milestones: Milestone[]): Se
   if (done >= 4) return "plant";
   if (done >= 2) return "sprout";
   return "seed";
+}
+
+/**
+ * Plain, pastoral wording for milestone, task and note text that came from the simulated
+ * history. A screenshot of a pastor's or mentor's screen must not read as a pressure campaign
+ * ("escalate", "delegation", "media note") or as a register of names. Display only: the
+ * vendored export is not changed. An empty result means "use the milestone title".
+ */
+const PLAIN: [RegExp, string][] = [
+  [/^Voices reach the steward$/, "Voices reach the pastor"],
+  [/^No reply — escalate$/, "No reply yet — ask again"],
+  [/^Collect more voices$/, "Hear from more households"],
+  [/^Second letter$/, "Write a second letter"],
+  [/^Join the delegation$/, "Go with the pastor to the office"],
+  [/^Two cultivators check a week later$/, "Two neighbours check a week later"],
+  [/^The first voices, named and dated\.$/, "First voices heard, with their dates."],
+  [/^Marked done\. Later milestones in a growing seed carry more names than the first one\.$/, ""],
+  [/^AI proposed this milestone\..*$/, ""],
+  [
+    /^No reply by the date asked\. The steward approved an escalation.*$/,
+    "No reply by the date asked. The pastor sent a follow-up letter and heard from more households.",
+  ],
+  [/, not from a louder demand\./, "."],
+  [/^Cultivators checked /, "Neighbours checked "],
+];
+
+export function plainWords(text: string): string {
+  let out = text;
+  for (const [pattern, replacement] of PLAIN) out = out.replace(pattern, replacement);
+  return out;
 }

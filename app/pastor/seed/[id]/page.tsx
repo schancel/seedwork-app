@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { AskMentor } from "@/components/AskMentor";
 import { PastorFrame } from "@/components/PastorFrame";
 import { Path } from "@/components/Progress";
@@ -15,6 +16,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { goalClause } from "@/lib/format";
+import { DAY_ZONE } from "@/lib/calendar";
+import { looksLikeActivity } from "@/lib/harvest-goal";
+import type { Church } from "@/lib/domain";
 import { useI18n } from "@/lib/i18n/client";
 
 export default function SeedPage() {
@@ -23,7 +27,7 @@ export default function SeedPage() {
 
 function SeedView({ churchId }: { churchId: string }) {
   const params = useParams<{ id: string }>();
-  const { church, ready, reload } = useChurch(churchId);
+  const { church, ready, setChurch } = useChurch(churchId);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
@@ -33,9 +37,13 @@ function SeedView({ churchId }: { churchId: string }) {
   const [awake, setAwake] = useState(false);
   const [edit, setEdit] = useState<{ id: string; title: string } | null>(null);
   const [taskId, setTaskId] = useState("");
+  const [goalEdit, setGoalEdit] = useState<string | null>(null);
+  const [goalKept, setGoalKept] = useState("");
+  const [goalChecking, setGoalChecking] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const { t, date, locale } = useI18n();
 
-  if (!ready || !church) return <main className="min-h-[60vh]" />;
+  if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
   if (!seed) {
     return (
@@ -62,35 +70,40 @@ function SeedView({ churchId }: { churchId: string }) {
     : "";
   const goalLine = seed.goal?.line || seed.winLine;
 
-  async function replant() {
-    await fetch("/api/seed", {
+  /** Run a seed op; the steward gets the saved church back, so nothing is downloaded twice. */
+  async function op(name: string, extra: Record<string, unknown> = {}): Promise<boolean> {
+    const response = await fetch("/api/seed", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "replant", seedId: seed!.id }),
-    });
+      body: JSON.stringify({ churchId, op: name, seedId: seed!.id, ...extra }),
+    }).catch(() => null);
+    const data = response?.ok ? ((await response.json().catch(() => null)) as { church?: Church } | null) : null;
+    if (data?.church) setChurch(data.church);
     touchChurch();
-    await reload();
+    return Boolean(data?.church);
+  }
+
+  async function replant() {
+    await op("replant");
   }
 
   async function wake() {
-    await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "wake", seedId: seed!.id }),
-    });
-    setAwake(true);
-    touchChurch();
-    await reload();
+    if (await op("wake")) setAwake(true);
   }
 
   async function approve() {
-    await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "approve", seedId: seed!.id, text: proposalTitle }),
-    });
-    touchChurch();
-    await reload();
+    await op("approve", { text: proposalTitle });
+  }
+
+  async function saveGoal(line: string) {
+    if (looksLikeActivity(line) && goalKept !== line) {
+      setGoalChecking(true);
+      return;
+    }
+    if (await op("goal", { winLine: line })) {
+      setGoalEdit(null);
+      setGoalChecking(false);
+    }
   }
 
   async function choose(offer: { tacticId: string; text: string; id?: string }) {
@@ -111,14 +124,8 @@ function SeedView({ churchId }: { churchId: string }) {
   }
 
   async function save(step: string, draft: string, nextTactic: string) {
-    await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "action", seedId: seed!.id, text: step, draft, tacticId: nextTactic, taskId }),
-    });
+    await op("action", { text: step, draft, tacticId: nextTactic, taskId });
     setEditing(false);
-    touchChurch();
-    await reload();
   }
 
   async function copyDraft() {
@@ -140,6 +147,30 @@ function SeedView({ churchId }: { churchId: string }) {
       <div className="mt-4 flex flex-col items-center text-center">
         <h1 className="break-words text-4xl font-semibold tracking-tight md:text-5xl">{seed.name}</h1>
         <p className="mt-1 text-base text-ink/70">{progressLine(seed, t)}</p>
+        {current && !isResting(seed) ? (
+          renaming === null ? (
+            <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setRenaming(current.title)}>
+              {t("pastor.seed.rename")}
+            </button>
+          ) : (
+            <div className="mt-2 w-full rounded-3xl bg-white p-4 shadow-card">
+              <input className="w-full rounded-2xl border border-line px-4 py-3 text-lg" aria-label={t("pastor.seed.rename")} value={renaming} onChange={(event) => setRenaming(event.target.value)} />
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+                <button
+                  type="button"
+                  disabled={!renaming.trim()}
+                  className="min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40"
+                  onClick={() => void op("rename", { text: renaming }).then((ok) => ok && setRenaming(null))}
+                >
+                  {t("pastor.goal.save")}
+                </button>
+                <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setRenaming(null)}>
+                  {t("pastor.goal.cancel")}
+                </button>
+              </div>
+            </div>
+          )
+        ) : null}
         {proposed && !current && !isResting(seed) ? (
           <div className="mt-4 w-full rounded-3xl bg-white p-4 text-center shadow-card">
             <p className="text-lg">{proposed.origin === "steward_edited" ? t("pastor.seed.waitingApproval") : t("pastor.seed.brainSuggests")}</p>
@@ -151,8 +182,64 @@ function SeedView({ churchId }: { churchId: string }) {
         ) : null}
         <Seedling stage={seed.stage} marks={doneCount(seed)} size={84} />
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-leaf">{isClosed(seed) ? t(seed.closed === "failed" ? "pastor.closed.failed" : seed.closed === "partial" ? "pastor.closed.partial" : "pastor.closed.abandoned") : stageLabel(seed.stage, t)}</p>
-        <p className="mt-3 text-xl text-ink/80">{seed.summary.replace(seed.winLine, "").replace(/^[\s.]+|[\s.]+$/g, "") || seed.name}</p>
-        <p className="mt-2 text-lg">{t("story.harvestWhen", { goal: locale === "en" ? goalClause(goalLine) : goalLine.trim().replace(/\.+$/, "") })}</p>
+        <p className="mt-3 text-lg">{t("story.harvestWhen", { goal: locale === "en" ? goalClause(goalLine) : goalLine.trim().replace(/\.+$/, "") })}</p>
+        {goalEdit === null ? (
+          !isClosed(seed) && seed.stage !== "harvest" ? (
+            <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setGoalEdit(goalLine)}>
+              {t("pastor.goal.change")}
+            </button>
+          ) : null
+        ) : (
+          <div className="mt-3 w-full rounded-3xl bg-white p-4 text-left shadow-card">
+            <label className="block text-sm font-semibold">
+              {t("pastor.plant.harvestWhen")}
+              <input
+                className="mt-2 w-full rounded-2xl border border-line px-4 py-3 text-lg font-normal"
+                value={goalEdit}
+                onChange={(event) => {
+                  setGoalEdit(event.target.value);
+                  setGoalChecking(false);
+                }}
+              />
+            </label>
+            <p className="mt-2 text-sm text-ink/70">{t("pastor.goal.kept")}</p>
+            {goalChecking ? (
+              <div className="mt-3" role="status">
+                <p className="text-lg">{t("pastor.goal.check")}</p>
+                <button
+                  type="button"
+                  className="tap text-sm font-semibold text-leaf"
+                  onClick={() => {
+                    setGoalKept(goalEdit);
+                    void op("goal", { winLine: goalEdit }).then((ok) => {
+                      if (ok) {
+                        setGoalEdit(null);
+                        setGoalChecking(false);
+                      }
+                    });
+                  }}
+                >
+                  {t("pastor.goal.keep")}
+                </button>
+              </div>
+            ) : null}
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button type="button" disabled={!goalEdit.trim() || goalEdit.trim() === goalLine} className="min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40" onClick={() => void saveGoal(goalEdit.trim())}>
+                {t("pastor.goal.save")}
+              </button>
+              <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setGoalEdit(null)}>
+                {t("pastor.goal.cancel")}
+              </button>
+            </div>
+          </div>
+        )}
+        {seed.goalChanges?.length ? (
+          <ul className="mt-2 space-y-1 text-sm text-ink/70">
+            {seed.goalChanges.map((change) => (
+              <li key={change.at}>{t("pastor.goal.changed", { date: date(change.at, "dayMonthYear"), from: change.from })}</li>
+            ))}
+          </ul>
+        ) : null}
         <div className="mt-2">
           <WorkStrip {...workSplit(seed)} />
         </div>
@@ -160,7 +247,7 @@ function SeedView({ churchId }: { churchId: string }) {
       </div>
       {isResting(seed) ? (
         <div className="mt-6 rounded-3xl bg-white px-5 py-4 text-center shadow-card">
-          <p className="text-lg">{t("pastor.seed.restingUntil", { date: date(seed.fallowUntil || 0, "dayMonth") })}</p>
+          <p className="text-lg">{t("pastor.seed.restingUntil", { date: date(seed.fallowUntil || 0, "dayMonth", DAY_ZONE) })}</p>
           <button type="button" className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void wake()}>
             {t("pastor.seed.wakeNow")}
           </button>
@@ -171,8 +258,8 @@ function SeedView({ churchId }: { churchId: string }) {
           <button type="button" className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void replant()}>
             {t("pastor.seed.replant")}
           </button>
-        ) : isResting(seed) ? null : current || seed.action || seed.history.some((entry) => entry.kind === "step") ? (
-          <Link href={`/pastor/seed/${seed.id}/happened`} className={`inline-flex min-h-14 items-center rounded-full px-6 font-semibold ${current ? "bg-leaf text-white" : "text-leaf"}`}>
+        ) : isResting(seed) ? null : current ? (
+          <Link href={`/pastor/seed/${seed.id}/happened`} className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
             {t("pastor.seed.whatHappened")}
           </Link>
         ) : null}

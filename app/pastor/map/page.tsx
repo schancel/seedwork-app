@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PastorFrame } from "@/components/PastorFrame";
 import { topicColour, type MapData, type MapVoice } from "@/lib/map";
@@ -45,7 +46,10 @@ function ChurchMap({ churchId }: { churchId: string }) {
   const [failed, setFailed] = useState(false);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [pick, setPick] = useState<Pick | null>(null);
+  /* The map pictures (~700 KB with the map code) load only when the pastor asks, once per visit. */
+  const [load, setLoad] = useState(() => typeof window !== "undefined" && sessionStorage.getItem("seedwork.map") === "1");
   const box = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const { t, date } = useI18n();
   const when = (at: number) => date(at, "dayMonthYear");
@@ -61,7 +65,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
 
   /* Load MapLibre only on this page, after the data arrives. */
   useEffect(() => {
-    if (!data || !box.current || map.current || !data.voices.length) return;
+    if (!data || !load || !box.current || map.current || !data.voices.length) return;
     let cancelled = false;
     void import("maplibre-gl").then((module) => {
       if (cancelled || !box.current) return;
@@ -122,7 +126,12 @@ function ChurchMap({ churchId }: { churchId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [data]);
+  }, [data, load]);
+
+  /* On a phone the details open below the map: bring them into view. */
+  useEffect(() => {
+    if (pick) detail.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [pick]);
 
   useEffect(
     () => () => {
@@ -141,7 +150,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
   }, [hidden]);
 
   if (failed) return <main className="mx-auto max-w-[45rem] px-6 py-16 text-xl">{t("pastor.map.failed")}</main>;
-  if (!data) return <main className="min-h-[60vh]" />;
+  if (!data) return <Loading />;
 
   const seed = pick?.seedId ? data.seeds.find((item) => item.id === pick.seedId) : undefined;
   const here = pick
@@ -192,14 +201,31 @@ function ChurchMap({ churchId }: { churchId: string }) {
           </button>
         ))}
       </div>
-      {data.voices.length ? (
-        <div ref={box} data-map className="mt-4 h-[60vh] min-h-[22rem] w-full overflow-hidden rounded-3xl bg-sage shadow-card" />
+      {data.voices.length && !load ? (
+        <div className="mt-4 rounded-3xl bg-white p-5 shadow-card">
+          <button
+            type="button"
+            className="min-h-14 rounded-full bg-leaf px-6 font-semibold text-white"
+            onClick={() => {
+              sessionStorage.setItem("seedwork.map", "1");
+              setLoad(true);
+            }}
+          >
+            {t("pastor.map.load")}
+          </button>
+          <p className="mt-3 text-base text-ink/70">{t("pastor.map.tiles")}</p>
+        </div>
+      ) : data.voices.length ? (
+        <>
+          <div ref={box} data-map className="mt-4 h-[60vh] min-h-[22rem] w-full overflow-hidden rounded-3xl bg-sage shadow-card" />
+          <p className="mt-2 text-sm text-ink/60">{t("pastor.map.tiles")}</p>
+        </>
       ) : (
         <p className="mt-6 rounded-3xl bg-white p-5 text-lg shadow-card">{t("pastor.map.none")}</p>
       )}
       <p className="mt-2 text-sm text-ink/60">{t("pastor.map.legend")}</p>
       {pick ? (
-        <section className="mt-4 rounded-3xl bg-white p-5 shadow-card">
+        <section ref={detail} className="mt-4 rounded-3xl bg-white p-5 shadow-card">
           {seed ? (
             <>
               <p className="text-xs font-semibold uppercase tracking-widest text-leaf">{t("pastor.map.growingSeed")}</p>

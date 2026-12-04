@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { placeLabel, prettyWhen, spoken } from "@/lib/domain";
 import { topicById } from "@/lib/topics";
@@ -47,7 +48,7 @@ function Search({ churchId }: { churchId: string }) {
     return () => clearTimeout(handle);
   }, [q, churchId]);
 
-  if (!ready) return <main className="min-h-[40vh]" />;
+  if (!ready) return <Loading />;
   const empty = q.trim() && !voices.length && !seeds.length && !playbook.length;
   return (
     <main className="mx-auto max-w-[45rem] px-5 py-8 md:px-8">

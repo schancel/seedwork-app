@@ -16,7 +16,7 @@ export const common = {
   "common.signOut": "Phuma",
   "common.passphrase": "Iphasiwedi",
   "common.churchCode": "Ikhodi yebandla",
-  "common.mentorName": "Ibizo lomeluleki",
+  "common.mentorName": "I-ID yomeluleki",
   "common.confirm": "Qinisekisa",
   "common.showAll": "Tshengisa konke",
   "common.showLess": "Tshengisa okuncane",
@@ -67,7 +67,7 @@ export const common = {
 
   "effort.easy": "Kulula · imizuzu emi-5",
   "effort.medium": "Phakathi · ukufika",
-  "effort.bigger": "Kukhulu · ukuya njengeqembu",
+  "effort.bigger": "Okukhulu · ingxenye yelanga",
   "task.finished": "Kwenziwe · abangu-{count}",
   "task.signedUp": "Abangu-{count} sebebhalisile",
 
@@ -141,4 +141,8 @@ export const common = {
   "steps.act": "Yenza",
   "steps.record": "Bhala",
   "demo.hills": "Isibonelo seHills",
+  /* r1-stewards: added keys */
+  "common.loading": "Kuyalayisha…",
+  "milestone.progressNext": "{done} ku-{total} sekwenziwe. Okulandelayo: {next}",
+  "enter.pastor": "Ngingumfundisi",
 } satisfies Partial<Record<keyof typeof en, string>>;

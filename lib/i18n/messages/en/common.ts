@@ -17,7 +17,7 @@ export const common = {
   "common.signOut": "Sign out",
   "common.passphrase": "Passphrase",
   "common.churchCode": "Church code",
-  "common.mentorName": "Mentor name",
+  "common.mentorName": "Mentor ID",
   "common.confirm": "Confirm",
   "common.showAll": "Show all",
   "common.showLess": "Show less",
@@ -68,14 +68,14 @@ export const common = {
 
   "effort.easy": "Easy · 5 min",
   "effort.medium": "Medium · show up",
-  "effort.bigger": "Bigger · a delegation",
+  "effort.bigger": "Bigger · half a day",
   "task.finished": "Done · {count} in",
   "task.signedUp": "{count} signed up",
 
   "contribution.line":
     "Since {year} · {voices, plural, one {# voice} other {# voices}} · {hands, plural, one {# hand} other {# hands}} · {milestones, plural, one {# milestone} other {# milestones}} · {wins, plural, one {# win} other {# wins}}",
   "spark.aria": "Voices over time",
-  "work.strip": "Neighbours did {neighbours, plural, one {# task} other {# tasks}} · Steward did {steward}",
+  "work.strip": "Neighbours did {neighbours, plural, one {# task} other {# tasks}} · Pastor did {steward}",
 
   "outcome.worked.title": "Worked",
   "outcome.worked.sentence": "This step worked.",
@@ -142,4 +142,8 @@ export const common = {
   "steps.act": "Act",
   "steps.record": "Record",
   "demo.hills": "Hills demo",
+  /* r1-stewards: added keys */
+  "common.loading": "Loading…",
+  "milestone.progressNext": "{done} of {total} done. Next: {next}",
+  "enter.pastor": "I’m the pastor",
 };

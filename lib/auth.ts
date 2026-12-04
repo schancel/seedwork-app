@@ -166,6 +166,15 @@ export async function mentorRow(mentorId: string): Promise<MentorRow | null> {
   return cf().env.DB.prepare("SELECT id, name, pass_hash, epoch FROM mentors WHERE id = ?").bind(mentorId).first<MentorRow>();
 }
 
+/** The one mentor whose display name is exactly `name` (case and spacing ignored), or null if none or several. */
+export async function mentorRowByName(name: string): Promise<MentorRow | null> {
+  const { results } = await cf()
+    .env.DB.prepare("SELECT id, name, pass_hash, epoch FROM mentors WHERE lower(name) = lower(?) LIMIT 2")
+    .bind(name.trim().replace(/\s+/g, " "))
+    .all<MentorRow>();
+  return results.length === 1 ? results[0] : null;
+}
+
 export async function mentorCookie(mentorId: string, epoch: number): Promise<string> {
   return signedCookie(MENTOR_COOKIE, MENTOR_PURPOSE, mentorId, epoch);
 }

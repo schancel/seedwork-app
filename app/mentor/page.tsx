@@ -1,6 +1,7 @@
 "use client";
 
 import { MentorFrame, useShortDate, type MentorOverview } from "@/components/MentorFrame";
+import { QUIET_DAYS } from "@/lib/mentor";
 import { apiErrorText, useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n";
 import Link from "next/link";
@@ -64,7 +65,8 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
                   <span className="block text-sm text-ink/60">
                     {question.churchName} · {question.seed} · {shortDate(question.createdAt)}
                   </span>
-                  <span className="mt-1 line-clamp-3 block whitespace-pre-wrap break-words text-lg">{question.body}</span>
+                  {/* line-clamp needs its own display (-webkit-box): a `block` class here undid the clamp. */}
+                  <span className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-lg">{question.body}</span>
                   <span className="mt-2 block text-sm font-semibold text-leaf">{t("mentor.home.answer")}</span>
                 </Link>
               </li>
@@ -78,6 +80,21 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
           <article key={church.churchId} className="rounded-3xl bg-white p-6 shadow-card">
             <h2 className="text-2xl font-semibold">{church.name}</h2>
             <p className="mt-1 text-sm text-ink/60">{t("mentor.home.lastActivity", { date: shortDate(church.lastActivity) })}</p>
+            <div className="mt-3 rounded-2xl bg-sage/60 px-4 py-3">
+              <h3 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("mentor.home.stepIn")}</h3>
+              {church.waiting || church.need.quiet ? (
+                <ul className="mt-1 space-y-1 text-lg">
+                  {church.waiting ? <li>{t("mentor.home.waitingCount", { count: church.waiting })}</li> : null}
+                  {church.need.quietSeeds?.length
+                    ? church.need.quietSeeds.map((seed) => <li key={seed.name}>{t("mentor.home.quietSeed", { seed: seed.name, days: seed.days })}</li>)
+                    : church.need.quiet
+                      ? <li>{t("mentor.home.quietCount", { count: church.need.quiet, days: QUIET_DAYS })}</li>
+                      : null}
+                </ul>
+              ) : (
+                <p className="mt-1 text-lg">{t("mentor.home.allMoving")}</p>
+              )}
+            </div>
             <h3 className="mt-5 text-sm font-semibold uppercase tracking-widest text-leaf">{t("mentor.home.voices90")}</h3>
             {church.voicesByTopic.length ? (
               <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-lg sm:grid-cols-2">
@@ -100,19 +117,33 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-lg">
-              {t("mentor.home.harvests", { count: church.harvests })}
-            </p>
             {church.shareDetail ? (
               <Link href={`/mentor/church/${church.churchId}`} className="tap mt-4 inline-block text-sm font-semibold text-leaf">
                 {t("mentor.home.seedList")}
               </Link>
-            ) : null}
+            ) : (
+              <p className="mt-4 text-sm text-ink/60">{t("mentor.home.notShared")}</p>
+            )}
           </article>
         ))}
         {!overview.churches.length ? <p className="rounded-3xl bg-white p-5 text-lg shadow-card">{t("mentor.home.noChurch")}</p> : null}
       </div>
 
+      {answered.length ? (
+        <section className="mt-10">
+          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("mentor.home.answered")}</h2>
+          <ul className="mt-3 space-y-2">
+            {answered.map((question) => (
+              <li key={question.id}>
+                <Link href={`/mentor/questions/${question.id}`} className="text-lg underline decoration-line underline-offset-4">
+                  {question.body.length > 90 ? `${question.body.slice(0, 90)}…` : question.body}
+                </Link>
+                <span className="ml-2 text-sm text-ink/60">{question.churchName}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section className="mt-10 max-w-md">
         <h2 className="text-2xl font-semibold">{t("mentor.link.title")}</h2>
         <p className="mt-2 text-lg">{t("mentor.link.line")}</p>
@@ -138,21 +169,6 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
         {note ? <p className="mt-2 text-base text-ink/80">{note}</p> : null}
       </section>
 
-      {answered.length ? (
-        <section className="mt-10">
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("mentor.home.answered")}</h2>
-          <ul className="mt-3 space-y-2">
-            {answered.map((question) => (
-              <li key={question.id}>
-                <Link href={`/mentor/questions/${question.id}`} className="text-lg underline decoration-line underline-offset-4">
-                  {question.body.length > 90 ? `${question.body.slice(0, 90)}…` : question.body}
-                </Link>
-                <span className="ml-2 text-sm text-ink/60">{question.churchName}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </main>
   );
 }

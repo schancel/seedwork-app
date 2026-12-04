@@ -1,15 +1,17 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { groupedQuotes, meterLabel, monthlySeries, placeLabel, prettyWhen, readiness, recordStart, spoken, voiceCount } from "@/lib/domain";
 import { Spark } from "@/components/Progress";
-import { osmLink } from "@/lib/area";
 import { topicScore } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { topicTitle } from "@/lib/format";
+
+const RECENT_DAYS = 30;
 
 export default function VoicesPage() {
   return <PastorFrame>{(id) => <Voices id={id} />}</PastorFrame>;
@@ -19,18 +21,23 @@ function Voices({ id }: { id: string }) {
   const { church, ready } = useChurch(id);
   const [open, setOpen] = useState<string | null>(null);
   const { t, date, locale } = useI18n();
-  if (!ready || !church) return <main className="min-h-[60vh]" />;
+  if (!ready || !church) return <Loading />;
   const start = recordStart(church);
   const now = Date.now();
   const monthName = (at: number) => date(at, "monthYearLong");
   const sparkLabel = t("pastor.voices.spark", { from: monthName(start), to: monthName(now) });
-  const topics = [...church.topics].sort((a, b) => {
-    const rank = (topic: (typeof church.topics)[number]) => {
-      const planted = church.seeds.some((seed) => seed.topicId === topic.id && seed.stage !== "harvest" && !seed.closed);
-      return readiness(church, topic.id).ready && !planted ? 0 : 1;
-    };
-    return rank(a) - rank(b) || voiceCount(church, b.id) - voiceCount(church, a.id);
-  });
+  /* What was raised most lately comes first: the last 30 days, then all time. */
+  const since = now - RECENT_DAYS * 86400000;
+  const recent = new Map<string, number>();
+  for (const voice of church.voices) {
+    if (voice.createdAt >= since && voice.createdAt <= now) recent.set(voice.topicId, (recent.get(voice.topicId) ?? 0) + 1);
+  }
+  /* Ready to plant comes first (the next action stays above the fold), then most raised in the last 30 days. */
+  const actionable = (topicId: string) =>
+    readiness(church, topicId).ready && !church.seeds.some((seed) => seed.topicId === topicId && seed.stage !== "harvest" && !seed.closed) ? 1 : 0;
+  const topics = [...church.topics].sort(
+    (a, b) => actionable(b.id) - actionable(a.id) || (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0) || voiceCount(church, b.id) - voiceCount(church, a.id),
+  );
   return (
     <main className="mx-auto max-w-[45rem] px-5 pb-16 md:px-8">
       <Link href="/pastor" className="tap text-sm font-semibold text-leaf">
@@ -38,7 +45,10 @@ function Voices({ id }: { id: string }) {
       </Link>
       <h1 className="mt-4 break-words text-5xl font-semibold tracking-tight">{t("pastor.nav.listening")}</h1>
       <p className="mt-3 text-xl text-ink/80">{t("pastor.voices.line")}</p>
-      <div className="mt-10 grid gap-4">
+      <Link href="/pastor/plant?topic=other" className="tap mt-4 inline-block text-sm font-semibold text-leaf">
+        {t("pastor.plant.other")}
+      </Link>
+      <div className="mt-6 grid gap-4">
         {topics.map((topic) => {
           const count = voiceCount(church, topic.id);
           if (!count) return null;
@@ -57,6 +67,7 @@ function Voices({ id }: { id: string }) {
                 <h2 className="text-2xl font-semibold">
                   {topicTitle(topic, t)}
                   <span className="ml-2 inline-block text-base font-medium text-ink/60">{t("pastor.voices.count", { count })}</span>
+                  <span className="block text-base font-semibold text-leaf">{t("pastor.voices.recent", { count: recent.get(topic.id) ?? 0 })}</span>
                 </h2>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-leaf">
                   <Spark values={series} label={sparkLabel} />
@@ -69,7 +80,7 @@ function Voices({ id }: { id: string }) {
                     {spoken(voice.text)}
                     {extra > 0 ? <span className="mt-1 block text-sm text-ink/60">{t("story.sameExtra", { count: extra })}</span> : null}
                     {voice.where ? <span className="mt-1 block text-sm text-ink/60">{placeLabel(voice.where)}{prettyWhen(voice.when, locale) ? ` · ${prettyWhen(voice.when, locale)}` : ""}</span> : null}
-                    {voice.area ? <RoughArea area={voice.area} /> : null}
+                    {voice.area ? <span className="mt-1 block text-sm text-ink/60">{t("pastor.voices.areaShared")}</span> : null}
                   </li>
                 ))}
               </ul>
@@ -99,16 +110,3 @@ function Voices({ id }: { id: string }) {
   );
 }
 
-function RoughArea({ area }: { area: string }) {
-  const { t } = useI18n();
-  const link = osmLink(area);
-  if (!link) return null;
-  return (
-    <span className="mt-1 block text-sm text-ink/60">
-      {t("pastor.voices.roughArea")}{" "}
-      <a href={link} target="_blank" rel="noopener noreferrer" className="font-semibold text-leaf">
-        {area}
-      </a>
-    </span>
-  );
-}

@@ -13,6 +13,7 @@ import { useParams } from "next/navigation";
 import { useId, useState } from "react";
 import { apiErrorText, useI18n } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
+import { Scripture } from "@/components/Scripture";
 
 /** The server's message (full, too many tries) in the reader's language, or a general one. */
 function refused(t: T, data: unknown): string {
@@ -198,6 +199,7 @@ export default function ParishSeedPage() {
         <Seedling stage={seed.stage} marks={seed.milestones.filter((item) => item.status === "done").length} size={96} />
       </div>
       <NeighbourStory seed={seed} />
+      <Scripture id="burdens" />
       <ParishTabs churchId={churchId} tab="garden" />
     </main>
   );

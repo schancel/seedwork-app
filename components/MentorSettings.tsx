@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/client";
+import { waLink } from "@/lib/use-church";
 
 type MentorLink = { id: string; status: "invited" | "active"; mentorName: string | null; shareDetail: boolean; createdAt: number };
 
@@ -21,6 +22,7 @@ export function MentorSettings() {
   const [code, setCode] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(false);
   const t = useT();
 
   useEffect(() => {
@@ -84,9 +86,33 @@ export function MentorSettings() {
           <p className="mt-2 break-words text-base text-ink/80">
             {t("pastor.mentors.code", { url: `${origin}/mentor` })}
           </p>
-          <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => setCode("")}>
-            {t("pastor.mentors.done")}
-          </button>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            <button
+              type="button"
+              className="tap text-sm font-semibold text-leaf"
+              onClick={() => {
+                void navigator.clipboard?.writeText(code).then(
+                  () => setCopied(true),
+                  () => setCopied(false),
+                );
+              }}
+            >
+              {copied ? t("pastor.mentors.copied") : t("pastor.seed.copy")}
+            </button>
+            <a href={waLink(t("pastor.mentors.inviteMessage", { code, url: `${origin}/mentor` }))} className="tap text-sm font-semibold text-leaf">
+              {t("pastor.share.whatsapp")}
+            </a>
+            <button
+              type="button"
+              className="tap text-sm font-semibold text-leaf"
+              onClick={() => {
+                setCode("");
+                setCopied(false);
+              }}
+            >
+              {t("pastor.mentors.done")}
+            </button>
+          </div>
         </div>
       ) : null}
       {note ? <p className="mt-2 text-base text-ink/80">{note}</p> : null}

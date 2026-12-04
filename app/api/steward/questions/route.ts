@@ -1,6 +1,6 @@
 import { stewardOf } from "@/lib/auth";
 import { mentorNudge, questionContext } from "@/lib/mentor";
-import { createQuestion, seedQuestions, stewardLinks } from "@/lib/mentor-store";
+import { createQuestion, recentAnswers, seedQuestions, stewardLinks } from "@/lib/mentor-store";
 import { allow, tooMany, refuse } from "@/lib/rate-limit";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
@@ -13,9 +13,17 @@ const MAX_QUESTION = 2000;
 export async function GET(request: Request) {
   const churchId = await stewardOf(request);
   if (!churchId) return refuse(request, 401, "signIn", { error: "sign in" });
-  const seedId = new URL(request.url).searchParams.get("seedId") ?? "";
+  const params = new URL(request.url).searchParams;
+  const seedId = params.get("seedId") ?? "";
   const links = await stewardLinks(churchId);
   const names = new Map(links.filter((link) => link.status === "active" && link.mentorId).map((link) => [link.mentorId!, link.mentorName ?? ""]));
+  /* Pastor home: answers from the last 14 days, so an answer does not wait inside one seed. */
+  if (params.get("recent") === "1") {
+    const answers = await recentAnswers(churchId, Date.now() - 14 * 86400000);
+    return json({
+      answers: answers.map((question) => ({ id: question.id, seedId: question.seedId, seed: question.context.seed, mentorName: names.get(question.mentorId) || "", answeredAt: question.answeredAt })),
+    });
+  }
   const questions = (await seedQuestions(churchId, seedId)).map((question) => ({
     id: question.id,
     body: question.body,

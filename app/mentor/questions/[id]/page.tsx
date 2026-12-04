@@ -1,12 +1,13 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { Folded } from "@/components/Folded";
 import { MentorFrame, useShortDate } from "@/components/MentorFrame";
 import { apiErrorText, useT } from "@/lib/i18n/client";
 import { distinctTexts, type QuestionContext } from "@/lib/mentor";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { goalClause } from "@/lib/format";
 
 export default function MentorQuestionPage() {
@@ -37,6 +38,8 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [showSeed, setShowSeed] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const confirmBox = useRef<HTMLDivElement>(null);
   const t = useT();
   const shortDate = useShortDate();
 
@@ -55,6 +58,11 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /* The confirm opens below the fold on a phone: bring it, and its button, into view. */
+  useEffect(() => {
+    if (confirming || withdrawing) confirmBox.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [confirming, withdrawing]);
 
   async function send(body: Record<string, unknown>): Promise<boolean> {
     if (busy) return false;
@@ -91,7 +99,7 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
       </main>
     );
   }
-  if (!view) return <main className="min-h-[50vh]" />;
+  if (!view) return <Loading />;
   const context = view.context;
   /* Questions saved before the summary dropped repeats can still carry them. */
   const notes = distinctTexts(context.notes);
@@ -102,10 +110,10 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
       <Link href="/mentor" className="tap text-sm font-semibold text-leaf">
         {t("common.back")}
       </Link>
-      <p className="mt-4 text-sm text-ink/60">
-        {view.churchName} · {shortDate(view.createdAt)}
-      </p>
-      <Folded as="h1" text={view.body} className="mt-1 text-3xl font-semibold tracking-tight" />
+      <h1 className="mt-4 text-sm font-semibold text-ink/70">
+        {t("mentor.question.heading", { church: view.churchName, seed: context.seed })} · {shortDate(view.createdAt)}
+      </h1>
+      <Folded text={view.body} className="mt-1 whitespace-pre-wrap break-words text-lg" />
 
       <section className="mt-4 rounded-3xl bg-white px-5 py-3 shadow-card" aria-labelledby="about-seed">
         <h2 id="about-seed" className="pt-1 text-sm font-semibold uppercase tracking-widest text-leaf">
@@ -176,14 +184,39 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
             {t("mentor.question.change")}
           </button>
           <label className="mt-4 flex min-h-11 items-center gap-3 text-lg font-semibold">
-            <input type="checkbox" className="h-6 w-6 shrink-0 accent-leaf" checked={view.keep} disabled={busy} onChange={(event) => void send({ op: "keep", keep: event.target.checked })} />
+            <input type="checkbox" className="h-6 w-6 shrink-0 accent-leaf" checked={view.keep} disabled={busy || view.shared} onChange={(event) => void send({ op: "keep", keep: event.target.checked })} />
             {t("mentor.question.keep")}
           </label>
+          {view.keep ? <p className="text-sm text-ink/70">{t("mentor.question.keepWhat")}</p> : null}
           {view.keep ? (
             view.shared ? (
-              <p className="mt-3 text-base">{t("mentor.question.inGuide")}</p>
+              <div className="mt-3">
+                <p className="text-base">{t("mentor.question.inGuide")}</p>
+                {withdrawing ? (
+                  <div ref={confirmBox} className="mt-3 rounded-3xl bg-white p-4">
+                    <p className="text-base">{t("mentor.question.withdrawQ")}</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="min-h-12 rounded-full bg-clay px-5 py-2 font-semibold text-white disabled:opacity-40"
+                        onClick={() => void send({ op: "withdraw" }).then((ok) => ok && setWithdrawing(false))}
+                      >
+                        {t("mentor.question.withdraw")}
+                      </button>
+                      <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setWithdrawing(false)}>
+                        {t("mentor.question.leaveIt")}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="tap mt-1 text-sm font-semibold text-clay" onClick={() => setWithdrawing(true)}>
+                    {t("mentor.question.withdraw")}
+                  </button>
+                )}
+              </div>
             ) : confirming ? (
-              <div className="mt-3 rounded-3xl bg-white p-4">
+              <div ref={confirmBox} className="mt-3 rounded-3xl bg-white p-4">
                 <p className="text-base">{t("mentor.question.shareWarning")}</p>
                 <label className="mt-3 block text-sm font-semibold">
                   {t("mentor.question.shortTitle")}
