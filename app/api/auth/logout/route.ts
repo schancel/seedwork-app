@@ -1,5 +1,5 @@
 import { clearedCookie, cookieFor, endStewardSessions, stewardOf } from "@/lib/auth";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const churchId = await stewardOf(request);
   if (churchId) await endStewardSessions(churchId);
-  const response = NextResponse.json({ ok: true });
+  const response = json({ ok: true });
   response.headers.append("Set-Cookie", cookieFor(request, clearedCookie()));
   return response;
 }

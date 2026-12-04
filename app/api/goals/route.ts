@@ -5,18 +5,18 @@ import { toolboxFor } from "@/lib/facts";
 import { suggestGoals, type GoalSuggestion } from "@/lib/harvest-goal";
 import { completeJson } from "@/lib/llm";
 import { topicById } from "@/lib/topics";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { churchId?: string; topicId?: string } | null;
-  if (!validChurchId(body?.churchId)) return NextResponse.json({ error: "missing" }, { status: 400 });
+  if (!validChurchId(body?.churchId)) return json({ error: "missing" }, { status: 400 });
   const denied = await requireSteward(request, body.churchId);
   if (denied) return denied;
   const church = await loadChurch(body.churchId);
   const topicId = body?.topicId || "";
-  if (!church || !topicId) return NextResponse.json({ error: "missing" }, { status: 400 });
+  if (!church || !topicId) return json({ error: "missing" }, { status: 400 });
   const fallback = suggestGoals(church, topicId);
   const topic = topicById(topicId);
   const box = toolboxFor(topic.issueId);
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     parsed.length >= 2
       ? parsed.slice(0, 3).map((goal) => ({ ...goal, evidence: fallback[0]?.evidence ?? "Drawn from this church's history." }))
       : fallback;
-  return NextResponse.json({ goals });
+  return json({ goals });
 }
 
 function asGoal(value: unknown): HarvestGoal | null {

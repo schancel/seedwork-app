@@ -2,7 +2,7 @@ import { requireAnySteward } from "@/lib/auth";
 import { classifyText } from "@/lib/fallback";
 import { asStrings, completeJson } from "@/lib/llm";
 import type { ProblemNode } from "@/lib/types";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const text = body?.text?.trim() ?? "";
   const nodes = Array.isArray(body?.nodes) ? body.nodes : [];
   const cached = classifyText(text, nodes);
-  if (!text) return NextResponse.json({ source: "cached", ...cached });
+  if (!text) return json({ source: "cached", ...cached });
 
   const live = await completeJson(
     "classify",
@@ -26,11 +26,11 @@ export async function POST(request: Request) {
     }),
   );
   if (!live || typeof live.nodeId !== "string" || typeof live.title !== "string") {
-    return NextResponse.json({ source: "cached", ...cached });
+    return json({ source: "cached", ...cached });
   }
   const nodeId = live.nodeId.trim();
   const known = nodes.find((node) => node.id === nodeId);
-  return NextResponse.json({
+  return json({
     source: "live",
     nodeId: known?.id ?? nodeId,
     title: known?.title ?? live.title.trim(),

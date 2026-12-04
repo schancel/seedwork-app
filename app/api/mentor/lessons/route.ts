@@ -1,7 +1,7 @@
 import { mentorOf, stewardOf } from "@/lib/auth";
 import { keptLessons } from "@/lib/mentor-store";
 import { loadChurch } from "@/lib/store";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -9,13 +9,13 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const mentor = await mentorOf(request);
   const churchId = mentor ? null : await stewardOf(request);
-  if (!mentor && !churchId) return NextResponse.json({ error: "sign in" }, { status: 401 });
+  if (!mentor && !churchId) return json({ error: "sign in" }, { status: 401 });
   const rows = await keptLessons(mentor ? { mentorId: mentor.id } : { churchId: churchId! });
   const names = new Map<string, string>();
   for (const row of rows) {
     if (!names.has(row.churchId)) names.set(row.churchId, (await loadChurch(row.churchId))?.name ?? "");
   }
-  return NextResponse.json(
+  return json(
     {
       viewer: mentor ? "mentor" : "steward",
       lessons: rows.map((row) => ({

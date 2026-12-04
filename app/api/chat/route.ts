@@ -2,7 +2,7 @@ import { requireAnySteward } from "@/lib/auth";
 import { loadLessons, loadTactics } from "@/lib/brain";
 import { fallbackChat } from "@/lib/fallback";
 import { asStrings, completeJson } from "@/lib/llm";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -35,9 +35,9 @@ export async function POST(request: Request) {
     }),
   );
   const reply = typeof live?.reply === "string" ? live.reply.trim() : "";
-  if (!reply) return NextResponse.json({ source: "cached", ...cached });
+  if (!reply) return json({ source: "cached", ...cached });
   const options = asStrings(live?.options, 3);
-  return NextResponse.json({
+  return json({
     source: "live",
     reply,
     options: options.length ? options : cached.options,

@@ -1,5 +1,5 @@
 import { clearedMentorCookie, cookieFor, endMentorSessions, mentorOf } from "@/lib/auth";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const mentor = await mentorOf(request);
   if (mentor) await endMentorSessions(mentor.id);
-  const response = NextResponse.json({ ok: true });
+  const response = json({ ok: true });
   response.headers.append("Set-Cookie", cookieFor(request, clearedMentorCookie()));
   return response;
 }

@@ -1,11 +1,10 @@
 import { stewardOf, validChurchId } from "@/lib/auth";
 import { loadCases, loadFolder, loadLessons } from "@/lib/brain";
 import { loadChurch } from "@/lib/store";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-const NO_STORE = { "Cache-Control": "no-store" };
 
 /**
  * Voices and seeds are for the church's own steward only. Anyone else gets the
@@ -15,7 +14,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 200);
-  if (!q) return NextResponse.json({ voices: [], seeds: [], playbook: [] }, { headers: NO_STORE });
+  if (!q) return json({ voices: [], seeds: [], playbook: [] });
   const signedIn = await stewardOf(request);
   const churchId = url.searchParams.get("churchId") || "";
   const church = signedIn && signedIn === churchId && validChurchId(churchId) ? await loadChurch(churchId) : null;
@@ -42,7 +41,7 @@ export async function GET(request: Request) {
       topic: file.data.title || "",
     }));
 
-  return NextResponse.json({ voices, seeds, playbook }, { headers: NO_STORE });
+  return json({ voices, seeds, playbook });
 }
 
 function titleFrom(body: string): string {

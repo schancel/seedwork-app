@@ -2,7 +2,7 @@ import { requireAnySteward } from "@/lib/auth";
 import { gapFromGuide } from "@/lib/fallback";
 import { loadIssue, loadFolder } from "@/lib/brain";
 import { asStrings, completeJson } from "@/lib/llm";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -31,14 +31,14 @@ export async function POST(request: Request) {
       testimonies,
     }),
   );
-  if (!live) return NextResponse.json(cached);
+  if (!live) return json(cached);
 
   const promised = asStrings(live.promised, 5);
   const questions = asStrings(live.questions, 5);
   const lived = asStrings(live.lived, 4);
-  if (!promised.length && !questions.length) return NextResponse.json(cached);
+  if (!promised.length && !questions.length) return json(cached);
 
-  return NextResponse.json({
+  return json({
     source: "live",
     lived: lived.length ? lived : cached.lived,
     promised: promised.length ? promised : cached.promised,

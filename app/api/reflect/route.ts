@@ -2,7 +2,7 @@ import { requireAnySteward } from "@/lib/auth";
 import { fallbackLesson, fallbackQuestions } from "@/lib/fallback";
 import { asStrings, completeJson } from "@/lib/llm";
 import type { Outcome } from "@/lib/types";
-import { NextResponse } from "next/server";
+import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -34,11 +34,11 @@ export async function POST(request: Request) {
     const cached = fallbackLesson({ outcome, note, tacticName, problem, answers });
     const live = await completeJson("reflect", JSON.stringify({ phase: "lesson", outcome, note, tacticName, problem, answers }));
     const summary = typeof live?.summary === "string" ? live.summary.trim() : "";
-    return NextResponse.json({ source: summary ? "live" : "cached", summary: summary || cached });
+    return json({ source: summary ? "live" : "cached", summary: summary || cached });
   }
 
   const cached = fallbackQuestions(outcome);
   const live = await completeJson("reflect", JSON.stringify({ phase: "questions", outcome, note, tacticName, problem }));
   const questions = asStrings(live?.questions, 2);
-  return NextResponse.json({ source: questions.length ? "live" : "cached", questions: questions.length ? questions : cached });
+  return json({ source: questions.length ? "live" : "cached", questions: questions.length ? questions : cached });
 }
