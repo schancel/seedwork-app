@@ -3,7 +3,7 @@ import { causeType, findCause, keywordType, loadCauseTypes, nameFor, placeCluste
 import { spoken, type Cause, type CauseEvidence, type Church, type Voice } from "./domain";
 import { newId } from "./ids";
 import { completeJson, hasModel } from "./llm";
-import { gatherNews, newsQueries, type NewsItem } from "./news";
+import { gatherNews, type NewsItem } from "./news";
 
 /**
  * "Look for a shared cause" on one place (user decision, addendum to the IMPCD spec):
@@ -115,7 +115,7 @@ export async function reasonCause(church: Church, place: string, now = Date.now(
   const counts = new Map<string, number>();
   for (const voice of cluster) counts.set(voice.topicId, (counts.get(voice.topicId) ?? 0) + 1);
   const topics = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  const news = await gatherNews(newsQueries(place, topics), now);
+  const news = await gatherNews(place, topics, now);
   const live = await completeJson(
     "cause",
     JSON.stringify({

@@ -7,7 +7,7 @@ import type { Church, Voice } from "@/lib/domain";
 import { buildDemoChurch } from "@/lib/import-history";
 import { mentorTotals } from "@/lib/mentor";
 import { neighbourView } from "@/lib/neighbour";
-import { clearNewsCache, newsQueries } from "@/lib/news";
+import { clearNewsCache, gatherNews, newsQueries } from "@/lib/news";
 import { OpError, SEED_OPS } from "@/lib/seed-ops";
 import { TOPICS } from "@/lib/topics";
 import { attachSeed, receiptFields, seedPlace } from "@/lib/voice-receipt";
@@ -266,6 +266,8 @@ describe("reasoned causes with news evidence", () => {
   let calls: { url: string; body?: string }[] = [];
   let modelAnswer: Record<string, unknown> = {};
   let newsFails = false;
+  let areaEmpty = false;
+  const suppliedSingle = "https://news.example.org/kambuzuma-burst";
 
   function cluster(): Church {
     const target = church();
@@ -280,6 +282,7 @@ describe("reasoned causes with news evidence", () => {
   beforeEach(() => {
     calls = [];
     newsFails = false;
+    areaEmpty = false;
     clearNewsCache();
     process.env.TFF_API_KEY = "test-key-not-real";
     process.env.LLM_BASE_URL = "https://model.test/v1";
@@ -300,7 +303,22 @@ describe("reasoned causes with news evidence", () => {
       calls.push({ url, body: typeof init?.body === "string" ? init.body : undefined });
       if (url.startsWith("https://news-search.test")) {
         if (newsFails) throw new Error("timeout");
-        return Response.json({ stories: [{ headline: "Pump station idle during cuts", articles: [{ canonical_url: supplied, source_name: "Example News", published_at: "2026-11-30T08:00:00Z" }] }] });
+        const q = new URL(url).searchParams.get("q") ?? "";
+        if (q.includes("within:")) {
+          if (areaEmpty) return Response.json({ stories: [] });
+          return Response.json({
+            stories: [
+              { headline: "Kambuzuma pump station idle during ZESA cuts", articles: [{ canonical_url: supplied, source_name: "Example News", published_at: "2026-11-30T08:00:00Z" }] },
+              { headline: "Alert issued for missing rubber boat", summary: "Coast guard search", articles: [{ canonical_url: "https://news.example.org/boat", source_name: "Elsewhere" }] },
+            ],
+          });
+        }
+        return Response.json({
+          stories: [
+            { headline: "Pipe burst floods a Kambuzuma street", articles: [{ canonical_url: suppliedSingle, source_name: "Example News", published_at: "2026-11-28T08:00:00Z" }] },
+            { headline: "Water tariffs rise in Bulawayo", articles: [{ canonical_url: "https://news.example.org/bulawayo", source_name: "Elsewhere" }] },
+          ],
+        });
       }
       return Response.json({ choices: [{ message: { content: JSON.stringify(modelAnswer) } }] });
     });
@@ -313,10 +331,27 @@ describe("reasoned causes with news evidence", () => {
     delete process.env.NEWS_SEARCH_URL;
   });
 
-  it("builds news queries only from the place and fixed topic words", () => {
-    expect(newsQueries("Kambuzuma", ["power", "water", "school-fees"])).toEqual(["Kambuzuma ZESA", "Kambuzuma water", "Harare ZESA"]);
-    expect(newsQueries("my neighbour Tendai said the pump", ["water"])).toEqual([]);
-    expect(newsQueries("Harare", ["water"])).toEqual([]);
+  it("builds news queries only from the place and fixed physical words, in the area form", () => {
+    expect(newsQueries("Kambuzuma", ["power", "water", "school-fees"])).toEqual({
+      area: ["zesa within:50mi(Kambuzuma)", "water within:50mi(Kambuzuma)", "zesa within:50mi(Harare)"],
+      single: ["zesa", "transformer", "water"],
+    });
+    expect(newsQueries("my neighbour Tendai said the pump", ["water"])).toEqual({ area: [], single: [] });
+    expect(newsQueries("Harare", ["water"])).toEqual({ area: [], single: [] });
+  });
+
+  it("keeps only area results that name the place or city and a physical thing, newest first", async () => {
+    const news = await gatherNews("Kambuzuma", ["power"], NOW);
+    expect(news.map((item) => item.url)).toEqual([supplied]);
+    expect(calls.every((call) => /within:50mi/.test(decodeURIComponent(call.url)))).toBe(true);
+  });
+
+  it("falls back to bare physical terms when the area form finds nothing, keeping only stories that name the place", async () => {
+    areaEmpty = true;
+    const news = await gatherNews("Kambuzuma", ["water"], NOW);
+    expect(news.map((item) => item.url)).toEqual([suppliedSingle]);
+    const singles = calls.map((call) => new URL(call.url).searchParams.get("q")).filter((q) => q && !q.includes("within:"));
+    expect(singles).toEqual(["water", "pump", "borehole"]);
   });
 
   it("sends no neighbour's words to the news search, and keeps only supplied evidence", async () => {
@@ -326,7 +361,7 @@ describe("reasoned causes with news evidence", () => {
     expect(newsUrls.length).toBeGreaterThan(0);
     for (const url of newsUrls) {
       expect(url).not.toMatch(/Tendai|neighbour|Tuesday|fridge|stopped/i);
-      expect(url).toMatch(/q=(Kambuzuma|Harare) /);
+      expect(url).toMatch(/q=\w+ within:50mi\((Kambuzuma|Harare)\)/);
     }
     expect(reasoned).not.toBeNull();
     expect(reasoned!.evidence.map((item) => item.url)).toEqual([supplied]);
