@@ -93,6 +93,8 @@ export type HistoryEntry = {
   kind: HistoryKind;
   text: string;
   outcome?: Outcome;
+  /** The step's milestone title, kept on the entry when that milestone is no longer on the path (an attempt that did not work). */
+  title?: string;
 };
 
 export type Lesson = {

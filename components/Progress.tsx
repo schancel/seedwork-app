@@ -3,6 +3,7 @@
 import { PATH, handsRaised, milestonesReached, pathIndex, type Church, type MilestoneStatus, type Seed } from "@/lib/domain";
 import type { NeighbourView } from "@/lib/neighbour";
 import { useT } from "@/lib/i18n/client";
+import { milestoneLabel } from "@/lib/seed-facts";
 
 export function Path({ seed }: { seed: Seed }) {
   const current = pathIndex(seed);
@@ -12,7 +13,7 @@ export function Path({ seed }: { seed: Seed }) {
       {PATH.map((stage, index) => (
         <li key={stage} className="min-w-0 flex-1">
           <div className={`h-1.5 rounded-full ${index < current ? "bg-leaf/40" : index === current ? "bg-leaf" : "bg-line"}`} />
-          <p className={`mt-1 break-words text-[11px] font-semibold leading-tight ${index === current ? "text-leaf" : "text-ink/40"}`}>{t(`stage.${stage}`)}</p>
+          <p className={`mt-1 break-words text-[0.6875rem] font-semibold leading-tight ${index === current ? "text-leaf" : "text-ink/40"}`}>{t(`stage.${stage}`)}</p>
         </li>
       ))}
     </ol>
@@ -27,7 +28,7 @@ export function Contribution({ church, flash }: { church: Church | NeighbourView
       : { voices: church.voices.length, hands: handsRaised(church), milestones: milestonesReached(church), wins: church.seeds.filter((seed) => seed.stage === "harvest").length };
   const year = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
   return (
-    <p className="text-[15px] font-medium text-ink/80">
+    <p className="text-[0.9375rem] font-medium text-ink/80">
       {t("contribution.line", { year, voices: totals.voices, hands: totals.hands, milestones: totals.milestones, wins: totals.wins })}
       {flash ? <span className="ml-2 font-semibold text-leaf">{flash}</span> : null}
     </p>
@@ -47,7 +48,7 @@ export function MilestoneLadder({ seed }: { seed: { milestones?: { id: string; s
             <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${milestone.status === "done" ? "bg-leaf" : milestone.status === "now" || milestone.status === "proposed" ? "bg-leaf" : "bg-line"}`} />
             <span>
               <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{label}</span>
-              <span className={`block text-lg ${milestone.status === "next" ? "text-ink/50" : "font-semibold"}`}>{milestone.title}</span>
+              <span className={`block text-lg ${milestone.status === "next" ? "text-ink/50" : "font-semibold"}`}>{milestoneLabel(milestone.title)}</span>
               {milestone.note ? <span className="mt-1 block text-sm text-ink/70">{milestone.note}</span> : null}
             </span>
           </li>

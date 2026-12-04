@@ -1,6 +1,7 @@
 import type { Church, Seed } from "./domain";
 import { growingSeeds, readiness, voiceCount } from "./domain";
 import { topicById } from "./topics";
+import { milestoneLabel } from "./seed-facts";
 
 export type Offer = { tacticId: string; text: string };
 
@@ -93,7 +94,7 @@ export function pastorNext(church: Church): { title: string; sentence: string; h
   if (focus?.status === "proposed" || (!focus && !seed.action)) {
     return {
       title: focus ? `Approve the next milestone for ${seed.name}` : `Name the first step for ${seed.name}`,
-      sentence: focus ? `Suggested: ${focus.title}.` : "A seed needs one step before it can grow.",
+      sentence: focus ? `Suggested: ${milestoneLabel(focus.title)}.` : "A seed needs one step before it can grow.",
       href: `/pastor/seed/${seed.id}`,
     };
   }

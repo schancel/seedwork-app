@@ -94,7 +94,7 @@ export const common = {
   "story.check": "Ukuhlola: {measure}",
   "story.voices": "Amazwi",
   "story.sameExtra": "+{count} batsho okufanayo",
-  "story.raised": "{count, plural, one {Omakhelwane bakhulume ngalokhu kanye.} other {Omakhelwane bakhulume ngalokhu izikhathi ezingu-#.}}",
+  "story.raised": "{count, plural, =0 {Akukabi lomakhelwane okhulume ngalokhu lapha.} one {Omakhelwane bakhulume ngalokhu kanye.} other {Omakhelwane bakhulume ngalokhu izikhathi ezingu-#.}}",
   "story.planted": "Uqalisiwe",
   "story.plantedLine": "{date}. Sizakuthi kulungisiwe nxa: {goal}",
   "story.replanted": "Uqalisiwe kutsha",

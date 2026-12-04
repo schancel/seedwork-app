@@ -94,7 +94,7 @@ export const common = {
   "story.check": "Kuongorora: {measure}",
   "story.voices": "Manzwi",
   "story.sameExtra": "+{count} vataura zvimwe chete",
-  "story.raised": "{count, plural, one {Vavakidzani vakataura izvi kamwe chete.} other {Vavakidzani vakataura izvi kanokwana #.}}",
+  "story.raised": "{count, plural, =0 {Hapana muvakidzani ati ataura izvi pano.} one {Vavakidzani vakataura izvi kamwe chete.} other {Vavakidzani vakataura izvi kanokwana #.}}",
   "story.planted": "Rakatangwa",
   "story.plantedLine": "{date}. Tichati zvagadziriswa kana: {goal}",
   "story.replanted": "Rakatangwa patsva",

@@ -7,14 +7,16 @@ import type { NeighbourSeed } from "@/lib/neighbour";
 import { progressLine } from "@/lib/milestones";
 import { topicScore } from "@/lib/topics";
 import { goalClause } from "@/lib/format";
+import { seedVoiceCount } from "@/lib/seed-facts";
 
 /** `voices` is the church's voices for the steward, or only a count for neighbours (no words, no photos). */
 export function SeedStory({ seed, voices, next }: { seed: Seed | NeighbourSeed; voices: Voice[] | number; next?: string }) {
-  const { t, date, locale } = useI18n();
+  const { t, date } = useI18n();
   const when = (at: number) => date(at, "dayMonthYear");
   const goalLine = seed.goal?.line || seed.winLine;
-  const mine = typeof voices === "number" ? [] : voices.filter((voice) => voice.topicId === seed.topicId);
-  const spokenCount = typeof voices === "number" ? voices : mine.length;
+  /* The voices joined to this seed, and the same count the neighbours see (lib/seed-facts). */
+  const mine = typeof voices === "number" ? [] : voices.filter((voice) => voice.seedId === seed.id);
+  const spokenCount = typeof voices === "number" ? voices : seedVoiceCount(voices, seed.id);
   const history: HistoryEntry[] = seed.history;
   const starters = groupedQuotes(
     [...mine].sort((a, b) => topicScore(seed.topicId, spoken(b.text)) - topicScore(seed.topicId, spoken(a.text)) || a.createdAt - b.createdAt),
@@ -26,7 +28,7 @@ export function SeedStory({ seed, voices, next }: { seed: Seed | NeighbourSeed; 
   return (
     <ol className="mt-8 space-y-5 border-l-2 border-sage pl-5">
       <li>
-        <p className="text-lg">{t("story.harvestWhen", { goal: locale === "en" ? goalClause(goalLine) : goalLine.trim().replace(/\.+$/, "") })}</p>
+        <p className="text-lg">{t("story.harvestWhen", { goal: goalClause(goalLine) })}</p>
         {seed.goal ? <p className="mt-1 text-sm text-ink/70">{t("story.check", { measure: seed.goal.measure })}</p> : null}
         <p className="mt-2 text-lg font-semibold">{progressLine(seed, t)}</p>
         <MilestoneLadder seed={seed} />

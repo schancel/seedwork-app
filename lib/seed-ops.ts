@@ -1,8 +1,9 @@
-import { isClosed, outcomeCopy, type Church, type Outcome, type Seed } from "./domain";
+import { handsOn, isClosed, outcomeCopy, type Church, type Outcome, type Seed } from "./domain";
 import { goalFromLine } from "./harvest-goal";
 import { newId } from "./ids";
 import { OTHER_TOPIC } from "./topics";
 import { approveMilestone, currentMilestone, dropProposals, freshPlan, joinTask, recordOutcome } from "./milestones";
+import { adoptVoices } from "./voice-receipt";
 
 /**
  * The /api/seed operations. Each handler changes the church in place and
@@ -101,6 +102,8 @@ const plant: Handler = (church, body) => {
     createdAt: now,
   };
   church.seeds.unshift(seed);
+  /* The voices already raised here join the seed (lib/voice-receipt adoptVoices). */
+  adoptVoices(church, seed, now);
   const link = `/c/${church.id}/seed/${seed.id}`;
   return {
     fields: { seedId: seed.id, draft: `${church.name} planted “${seed.name}”. Add your voice: ${link}` },
@@ -179,14 +182,16 @@ const replant: Handler = (church, body) => {
 const join: Handler = (church, body) => {
   const seed = findSeed(church, body);
   if (seed.helpers.length >= MAX_HELPERS) throw new OpError(409, "This seed has all the helpers it can list. Thank you.", "helpersFull");
-  seed.helpers.unshift({
+  const helper = {
     id: newId("h"),
     nickname: clip(body.nickname, 60) || "A neighbour",
     whatsapp: clip(body.whatsapp, 40) || undefined,
-    kind: body.kind === "posted" ? "posted" : "help",
+    kind: body.kind === "posted" ? ("posted" as const) : ("help" as const),
     createdAt: Date.now(),
-  });
-  return { fields: {} };
+  };
+  seed.helpers.unshift(helper);
+  /* The confirmation is written from what was stored: this helper's id and the seed's hands now. */
+  return { fields: { helperId: helper.id, hands: handsOn(seed) } };
 };
 
 /**

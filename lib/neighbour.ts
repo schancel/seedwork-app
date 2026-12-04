@@ -1,5 +1,6 @@
 import { handsOn, handsRaised, harvestAt, isClosed, isResting, milestonesReached, type Church, type Effort, type HistoryKind, type MilestoneStatus, type Outcome, type Seed, type Stage } from "./domain";
 import { workSplit } from "./milestones";
+import { milestoneLabel as neighbourLabel, voicesBySeed } from "./seed-facts";
 
 /**
  * What anyone with the church link may see (GET /api/church/[id] without the
@@ -60,6 +61,8 @@ export type NeighbourSeed = {
   /** Voices on this seed's topic. */
   voices: number;
   hands: number;
+  /** Opaque ids of the hands lent here, so a phone can find the one it lent. Never who. */
+  helperIds: string[];
   work: { neighbours: number; steward: number };
   /** Noon UTC of the day it was planted. */
   createdAt: number;
@@ -94,43 +97,23 @@ export const FIXED_TEXT: Record<HistoryKind, string> = {
   replant: "Replanted. The earlier story stays.",
 };
 
-/**
- * Display labels for milestone and task titles a neighbour may see. The simulated history and
- * the built-in path (lib/milestones.ts) use words that read as a pressure campaign or as staff
- * jargon ("escalate", "delegation", "evidence", "more voices", "steward", "cultivators").
- * The church record keeps the original; only the neighbour view shows these.
- */
-export const NEIGHBOUR_LABELS: Record<string, string> = {
-  "No reply — escalate": "Ask again",
-  "Meeting with the councillor or the office": "Meeting at the office",
-  "Join the delegation": "Visit the office",
-  "Gather evidence": "Gather the facts",
-  "Collect more voices": "Hear from more neighbours",
-  "Voices reach the steward": "Neighbours tell the pastor",
-  "Plant the seed and notify the people who raised it": "Start the work and tell those who raised it",
-  "Two cultivators check a week later": "Two neighbours check a week later",
-  "Write the report and submit it": "Write it up and hand it in",
-};
-
-export function neighbourLabel(title: string): string {
-  return NEIGHBOUR_LABELS[title.trim()] ?? title;
-}
+/** Milestone and task labels are shared with the pastor and mentor screens (lib/seed-facts.ts). */
+export { MILESTONE_LABELS as NEIGHBOUR_LABELS, milestoneLabel as neighbourLabel } from "./seed-facts";
 
 /** The milestone a step entry finished: imported steps carry its id, live ones its time. */
 function stepMilestone(seed: Seed, entry: Seed["history"][number]) {
-  const done = (seed.milestones ?? []).filter((item) => item.status === "done");
+  const all = seed.milestones ?? [];
   return (
-    done.find((item) => entry.id === `${item.id}-happened`) ??
-    done.find((item) => typeof item.at === "number" && Math.abs(item.at - entry.at) < 60000)
+    all.find((item) => entry.id === `${item.id}-happened`) ??
+    all.filter((item) => item.status === "done").find((item) => typeof item.at === "number" && Math.abs(item.at - entry.at) < 60000)
   );
 }
 
 export function neighbourView(church: Church, now = Date.now()): NeighbourView {
   const voicesByTopic: Record<string, number> = {};
   for (const voice of church.voices) voicesByTopic[voice.topicId] = (voicesByTopic[voice.topicId] ?? 0) + 1;
-  // A seed's count is the voices that joined that seed, not every voice on its topic church-wide.
-  const voicesBySeed: Record<string, number> = {};
-  for (const voice of church.voices) if (voice.seedId) voicesBySeed[voice.seedId] = (voicesBySeed[voice.seedId] ?? 0) + 1;
+  // A seed's count is the voices that joined that seed (lib/seed-facts), the same number the pastor sees.
+  const bySeed = voicesBySeed(church.voices);
   return {
     id: church.id,
     name: church.name,
@@ -139,7 +122,7 @@ export function neighbourView(church: Church, now = Date.now()): NeighbourView {
     voicesByTopic,
     hands: handsRaised(church),
     milestonesDone: milestonesReached(church),
-    seeds: church.seeds.map((seed) => neighbourSeed(seed, voicesBySeed[seed.id] ?? 0, now)),
+    seeds: church.seeds.map((seed) => neighbourSeed(seed, bySeed[seed.id] ?? 0, now)),
   };
 }
 
@@ -180,11 +163,12 @@ function neighbourSeed(seed: Seed, voices: number, now: number): NeighbourSeed {
         kind: entry.kind,
         text: entry.kind === "harvest" ? seed.story || seed.winLine : FIXED_TEXT[entry.kind] ?? "",
         outcome: entry.outcome,
-        ...(milestone ? { title: neighbourLabel(milestone.title) } : {}),
+        ...(milestone ? { title: neighbourLabel(milestone.title) } : entry.title ? { title: neighbourLabel(entry.title) } : {}),
       };
     }),
     voices,
     hands: handsOn(seed),
+    helperIds: seed.helpers.filter((helper) => helper.kind === "help").map((helper) => helper.id),
     work: workSplit(seed),
     createdAt: dayOf(seed.createdAt),
   };
