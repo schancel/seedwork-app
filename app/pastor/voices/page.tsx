@@ -3,6 +3,7 @@
 import { PastorFrame } from "@/components/PastorFrame";
 import { groupedQuotes, meterLabel, monthlySeries, placeLabel, prettyWhen, readiness, spoken, voiceCount } from "@/lib/domain";
 import { Spark } from "@/components/Progress";
+import { osmLink } from "@/lib/area";
 import { topicScore } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
@@ -61,6 +62,7 @@ function Voices({ id }: { id: string }) {
                     {spoken(voice.text)}
                     {extra > 0 ? <span className="mt-1 block text-sm text-ink/60">+{extra} said the same</span> : null}
                     {voice.where ? <span className="mt-1 block text-sm text-ink/60">{placeLabel(voice.where)}{prettyWhen(voice.when) ? ` · ${prettyWhen(voice.when)}` : ""}</span> : null}
+                    {voice.area ? <RoughArea area={voice.area} /> : null}
                   </li>
                 ))}
               </ul>
@@ -87,5 +89,18 @@ function Voices({ id }: { id: string }) {
         })}
       </div>
     </main>
+  );
+}
+
+function RoughArea({ area }: { area: string }) {
+  const link = osmLink(area);
+  if (!link) return null;
+  return (
+    <span className="mt-1 block text-sm text-ink/60">
+      Rough area:{" "}
+      <a href={link} target="_blank" rel="noopener noreferrer" className="font-semibold text-leaf">
+        {area}
+      </a>
+    </span>
   );
 }

@@ -31,7 +31,7 @@ export function SeedStory({ seed, voices, next }: { seed: Seed; voices: Voice[];
             <li key={voice.id}>
               <p className="text-lg">{spoken(voice.text)}</p>
               {extra > 0 ? <p className="text-sm text-ink/60">+{extra} said the same</p> : null}
-              {voice.photo ? <img src={voice.photo} alt="" className="mt-2 h-16 w-16 rounded-2xl object-cover" /> : null}
+              {voice.photo ? <img src={voice.photoThumb ?? voice.photo} alt="" loading="lazy" className="mt-2 h-16 w-16 rounded-2xl object-cover" /> : null}
             </li>
           ))}
         </ul>
@@ -50,7 +50,7 @@ export function SeedStory({ seed, voices, next }: { seed: Seed; voices: Voice[];
               {when(entry.at)} · {label}
             </p>
             <p className="mt-1 text-lg">{entryText(entry)}</p>
-            {photo ? <img src={photo.photo} alt="" className="mt-2 h-16 w-16 rounded-2xl object-cover" /> : null}
+            {photo ? <img src={photo.photoThumb ?? photo.photo} alt="" loading="lazy" className="mt-2 h-16 w-16 rounded-2xl object-cover" /> : null}
           </li>
         );
       })}
