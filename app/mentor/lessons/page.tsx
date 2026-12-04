@@ -26,7 +26,7 @@ export default function KeptLessonsPage() {
 
   return (
     <main className="mx-auto min-h-dvh max-w-3xl bg-sand px-5 pb-16 pt-6 text-ink md:px-8">
-      <Link href={data.viewer === "mentor" ? "/mentor" : "/pastor"} className="text-sm font-semibold text-leaf">
+      <Link href={data.viewer === "mentor" ? "/mentor" : "/pastor"} className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       <h1 className="mt-4 text-5xl font-semibold tracking-tight">Kept answers</h1>
@@ -44,7 +44,7 @@ export default function KeptLessonsPage() {
             <p className="mt-2 text-lg font-semibold">{lesson.question}</p>
             <p className="mt-2 whitespace-pre-wrap text-lg">{lesson.answer}</p>
             {data.viewer === "mentor" ? (
-              <Link href={`/mentor/questions/${lesson.id}`} className="mt-2 inline-block text-sm font-semibold text-leaf">
+              <Link href={`/mentor/questions/${lesson.id}`} className="tap mt-2 inline-block text-sm font-semibold text-leaf">
                 Open →
               </Link>
             ) : null}

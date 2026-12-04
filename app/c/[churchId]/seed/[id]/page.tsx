@@ -62,7 +62,7 @@ export default function ParishSeedPage() {
 
   return (
     <main className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-6">
-      <Link href={`/c/${churchId}/garden`} className="text-sm font-semibold text-leaf">
+      <Link href={`/c/${churchId}/garden`} className="tap text-sm font-semibold text-leaf">
         Garden
       </Link>
       <div className="mt-4 text-center">

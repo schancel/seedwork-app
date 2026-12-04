@@ -64,7 +64,7 @@ function Happened({ churchId }: { churchId: string }) {
 
   return (
     <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col px-6 py-8">
-      <Link href={`/pastor/seed/${seed.id}`} className="text-sm font-semibold text-leaf">
+      <Link href={`/pastor/seed/${seed.id}`} className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       <h1 className="mt-4 text-5xl font-semibold tracking-tight">What happened?</h1>

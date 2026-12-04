@@ -53,7 +53,7 @@ function Harvest({ churchId }: { churchId: string }) {
         </div>
         <h1 className="mt-4 text-5xl font-semibold">Harvested.</h1>
         <p className="mt-4 max-w-xl text-xl">{line}</p>
-        <a href={waLink(line)} className="mt-6 text-sm font-semibold text-leaf">
+        <a href={waLink(line)} className="tap mt-6 text-sm font-semibold text-leaf">
           Share to WhatsApp
         </a>
         <Link href={`/pastor/seed/${seed.id}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
@@ -65,7 +65,7 @@ function Harvest({ churchId }: { churchId: string }) {
 
   return (
     <main className="mx-auto max-w-xl px-6 py-8">
-      <Link href={`/pastor/seed/${seed.id}`} className="text-sm font-semibold text-leaf">
+      <Link href={`/pastor/seed/${seed.id}`} className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       <h1 className="mt-6 text-4xl font-semibold">Did they deliver?</h1>
@@ -86,7 +86,7 @@ function Harvest({ churchId }: { churchId: string }) {
             <Link href={`/pastor/seed/${seed.id}`} className="inline-flex min-h-14 items-center rounded-full bg-leaf px-6 font-semibold text-white">
               Follow up
             </Link>
-            <button type="button" className="text-sm font-semibold text-ink/50" onClick={() => void confirm()}>
+            <button type="button" className="tap text-sm font-semibold text-ink/50" onClick={() => void confirm()}>
               Harvest anyway
             </button>
           </div>

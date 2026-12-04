@@ -33,7 +33,7 @@ export default function EnterPage() {
       <button type="button" className="mt-4 min-h-14 rounded-full bg-leaf text-lg font-semibold text-white" onClick={open}>
         Open
       </button>
-      <Link href="/pastor" className="mt-8 text-sm font-semibold text-leaf">
+      <Link href="/pastor" className="tap mt-8 text-sm font-semibold text-leaf">
         I’m the steward
       </Link>
     </main>

@@ -100,7 +100,7 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
               {church.harvests === 1 ? "1 harvest" : `${church.harvests} harvests`}
             </p>
             {church.shareDetail ? (
-              <Link href={`/mentor/church/${church.churchId}`} className="mt-4 inline-block text-sm font-semibold text-leaf">
+              <Link href={`/mentor/church/${church.churchId}`} className="tap mt-4 inline-block text-sm font-semibold text-leaf">
                 Seed list →
               </Link>
             ) : null}

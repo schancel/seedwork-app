@@ -106,7 +106,7 @@ function Plant({ id }: { id: string }) {
         <Seedling stage="seed" pulse size={200} />
         <h1 className="mt-4 text-5xl font-semibold tracking-tight">Planted.</h1>
         <p className="mt-4 text-xl">{church.name} planted “{name || "a seed"}”.</p>
-        <a href={waLink(`${church.name} just planted “${name || "a seed"}”.`)} className="mt-6 text-sm font-semibold text-leaf">
+        <a href={waLink(`${church.name} just planted “${name || "a seed"}”.`)} className="tap mt-6 text-sm font-semibold text-leaf">
           Share to WhatsApp
         </a>
         <Link href={`/pastor/seed/${seedId}`} className="mt-8 inline-flex min-h-16 items-center rounded-full bg-leaf px-8 text-lg font-semibold text-white">
@@ -118,7 +118,7 @@ function Plant({ id }: { id: string }) {
 
   return (
     <main className="mx-auto max-w-[45rem] px-6 py-8">
-      <Link href="/pastor/voices" className="text-sm font-semibold text-leaf">
+      <Link href="/pastor/voices" className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       {named && !goaled ? null : (
@@ -144,7 +144,7 @@ function Plant({ id }: { id: string }) {
               <span className="ml-2 text-leaf">{voiceCount(church, topic.id)}</span>
             </button>
           ))}
-          <button type="button" className="mt-2 text-sm font-semibold text-leaf" onClick={() => void help()}>
+          <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => void help()}>
             Help me choose
           </button>
         </div>
@@ -191,7 +191,7 @@ function Plant({ id }: { id: string }) {
             Harvest when
             <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={winLine} placeholder={harvestHint} onChange={(event) => setWinLine(event.target.value)} />
           </label>
-          <button type="button" className="mt-2 text-sm font-semibold text-leaf" onClick={() => setWinLine(goals[0]?.line || harvestHint)}>
+          <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => setWinLine(goals[0]?.line || harvestHint)}>
             Help me write it
           </button>
           {winLine.trim() ? null : <p className="mt-2 text-sm text-ink/60">Write what harvest looks like.</p>}
