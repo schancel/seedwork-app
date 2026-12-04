@@ -14,7 +14,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
  */
 export async function GET(request: Request) {
   const mentor = await mentorOf(request);
-  if (!mentor) return NextResponse.json({ mentor: null }, { status: 401, headers: NO_STORE });
+  /* Signed out is an answer, not an error, like /api/auth/me. */
+  if (!mentor) return NextResponse.json({ mentor: null }, { headers: NO_STORE });
   const links = await activeLinks(mentor.id);
   const churches = [];
   const names = new Map<string, string>();
