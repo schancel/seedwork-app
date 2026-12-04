@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file seedwork/v1/voice.proto.
  */
 export const file_seedwork_v1_voice: GenFile = /*@__PURE__*/
-  fileDesc("ChdzZWVkd29yay92MS92b2ljZS5wcm90bxILc2VlZHdvcmsudjEiIAoEQXJlYRILCgNsYXQYASABKAESCwoDbG5nGAIgASgBIrMBChJTdWJtaXRWb2ljZVJlcXVlc3QSEQoJY2h1cmNoX2lkGAEgASgJEgwKBHRleHQYAiABKAkSEgoFcGhvdG8YAyABKAxIAIgBARISCgpwaG90b190eXBlGAQgASgJEg0KBXdoZXJlGAUgASgJEgwKBHdoZW4YBiABKAkSJAoEYXJlYRgHIAEoCzIRLnNlZWR3b3JrLnYxLkFyZWFIAYgBAUIICgZfcGhvdG9CBwoFX2FyZWEi5wEKE1N1Ym1pdFZvaWNlUmVzcG9uc2USEAoIdG9waWNfaWQYASABKAkSEwoLdG9waWNfdGl0bGUYAiABKAkSFAoHc2VlZF9pZBgDIAEoCUgAiAEBEhYKCXNlZWRfbmFtZRgEIAEoCUgBiAEBEhIKCm5laWdoYm91cnMYBSABKA0SDgoGb3RoZXJzGAYgASgNEhEKCWR1cGxpY2F0ZRgHIAEoCBIZCgxjYXVzZV9vdGhlcnMYCCABKA1IAogBAUIKCghfc2VlZF9pZEIMCgpfc2VlZF9uYW1lQg8KDV9jYXVzZV9vdGhlcnNiBnByb3RvMw");
+  fileDesc("ChdzZWVkd29yay92MS92b2ljZS5wcm90bxILc2VlZHdvcmsudjEiIAoEQXJlYRILCgNsYXQYASABKAESCwoDbG5nGAIgASgBIsYBChJTdWJtaXRWb2ljZVJlcXVlc3QSEQoJY2h1cmNoX2lkGAEgASgJEgwKBHRleHQYAiABKAkSEgoFcGhvdG8YAyABKAxIAIgBARISCgpwaG90b190eXBlGAQgASgJEg0KBXdoZXJlGAUgASgJEgwKBHdoZW4YBiABKAkSJAoEYXJlYRgHIAEoCzIRLnNlZWR3b3JrLnYxLkFyZWFIAYgBARIRCglwaG9uZV9rZXkYCCABKAlCCAoGX3Bob3RvQgcKBV9hcmVhIucBChNTdWJtaXRWb2ljZVJlc3BvbnNlEhAKCHRvcGljX2lkGAEgASgJEhMKC3RvcGljX3RpdGxlGAIgASgJEhQKB3NlZWRfaWQYAyABKAlIAIgBARIWCglzZWVkX25hbWUYBCABKAlIAYgBARISCgpuZWlnaGJvdXJzGAUgASgNEg4KBm90aGVycxgGIAEoDRIRCglkdXBsaWNhdGUYByABKAgSGQoMY2F1c2Vfb3RoZXJzGAggASgNSAKIAQFCCgoIX3NlZWRfaWRCDAoKX3NlZWRfbmFtZUIPCg1fY2F1c2Vfb3RoZXJzYgZwcm90bzM");
 
 /**
  * A rough area, already rounded to two decimals (about 1 km) on the phone.
@@ -78,6 +78,14 @@ export type SubmitVoiceRequest = Message<"seedwork.v1.SubmitVoiceRequest"> & {
    * @generated from field: optional seedwork.v1.Area area = 7;
    */
   area?: Area | undefined;
+
+  /**
+   * A random key this phone made once and keeps (localStorage). Never a number or a name: the
+   * server stores only a hash of it, so repeat sends from one phone count once in "you and N others".
+   *
+   * @generated from field: string phone_key = 8;
+   */
+  phoneKey: string;
 };
 
 /**

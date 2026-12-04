@@ -6,6 +6,7 @@ import { allow, clientIp, tooMany, refuse } from "@/lib/rate-limit";
 import { followUp, OpError, outcomeOf, PUBLIC_OPS, SEED_OPS, type OpResult, type SeedBody } from "@/lib/seed-ops";
 import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 import { json } from "@/lib/http";
+import { isSharedDemoChurch } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,14 @@ export async function POST(request: Request) {
 
   let saved: { church: Church; result: OpResult } | null;
   try {
-    saved = await mutateChurch(churchId, (church) => SEED_OPS[op](church, body));
+    const visitor = op === "plant" && isSharedDemoChurch(churchId);
+    saved = await mutateChurch(churchId, (church) => {
+      const result = SEED_OPS[op](church, body);
+      /* In the shared demo a plant is a visitor's test: kept out of other visitors' neighbour pages (round 3, M8). */
+      const planted = visitor ? church.seeds.find((seed) => seed.id === result.fields.seedId) : undefined;
+      if (planted) planted.visitorPlant = true;
+      return result;
+    });
   } catch (error) {
     /* Short codes keep their old `error`; a long message (a cap) goes out in the reader's language. */
     if (error instanceof OpError) return refuse(request, error.status, error.key ?? error.code, error.key ? {} : { error: error.code });

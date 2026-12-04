@@ -81,6 +81,33 @@ export function suburbOf(text: string): string {
   return text.trim().replace(SECTION, "");
 }
 
+/**
+ * The typed answers to "Look for a shared cause", each with its own message (round 3, M2): a new
+ * possible cause, one already listed (named, its row scrolled to and marked), or none.
+ * test/causes.test.ts checks every value has a message in every language.
+ */
+export const LOOK_OUTCOMES = ["new", "existing", "none"] as const;
+export type LookOutcome = (typeof LOOK_OUTCOMES)[number];
+export const LOOK_MESSAGES = {
+  new: "pastor.causes.found",
+  existing: "pastor.causes.already",
+  none: "pastor.causes.none",
+} as const satisfies Record<LookOutcome, string>;
+
+/** Catalogue types a person reviewed as a direct health risk; the tag shows only for these (round 3, L2). */
+export const HEALTH_REVIEWED: ReadonlySet<string> = new Set(["sewer-blocked", "sewer-burst", "water-main-burst", "pump-station-no-power"]);
+
+export function healthRisk(cause: Pick<Cause, "typeId">): boolean {
+  return Boolean(cause.typeId && HEALTH_REVIEWED.has(cause.typeId));
+}
+
+/** The cause in the reader's language: catalogue text (DRAFT) when there is one, otherwise the stored name. */
+export function causeText(cause: Pick<Cause, "name" | "place" | "howToCheck" | "local">, locale: string, nameFor: (vars: { thing: string; state: string; place: string }) => string): { name: string; howToCheck?: string } {
+  const local = locale === "sn" || locale === "nd" ? cause.local?.[locale] : undefined;
+  if (!local?.thing || !local.state) return { name: cause.name, howToCheck: cause.howToCheck };
+  return { name: nameFor({ thing: local.thing, state: local.state, place: cause.place }), howToCheck: local.howToCheck || cause.howToCheck };
+}
+
 /** Whole cities, never a place for a cause: a city-wide "place" would merge voices 20 km apart (R1). */
 export const CITY_NAMES = new Set(["harare", "bulawayo", "chitungwiza", "mutare", "gweru", "kwekwe", "masvingo", "zimbabwe"]);
 
@@ -103,9 +130,12 @@ export function causeVoices(church: Pick<Church, "voices">, causeId: string): Vo
   return church.voices.filter((voice) => voice.causeId === causeId);
 }
 
+/** The one window every cause count uses: card rows, headline, mentor line (round 3, M1). Labelled "in the last 30 days". */
+export const CAUSE_WINDOW_DAYS = 30;
+
 export type CauseRow = {
   cause: Cause;
-  /** C10 unit: in the window for confirmed causes, all linked voices for proposed ones. */
+  /** C10 unit, in the window: the same number for a proposed and a confirmed row. */
   count: number;
   /** Voices per topic, same window as count, largest first. */
   byTopic: { topicId: string; count: number }[];
@@ -114,6 +144,8 @@ export type CauseRow = {
 
 export type Pareto = {
   confirmed: CauseRow[];
+  /** Confirmed causes with at least one report in the window: the headline's "likely causes". */
+  likely: number;
   proposed: CauseRow[];
   /** C10 unit, in the window: voices linked to a confirmed cause. */
   explained: number;
@@ -122,6 +154,18 @@ export type Pareto = {
   /** explained / total, 0 when there are no voices. */
   share: number;
 };
+
+/**
+ * How many reports a cause has in the window (C10 unit), per topic, and the voices. The one count
+ * for a cause on every surface: the proposed row, the confirmed row, the headline and the mentor line.
+ */
+export function causeCounts(church: Pick<Church, "voices">, cause: Cause, now = Date.now(), days = CAUSE_WINDOW_DAYS): CauseRow {
+  const since = now - days * 86400000;
+  return row(
+    cause,
+    church.voices.filter((voice) => voice.causeId === cause.id && voice.createdAt >= since && voice.createdAt <= now),
+  );
+}
 
 function row(cause: Cause, voices: Voice[]): CauseRow {
   const topics = new Map<string, Voice[]>();
@@ -138,24 +182,26 @@ function row(cause: Cause, voices: Voice[]): CauseRow {
  * The Listening headline (C9–C11). Only confirmed causes enter X%. The numerator and the
  * denominator use the same unit over the same window. No top-N cut.
  */
-export function pareto(church: Pick<Church, "voices" | "causes">, now = Date.now(), days = 30): Pareto {
+export function pareto(church: Pick<Church, "voices" | "causes">, now = Date.now(), days = CAUSE_WINDOW_DAYS): Pareto {
   const since = now - days * 86400000;
   const window = church.voices.filter((voice) => voice.createdAt >= since && voice.createdAt <= now);
   const all = church.causes ?? [];
   const confirmedIds = new Set(all.filter((cause) => cause.status === "confirmed").map((cause) => cause.id));
   const confirmed = all
     .filter((cause) => cause.status === "confirmed")
-    .map((cause) => row(cause, window.filter((voice) => voice.causeId === cause.id)))
+    .map((cause) => causeCounts(church, cause, now, days))
     .sort((a, b) => b.count - a.count || a.cause.name.localeCompare(b.cause.name));
   const proposed = all
     .filter((cause) => cause.status === "proposed")
-    .map((cause) => row(cause, church.voices.filter((voice) => voice.causeId === cause.id)))
-    /* "Shared" means at least two reports; a single linked voice waits for a second. A reasoned one was asked for. */
+    .map((cause) => causeCounts(church, cause, now, days))
+    /* "Shared" means at least two reports in the window; a single linked voice waits for a second. A reasoned one was asked for. */
     .filter((item) => item.count >= 2 || item.cause.origin === "reasoned")
     .sort((a, b) => b.count - a.count || b.cause.createdAt - a.cause.createdAt);
   const explained = countUnit(window.filter((voice) => voice.causeId && confirmedIds.has(voice.causeId)));
   const total = countUnit(window);
-  return { confirmed, proposed, explained, total, share: total ? explained / total : 0 };
+  /* A confirmed cause with no report in the window is listed, but is not "likely" in the headline (round 3, L12). */
+  const likely = confirmed.filter((item) => item.count > 0).length;
+  return { confirmed, likely, proposed, explained, total, share: total ? explained / total : 0 };
 }
 
 /** Whole percent for display; never rounds a non-zero share down to 0. */

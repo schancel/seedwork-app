@@ -61,8 +61,9 @@ export function mentorTotals(church: Church, now = Date.now()): MentorTotals {
     seedsByStage,
     harvests,
     lastActivity: Math.min(lastActivity, now),
-    confirmedCauses: (church.causes ?? []).filter((cause) => cause.status === "confirmed").length,
-    explainedShare30: pareto(church, now, 30).share,
+    /* The same counts as the pastor's headline (lib/cause-core pareto): likely causes in the last 30 days. */
+    confirmedCauses: pareto(church, now).likely,
+    explainedShare30: pareto(church, now).share,
   };
 }
 

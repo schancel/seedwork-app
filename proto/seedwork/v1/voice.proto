@@ -18,6 +18,9 @@ message SubmitVoiceRequest {
   string where = 5;
   string when = 6;
   optional Area area = 7;
+  // A random key this phone made once and keeps (localStorage). Never a number or a name: the
+  // server stores only a hash of it, so repeat sends from one phone count once in "you and N others".
+  string phone_key = 8;
 }
 
 // The church is not returned; the page reloads it with GET /api/church.

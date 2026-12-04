@@ -14,6 +14,8 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { topicTitle } from "@/lib/format";
 import { useArrivalFocus } from "@/lib/focus";
+import { causeTopic, causeWork } from "@/lib/voice-receipt";
+import { useCauseText } from "@/components/CauseCard";
 
 const HARVEST_LINE: Record<string, string> = {
   water: "The taps will run clear for a month",
@@ -47,7 +49,11 @@ function Plant({ id }: { id: string }) {
   const [checking, setChecking] = useState(false);
   const [keptLine, setKeptLine] = useState("");
   const [causeId, setCauseId] = useState<string | null>(null);
+  /* Start the work on a cause whose place and problem already have a growing seed: open that one (round 3, H2). */
+  const [existing, setExisting] = useState<{ id: string; name: string } | null>(null);
+  const [plantError, setPlantError] = useState("");
   const { t, locale } = useI18n();
+  const causeName = useCauseText();
   const plantedHeading = useArrivalFocus(seedId);
 
   /* ?cause=<id>: start the work from a confirmed cause. The name and the harvest line are prefilled; the pastor can edit both. */
@@ -56,13 +62,17 @@ function Plant({ id }: { id: string }) {
     const id = new URLSearchParams(window.location.search).get("cause");
     const cause = id ? church.causes?.find((item) => item.id === id && item.status === "confirmed") : undefined;
     if (!cause) return;
-    const counts = new Map<string, number>();
-    for (const voice of church.voices) if (voice.causeId === cause.id) counts.set(voice.topicId, (counts.get(voice.topicId) ?? 0) + 1);
-    const common = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? cause.topics?.[0] ?? OTHER_TOPIC.id;
+    const work = causeWork(church, cause);
+    if (work) {
+      setExisting({ id: work.id, name: work.name });
+      return;
+    }
+    const common = causeTopic(church, cause.id) ?? cause.topics?.[0] ?? OTHER_TOPIC.id;
+    const shown = causeName(cause).name;
     setCauseId(cause.id);
     setTopicId(common);
-    setName(cause.name);
-    setWhy(t("pastor.plant.fromCause", { name: cause.name }));
+    setName(shown);
+    setWhy(t("pastor.plant.fromCause", { name: shown }));
     void fetch(`/api/cause?churchId=${encodeURIComponent(church.id)}`, { cache: "no-store" })
       .then((response) => (response.ok ? (response.json() as Promise<{ types?: { id: string; harvestWhen: string }[] }>) : null))
       .then((data) => {
@@ -144,9 +154,28 @@ function Plant({ id }: { id: string }) {
             : { who: goal?.who, what: goal?.what, byWhen: goal?.byWhen, measure: winLine, line: winLine },
       }),
     });
-    const data = (await response.json().catch(() => ({}))) as { seedId?: string; church?: Church };
+    const data = (await response.json().catch(() => ({}))) as { seedId?: string; church?: Church; error?: string };
     if (data.church) setChurch(data.church);
     if (data.seedId) setSeedId(data.seedId);
+    /* A refusal (a name that blames someone, work already growing) is said in the reader's language. */
+    else setPlantError(data.error || t("pastor.causes.failed"));
+  }
+
+  if (existing) {
+    return (
+      <main className="mx-auto max-w-[45rem] px-6 py-8">
+        <Link href="/pastor/voices" className="tap text-sm font-semibold text-leaf">
+          {t("common.back")}
+        </Link>
+        <h1 className="mt-6 break-words text-5xl font-semibold tracking-tight">{t("pastor.plant.title")}</h1>
+        <p className="mt-4 break-words text-xl" role="status">
+          {t("pastor.plant.alreadyGrowing", { name: existing.name })}
+        </p>
+        <Link href={`/pastor/seed/${existing.id}`} className="mt-6 inline-flex min-h-14 items-center break-words rounded-full bg-leaf px-6 font-semibold text-white">
+          {t("pastor.causes.open", { name: existing.name })}
+        </Link>
+      </main>
+    );
   }
 
   if (seedId) {
@@ -307,6 +336,23 @@ function Plant({ id }: { id: string }) {
           <button type="button" className="mt-8 min-h-16 rounded-full bg-leaf px-8 text-lg font-semibold text-white" onClick={() => void plant()}>
             {t("pastor.plant.plant")}
           </button>
+          {plantError ? (
+            <div className="mt-4" role="alert">
+              <p className="break-words text-base">{plantError}</p>
+              <button
+                type="button"
+                className="tap mt-1 text-sm font-semibold text-leaf"
+                onClick={() => {
+                  setPlantError("");
+                  setNeed(null);
+                  setGoaled(false);
+                  setNamed(false);
+                }}
+              >
+                {t("common.back")}
+              </button>
+            </div>
+          ) : null}
         </div>
       )}
     </main>

@@ -12,6 +12,25 @@ const DAY = 86400000;
 
 export const memoryKey = (churchId: string) => `seedwork.spoken.${churchId}`;
 
+const PHONE_KEY = "seedwork.phone";
+
+/**
+ * A random key this phone makes once and keeps, sent with each voice so that repeat sends count
+ * once in "you and N others". It is not derived from anything about the phone or the person, and
+ * the server keeps only a hash of it.
+ */
+export function phoneKey(): string {
+  try {
+    const kept = localStorage.getItem(PHONE_KEY);
+    if (kept && /^[\w-]{16,64}$/.test(kept)) return kept;
+    const made = crypto.randomUUID();
+    localStorage.setItem(PHONE_KEY, made);
+    return made;
+  } catch {
+    return "";
+  }
+}
+
 function clean(value: unknown, now: number): Remembered | null {
   if (!value || typeof value !== "object") return null;
   const item = value as Record<string, unknown>;

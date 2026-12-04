@@ -1,4 +1,4 @@
-import { lintName, placeShapeOk } from "./cause-core";
+import { lintName, placeShapeOk, type LookOutcome } from "./cause-core";
 import { causeType, findCause, keywordType, loadCauseTypes, nameFor, placeCluster, voiceSaid } from "./causes";
 import { spoken, type Cause, type CauseEvidence, type Church, type Voice } from "./domain";
 import { newId } from "./ids";
@@ -133,6 +133,11 @@ export async function reasonCause(church: Church, place: string, now = Date.now(
 
 export type ApplyOutcome = { outcome: "proposed" | "existing" | "rejected"; cause?: Cause };
 
+/** The typed answer to "Look for a shared cause" (lib/cause-core LOOK_OUTCOMES). A rejected thing reads as none. */
+export function lookOutcome(applied: ApplyOutcome["outcome"] | null): LookOutcome {
+  return applied === "proposed" ? "new" : applied === "existing" ? "existing" : "none";
+}
+
 /**
  * Save a reasoned (or keyword) proposal. A rejected thing at this place is never proposed again.
  * The place's unlinked voices on the topics it explains are linked. Runs inside mutateChurch.
@@ -157,6 +162,8 @@ export function applyReasoned(church: Church, reasoned: Reasoned, now = Date.now
       evidence: reasoned.evidence.length ? reasoned.evidence : undefined,
       healthRisk: reasoned.healthRisk,
       confidence: reasoned.origin === "reasoned" ? reasoned.confidence : undefined,
+      /* Catalogue text only: a reasoned name beyond the hints stays as the model's English words. */
+      local: reasoned.origin === "keyword" ? causeType(reasoned.typeId)?.local : undefined,
       createdAt: now,
     };
     church.causes = [...(church.causes ?? []), cause];

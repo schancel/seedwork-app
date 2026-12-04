@@ -130,6 +130,7 @@ export default function ParishSeedPage() {
           </p>
         ) : null}
         <h1 className="break-words text-3xl font-semibold">{seed.name}</h1>
+        {seed.visitorPlant ? <p className="mt-1 text-sm font-semibold text-amber-900">{t("seed.visitorPlant")}</p> : null}
         {open ? <p className="mt-2 text-lg font-semibold">{progressLine(seed, t)}</p> : null}
         {seed.closed ? <p className="mt-2 text-lg font-semibold">{t("seed.stopped")}</p> : null}
         <div className="mt-2">

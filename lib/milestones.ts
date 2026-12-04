@@ -104,15 +104,39 @@ function makeMilestone(seedId: string, n: number, template: Template, status: Mi
   };
 }
 
-export function freshPlan(seedId: string, at: number): Milestone[] {
-  return PATH.slice(0, 3).map((template, index) => {
-    const n = index + 1;
-    if (n <= 2) {
-      const note = n === 1 ? "Voices reached the pastor." : "People who raised it can see it.";
-      return makeMilestone(seedId, n, template, "done", at, note);
-    }
-    return makeMilestone(seedId, n, template, "proposed");
-  });
+const HEARD_NOTE: Record<number, string> = { 1: "Voices reached the pastor.", 2: "People who raised it can see it." };
+
+/**
+ * "Neighbours tell the pastor" and "Start the work and tell those who raised it": their done state is
+ * read from the record, never written by hand. They are done when the seed has at least one voice
+ * (round 3, M4), on every path: planting, a voice joining, the demo build (syncHeard).
+ */
+export function isHeardMilestone(milestone: { title: string }): boolean {
+  const label = milestoneLabel(milestone.title);
+  return label === "Neighbours tell the pastor" || label === "Start the work and tell those who raised it";
+}
+
+/**
+ * A new seed's plan. The two "heard" milestones wait as "next" (they finish themselves when the first
+ * voice joins), and the first milestone the pastor can act on is proposed. syncHeard runs right after.
+ */
+export function freshPlan(seedId: string, _at: number): Milestone[] {
+  return PATH.slice(0, 3).map((template, index) => makeMilestone(seedId, index + 1, template, index < 2 ? "next" : "proposed"));
+}
+
+/** Mark the heard milestones done once the seed has a voice. Returns true when anything changed. */
+export function syncHeard(seed: Seed, voices: readonly { seedId?: string }[], at = Date.now()): boolean {
+  if (!voices.some((voice) => voice.seedId === seed.id)) return false;
+  let changed = false;
+  for (const milestone of seed.milestones ?? []) {
+    if (!isHeardMilestone(milestone) || milestone.status === "done") continue;
+    milestone.status = "done";
+    milestone.at = at;
+    milestone.note = HEARD_NOTE[milestone.n] ?? milestone.note;
+    for (const task of milestone.tasks) task.finished = true;
+    changed = true;
+  }
+  return changed;
 }
 
 /** When an active seed has finished every recorded milestone, the brain proposes the next one on the path. */
@@ -122,7 +146,9 @@ export function proposeNext(seed: Seed): void {
   if (seed.milestones.some((item) => item.status === "now" || item.status === "proposed")) return;
   const maxN = seed.milestones.reduce((max, item) => Math.max(max, item.n), 0);
   const taken = new Set(seed.milestones.map((item) => item.title));
-  const template = PATH[maxN] && !taken.has(PATH[maxN].title) ? PATH[maxN] : PATH.find((item) => !taken.has(item.title));
+  /* The heard milestones are never proposed: they finish themselves when a voice joins (syncHeard). */
+  const open = (item: Template | undefined) => Boolean(item && !taken.has(item.title) && !isHeardMilestone(item));
+  const template = open(PATH[maxN]) ? PATH[maxN] : PATH.find(open);
   if (!template) return;
   const n = maxN + 1;
   seed.milestones.push(makeMilestone(seed.id, n, template, "proposed"));
@@ -148,7 +174,8 @@ export function progressLine(seed: { milestones?: { status: MilestoneStatus; tit
   const milestones = seed.milestones ?? [];
   const done = milestones.filter((item) => item.status === "done");
   const next = milestones.find((item) => item.status === "now") ?? milestones.find((item) => item.status === "proposed");
-  const total = Math.max(milestones.length, done.length);
+  /* A proposal is not yet part of the path, so the count is the same before and after harvest drops it (round 3, L10). */
+  const total = Math.max(milestones.filter((item) => item.status !== "proposed").length, done.length);
   if (next) return t("milestone.progressNext", { done: done.length, total, next: milestoneLabel(next.title) });
   const latest = done[done.length - 1];
   const detail = latest ? milestoneLabel(latest.title) : t("milestone.moving");

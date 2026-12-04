@@ -8,10 +8,10 @@ import { harvestAt, placeLabel, prettyWhen, spoken, stewardName, type Church, ty
 import { keywordType, knownPlaces, proposeCause, voiceSaid } from "./causes";
 import { KNOWN_PLACES, simulatedArea } from "./demo-areas";
 import { backfillGoal, goalFromLine } from "./harvest-goal";
-import { plainWords, proposeNext, stageFromMilestones } from "./milestones";
+import { isHeardMilestone, plainWords, proposeNext, stageFromMilestones, syncHeard } from "./milestones";
 import { TOPICS, canonicalTopic, matchTopic } from "./topics";
 import { offTone } from "./tone";
-import { namesPlace, seedPlace } from "./voice-receipt";
+import { adoptVoices, liveSeeds, namesPlace, seedPlace } from "./voice-receipt";
 
 /** The demo shows one year: 1 Dec 2025 through 3 Dec 2026. */
 const WINDOW_START = Date.UTC(2025, 11, 1);
@@ -40,7 +40,7 @@ function presentGarden(seeds: Seed[], voices: Voice[]): void {
 type Loose = Record<string, unknown>;
 
 /** Bump when export.json or the demo shape changes, so a stored demo church reseeds. */
-export const HISTORY_STAMP = "vendored:v15";
+export const HISTORY_STAMP = "vendored:v16";
 
 export function historyStamp(): string {
   return HISTORY_STAMP;
@@ -131,7 +131,33 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
     lessons: [],
   };
   simulatedCauses(church);
+  replayLiveRules(church, now);
   return church;
+}
+
+/**
+ * Round 3, root cause D: the demo replays the live rules a planted seed and a new voice go through.
+ * Each growing seed takes the voices the live plant would adopt (lib/voice-receipt adoptVoices), so
+ * the place counts and the seed counts agree (M5). Then the heard milestones are read from the record
+ * (lib/milestones syncHeard): done when the seed has a voice. A seed nobody raised keeps no "Neighbours
+ * tell the pastor: done" (M4): those two milestones and their history lines leave its path.
+ */
+function replayLiveRules(church: Church, now: number): void {
+  const growing = new Set(church.topics.flatMap((topic) => liveSeeds(church, topic.id, now)).map((seed) => seed.id));
+  for (const seed of [...church.seeds].sort((a, b) => a.createdAt - b.createdAt)) if (growing.has(seed.id)) adoptVoices(church, seed, now);
+  for (const seed of church.seeds) {
+    if (church.voices.some((voice) => voice.seedId === seed.id)) syncHeard(seed, church.voices, seed.createdAt);
+    else {
+      const dropped = new Set(seed.milestones.filter((item) => isHeardMilestone(item) && item.status === "done").map((item) => item.id));
+      seed.milestones = seed.milestones.filter((item) => !dropped.has(item.id));
+      for (const item of seed.milestones) if (isHeardMilestone(item) && item.status !== "next") item.status = "next";
+      seed.history = seed.history.filter((entry) => ![...dropped].some((id) => entry.id === `${id}-happened`));
+      seed.milestones.forEach((item, index) => {
+        item.n = index + 1;
+      });
+    }
+    if (seed.stage !== "harvest" && !seed.closed) proposeNext(seed);
+  }
 }
 
 /**

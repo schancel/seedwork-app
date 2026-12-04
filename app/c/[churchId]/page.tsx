@@ -8,7 +8,7 @@ import { roughAreaOnce, shrinkImage, submitVoice, type ShrunkPhoto } from "@/lib
 import { harvestAt } from "@/lib/domain";
 import { jumpTask } from "@/lib/milestones";
 import { neighbourGrowing, neighbourWins, type NeighbourHistory, type NeighbourView } from "@/lib/neighbour";
-import { areaChoice, latestSince, MEMORY_DAYS, readRemembered, remember, rememberAreaChoice, type Remembered } from "@/lib/neighbour-memory";
+import { areaChoice, latestSince, MEMORY_DAYS, phoneKey, readRemembered, remember, rememberAreaChoice, type Remembered } from "@/lib/neighbour-memory";
 import { useArrivalFocus } from "@/lib/focus";
 import { useNeighbourView } from "@/lib/use-church";
 import Link from "next/link";
@@ -171,6 +171,7 @@ export default function MyVoicePage() {
       where,
       when,
       area: area ?? undefined,
+      phoneKey: phoneKey(),
     });
     if (!sent.ok) {
       setSendError(sent.status === 415 ? "photoFailed" : sent.status === 413 ? "tooLong" : "sendFailed");

@@ -1,3 +1,4 @@
+import { visibleTo } from "./voice-receipt";
 import { handsOn, handsRaised, harvestAt, isClosed, isResting, milestonesReached, type Church, type Effort, type HistoryKind, type MilestoneStatus, type Outcome, type Seed, type Stage } from "./domain";
 import { workSplit } from "./milestones";
 import { milestoneLabel as neighbourLabel, voicesBySeed } from "./seed-facts";
@@ -66,6 +67,8 @@ export type NeighbourSeed = {
   work: { neighbours: number; steward: number };
   /** Noon UTC of the day it was planted. */
   createdAt: number;
+  /** Planted in the shared demo by a visitor: only a demo pastor session sees it, labelled. */
+  visitorPlant?: boolean;
 };
 
 export type NeighbourView = {
@@ -109,7 +112,8 @@ function stepMilestone(seed: Seed, entry: Seed["history"][number]) {
   );
 }
 
-export function neighbourView(church: Church, now = Date.now()): NeighbourView {
+export function neighbourView(source: Church, now = Date.now(), options: { visitorPlants?: boolean } = {}): NeighbourView {
+  const church = visibleTo(source, options.visitorPlants === true);
   const voicesByTopic: Record<string, number> = {};
   for (const voice of church.voices) voicesByTopic[voice.topicId] = (voicesByTopic[voice.topicId] ?? 0) + 1;
   // A seed's count is the voices that joined that seed (lib/seed-facts), the same number the pastor sees.
@@ -171,6 +175,7 @@ function neighbourSeed(seed: Seed, voices: number, now: number): NeighbourSeed {
     helperIds: seed.helpers.filter((helper) => helper.kind === "help").map((helper) => helper.id),
     work: workSplit(seed),
     createdAt: dayOf(seed.createdAt),
+    ...(seed.visitorPlant ? { visitorPlant: true } : {}),
   };
 }
 

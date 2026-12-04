@@ -1,6 +1,6 @@
 import { loadFolder } from "./brain";
 import { knownPlaces, namedPlace, voiceSaid } from "./cause-core";
-import type { Cause, Church, Voice } from "./domain";
+import type { Cause, CauseText, Church, Voice } from "./domain";
 import { newId } from "./ids";
 
 export { cleanPlace, knownPlaces, namedPlace, placeCluster, voiceSaid } from "./cause-core";
@@ -20,6 +20,8 @@ export type CauseType = {
   howToCheck: string;
   harvestWhen: string;
   care: string;
+  /** chiShona and isiNdebele drafts of thing, state and how to check. */
+  local: Record<"sn" | "nd", CauseText>;
 };
 
 const list = (value: string | undefined) =>
@@ -50,6 +52,10 @@ export function loadCauseTypes(): CauseType[] {
       howToCheck: section(file.body, "How to check"),
       harvestWhen: section(file.body, "Harvest when"),
       care: section(file.body, "Care in the wording"),
+      local: {
+        sn: { thing: file.data.thing_sn ?? "", state: file.data.state_sn ?? "", howToCheck: section(file.body, "How to check \\(sn\\)") },
+        nd: { thing: file.data.thing_nd ?? "", state: file.data.state_nd ?? "", howToCheck: section(file.body, "How to check \\(nd\\)") },
+      },
     }))
     .sort((a, b) => a.id.localeCompare(b.id));
   return cached;
@@ -112,6 +118,7 @@ export function proposeCause(church: Church, voice: Voice, typeId: string | null
     topics: type.topics,
     howToCheck: type.howToCheck,
     healthRisk: type.healthRisk,
+    local: type.local,
     createdAt: now,
   };
   church.causes = [...(church.causes ?? []), cause];

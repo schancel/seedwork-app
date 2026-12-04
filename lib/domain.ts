@@ -19,6 +19,12 @@ export type Voice = {
   when?: string;
   /** The likely root cause this voice may share with others (lib/causes.ts). Reads as its cause's status. */
   causeId?: string;
+  /**
+   * A hash of the random key the sending phone keeps (never a number, a name or the key itself), so
+   * repeat sends from one phone count once in "you and N others". Absent on older and demo voices,
+   * which each count as their own sender.
+   */
+  sender?: string;
   createdAt: number;
 };
 
@@ -137,6 +143,11 @@ export type Seed = {
   goalChanges?: { at: number; from: string; to: string }[];
   /** The confirmed cause this work was started from. */
   causeId?: string;
+  /**
+   * Planted in the shared demo by a visitor (round 3, M8). Shown only to demo pastor sessions, with a
+   * label; never in the neighbour view other visitors get, and no other visitor's voice joins it.
+   */
+  visitorPlant?: boolean;
   createdAt: number;
 };
 
@@ -210,8 +221,14 @@ export type Cause = {
   healthRisk?: boolean;
   /** A reasoned cause: "likely-if-checked" when the voices and the news point the same way. Still only "possible" until the pastor confirms. */
   confidence?: "possible" | "likely-if-checked";
+  /** Catalogue text in chiShona and isiNdebele (DRAFT, brain/causes), so the card reads in the pastor's language. */
+  local?: Partial<Record<"sn" | "nd", CauseText>>;
+  /** Voices a reject took out, so Undo can put them back. */
+  unlinked?: string[];
   createdAt: number;
 };
+
+export type CauseText = { thing: string; state: string; howToCheck?: string };
 
 export const STAGES: Stage[] = ["seed", "sprout", "plant", "harvest"];
 

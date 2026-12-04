@@ -41,12 +41,31 @@ const confirm: Handler = (church, body) => {
   return { causeId: cause.id };
 };
 
-/** Reject a cause: its links are cleared, and this thing at this place is never proposed again. */
+/** Reject a cause: its links are cleared (and kept for Undo), and this thing at this place is never proposed again. */
 const reject: Handler = (church, body) => {
   const cause = findCause(church, body.causeId);
   if (church.seeds.some((seed) => seed.causeId === cause.id)) throw new OpError(400, "planted", "cause");
   cause.status = "rejected";
-  for (const voice of church.voices) if (voice.causeId === cause.id) delete voice.causeId;
+  const unlinked: string[] = [];
+  for (const voice of church.voices) {
+    if (voice.causeId !== cause.id) continue;
+    delete voice.causeId;
+    unlinked.push(voice.id);
+  }
+  cause.unlinked = unlinked;
+  return { causeId: cause.id };
+};
+
+/** Undo a confirm or a reject: the cause is possible again; a reject's links come back where still free. */
+const undo: Handler = (church, body) => {
+  const cause = findCause(church, body.causeId);
+  if (cause.status === "confirmed" && church.seeds.some((seed) => seed.causeId === cause.id)) throw new OpError(400, "planted", "cause");
+  if (cause.status === "rejected") {
+    const back = new Set(cause.unlinked ?? []);
+    for (const voice of church.voices) if (back.has(voice.id) && !voice.causeId) voice.causeId = cause.id;
+  }
+  delete cause.unlinked;
+  cause.status = "proposed";
   return { causeId: cause.id };
 };
 
@@ -84,4 +103,4 @@ const create: Handler = (church, body, now) => {
 export const CAUSE_TEXT: Readonly<Record<string, PublicKind>> = { name: "causeName", place: "place" };
 
 /** Every cause op behind the public-text gate (lib/public-text gateOps). */
-export const CAUSE_OPS: Record<string, Handler> = gateOps<CauseBody, Handler>(CAUSE_TEXT, { confirm, reject, unlink, link, create });
+export const CAUSE_OPS: Record<string, Handler> = gateOps<CauseBody, Handler>(CAUSE_TEXT, { confirm, reject, undo, unlink, link, create });

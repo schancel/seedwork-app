@@ -15,8 +15,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const church = validChurchId(id) ? await loadChurch(id) : null;
   if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
   const asNeighbour = new URL(request.url).searchParams.get("view") === "neighbour";
-  const full = !asNeighbour && (await stewardOf(request)) === church.id;
-  return json(full ? church : neighbourView(church));
+  const steward = (await stewardOf(request)) === church.id;
+  /* A visitor's demo plants reach only a pastor session (lib/voice-receipt visibleTo). */
+  return json(steward && !asNeighbour ? church : neighbourView(church, Date.now(), { visitorPlants: steward }));
 }
 
 /** Steward only: `{ reset: true }` rebuilds the demo church. */

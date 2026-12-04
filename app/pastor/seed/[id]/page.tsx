@@ -151,6 +151,7 @@ function SeedView({ churchId }: { churchId: string }) {
       </div>
       <div className="mt-4 flex flex-col items-center text-center">
         <h1 className="break-words text-4xl font-semibold tracking-tight md:text-5xl">{seed.name}</h1>
+        {seed.visitorPlant ? <p className="mt-1 rounded-full bg-amber-100 px-3 py-0.5 text-sm font-semibold text-amber-900">{t("seed.visitorPlant")}</p> : null}
         <p className="mt-1 text-base text-ink/70">{progressLine(seed, t)}</p>
         {cause && cause.name !== seed.name ? <p className="mt-1 break-words text-base font-semibold text-ink/80">{t("pastor.seed.likelyCause", { name: cause.name })}</p> : null}
         {current && !isResting(seed) ? (

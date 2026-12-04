@@ -1,6 +1,6 @@
 import { requireSteward, validChurchId } from "@/lib/auth";
 import { CAUSE_OPS, type CauseBody, type CauseResult } from "@/lib/cause-ops";
-import { applyReasoned, reasonCause, type ApplyOutcome } from "@/lib/cause-reason";
+import { applyReasoned, lookOutcome, reasonCause, type ApplyOutcome } from "@/lib/cause-reason";
 import { placeShapeOk, suburbOf } from "@/lib/cause-core";
 import { loadCauseTypes } from "@/lib/causes";
 import type { Church } from "@/lib/domain";
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 }
 
 /**
- * Steward only. Ops: confirm, reject, unlink, link, create (lib/cause-ops.ts), and `reason`:
+ * Steward only. Ops: confirm, reject, undo, unlink, link, create (lib/cause-ops.ts), and `reason`:
  * "Look for a shared cause" on one place (one model call and a few news searches, MODEL_LIMIT).
  * Nothing here is ever published to Nostr.
  */
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
     /* The model and the news run outside mutateChurch (it may retry); only the result is saved. */
     const reasoned = await reasonCause(church, place);
-    if (!reasoned) return json({ church, outcome: "none" });
+    if (!reasoned) return json({ church, outcome: lookOutcome(null) });
     let saved: { church: Church; result: ApplyOutcome } | null;
     try {
       saved = await mutateChurch(churchId, (fresh) => applyReasoned(fresh, reasoned));
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     }
     if (!saved) return refuse(request, 404, "unknown", { error: "unknown" });
     const { outcome, cause } = saved.result;
-    return json({ church: saved.church, outcome: outcome === "rejected" ? "none" : outcome, causeId: cause?.id });
+    return json({ church: saved.church, outcome: lookOutcome(outcome), causeId: outcome === "rejected" ? undefined : cause?.id });
   }
 
   let saved: { church: Church; result: CauseResult } | null;

@@ -10,7 +10,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { topicTitle } from "@/lib/format";
-import { CauseCard, causeOp } from "@/components/CauseCard";
+import { CauseCard, causeOp, useCauseText } from "@/components/CauseCard";
+import { useArrivalFocus } from "@/lib/focus";
 import { liveCauses, voiceSaid } from "@/lib/cause-core";
 import { namesPlace } from "@/lib/voice-receipt";
 import type { Church, Voice } from "@/lib/domain";
@@ -118,31 +119,59 @@ function Voices({ id }: { id: string }) {
 }
 
 
-/** Under a quote: the cause it may share, with "Take out"; or "Link to a cause", an inline list. */
+/**
+ * Under a quote: the cause it may share, with "Take out"; or "Link to a cause", an inline list.
+ * After either, a status line ("Taken out of …" with Undo) takes focus, so the change is announced
+ * and the next control is not lost (round 3, M3).
+ */
 function QuoteCause({ church, voice, open, setOpen, setChurch }: { church: Church; voice: Voice; open: boolean; setOpen: (open: boolean) => void; setChurch: (church: Church) => void }) {
   const { t } = useI18n();
+  const text = useCauseText();
+  const [done, setDone] = useState<{ text: string; undo?: { op: "unlink" | "link"; causeId?: string } } | null>(null);
+  const line = useArrivalFocus<HTMLSpanElement>(done);
   const said = voiceSaid(voice);
   /* Causes at the place this neighbour named come first. */
   const causes = liveCauses(church).sort((a, b) => Number(namesPlace(said, b.place)) - Number(namesPlace(said, a.place)));
   const linked = voice.causeId ? causes.find((cause) => cause.id === voice.causeId) : undefined;
-  async function act(op: "unlink" | "link", causeId?: string) {
+  async function act(op: "unlink" | "link", causeId?: string, undoing = false) {
+    const before = linked;
     const result = await causeOp(church.id, op, { voiceId: voice.id, causeId });
     if (result.data?.church) setChurch(result.data.church);
     setOpen(false);
+    if (!result.data?.church) return;
+    const cause = op === "link" ? result.data.church.causes?.find((item) => item.id === causeId) : before;
+    if (!cause) return;
+    const name = text(cause).name;
+    if (undoing) setDone({ text: t(op === "link" ? "pastor.causes.relinked" : "pastor.causes.takenOut", { name }) });
+    else setDone(op === "unlink" ? { text: t("pastor.causes.takenOut", { name }), undo: { op: "link", causeId: cause.id } } : { text: t("pastor.causes.linked", { name }), undo: { op: "unlink" } });
   }
+  const status = done ? (
+    <span ref={line} tabIndex={-1} role="status" className="mt-1 block scroll-mt-24 rounded-xl bg-sage/40 px-2 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-leaf">
+      <span className="break-words">{done.text}</span>
+      {done.undo ? (
+        <button type="button" className="tap ml-3 font-semibold text-leaf underline" onClick={() => void act(done.undo!.op, done.undo!.causeId, true)}>
+          {t("pastor.causes.undo")}
+        </button>
+      ) : null}
+    </span>
+  ) : null;
   if (linked) {
     return (
-      <span className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink/70">
-        <span className="break-words">{t(linked.status === "confirmed" ? "pastor.causes.linkedLikely" : "pastor.causes.linked", { name: linked.name })}</span>
-        <button type="button" className="tap font-semibold text-leaf" onClick={() => void act("unlink")}>
-          {t("pastor.causes.takeOut")}
-        </button>
-      </span>
+      <>
+        <span className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink/70">
+          <span className="break-words">{t(linked.status === "confirmed" ? "pastor.causes.linkedLikely" : "pastor.causes.linked", { name: text(linked).name })}</span>
+          <button type="button" className="tap font-semibold text-leaf" onClick={() => void act("unlink")}>
+            {t("pastor.causes.takeOut")}
+          </button>
+        </span>
+        {status}
+      </>
     );
   }
-  if (!causes.length) return null;
+  if (!causes.length) return status;
   return (
     <span className="mt-1 block text-sm">
+      {status}
       <button type="button" className="tap font-semibold text-leaf" aria-expanded={open} onClick={() => setOpen(!open)}>
         {t("pastor.causes.linkTo")}
       </button>
@@ -150,7 +179,7 @@ function QuoteCause({ church, voice, open, setOpen, setChurch }: { church: Churc
         <span className="mt-1 flex flex-col items-start gap-1">
           {causes.slice(0, 12).map((cause) => (
             <button key={cause.id} type="button" className="tap break-words text-left font-semibold text-ink" onClick={() => void act("link", cause.id)}>
-              {cause.name}
+              {text(cause).name}
             </button>
           ))}
         </span>

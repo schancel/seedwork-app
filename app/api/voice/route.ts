@@ -9,7 +9,9 @@ import { BadImageError, MAX_PHOTO_BYTES, photoKey, photoUrl, preparePhoto, Unsup
 import { capVoices, ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 import { keywordType, loadCauseTypes, proposeCause } from "@/lib/causes";
 import { guessTopic } from "@/lib/topics";
-import { attachSeed, receiptFields } from "@/lib/voice-receipt";
+import { attachSeed, receiptFields, visibleTo } from "@/lib/voice-receipt";
+import { stewardOf } from "@/lib/auth";
+import { syncHeard } from "@/lib/milestones";
 import { decodeVoiceRequest, encodeVoiceResponse, PROTOBUF } from "@/lib/voice-wire";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +27,8 @@ function fail(request: Request, status: number, code: string, options?: Paramete
   return refuse(request, status, code, options);
 }
 
-function receipt(church: Church, topicId: string, seedId?: string, causeId?: string) {
-  const body = encodeVoiceResponse(receiptFields(church, topicId, seedId, causeId));
+function receipt(church: Church, topicId: string, seedId?: string, causeId?: string, sender?: string) {
+  const body = encodeVoiceResponse(receiptFields(church, topicId, seedId, causeId, sender));
   return new Response(body as Uint8Array<ArrayBuffer>, { headers: { "Content-Type": PROTOBUF, "Cache-Control": "no-store" } });
 }
 
@@ -106,6 +108,7 @@ export async function POST(request: Request) {
   const where = body.where.trim().slice(0, MAX_FIELD);
   const said = `${text === PHOTO_ONLY ? "" : text} ${where}`.trim();
   const { topicId, confident, causeType } = await classify(church, said);
+  const steward = (await stewardOf(request)) === church.id;
   const { env } = cf();
 
   let photoFields: Pick<Voice, "photo" | "photoThumb"> = {};
@@ -136,6 +139,9 @@ export async function POST(request: Request) {
   }
 
   const area = body.area ? roundArea(body.area.lat, body.area.lng) : null;
+  /* Only a hash of the phone's random key is kept, salted with the church, so it says nothing about who sent it. */
+  const phoneKey = body.phoneKey.trim();
+  const sender = /^[\w-]{16,64}$/.test(phoneKey) ? (await sha256Hex(new TextEncoder().encode(`${body.churchId}|${phoneKey}`))).slice(0, 16) : undefined;
   const voice: Voice = {
     id: newId("v"),
     text,
@@ -144,6 +150,7 @@ export async function POST(request: Request) {
     area: area ? areaString(area) : undefined,
     where: where || undefined,
     when: body.when.trim().slice(0, MAX_FIELD) || undefined,
+    sender,
     createdAt: Date.now(),
   };
 
@@ -179,8 +186,12 @@ export async function POST(request: Request) {
       /* C5 before attachSeed: the cause link can carry a voice to work on another topic (C14). */
       delete voice.causeId;
       proposeCause(fresh, voice, causeType);
-      voice.seedId = attachSeed(fresh, topicId, confident, said, Date.now(), voice.causeId)?.id;
+      /* A visitor's demo plant takes a voice only from a demo pastor session (lib/voice-receipt visibleTo). */
+      voice.seedId = attachSeed(visibleTo(fresh, steward), topicId, confident, said, Date.now(), voice.causeId)?.id;
       fresh.voices.unshift(voice);
+      /* The first voice on a seed finishes "Neighbours tell the pastor" (lib/milestones syncHeard). */
+      const joined = voice.seedId ? fresh.seeds.find((item) => item.id === voice.seedId) : undefined;
+      if (joined) syncHeard(joined, fresh.voices, voice.createdAt);
       await capVoices(fresh);
     });
   } catch (error) {
@@ -194,5 +205,5 @@ export async function POST(request: Request) {
   }
 
   // Nothing about a voice goes to a relay: not its text, photo, area or time.
-  return receipt(saved.church, topicId, voice.seedId, voice.causeId);
+  return receipt(saved.church, topicId, voice.seedId, voice.causeId, sender);
 }

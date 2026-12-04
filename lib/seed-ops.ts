@@ -5,8 +5,8 @@ import { OTHER_TOPIC } from "./topics";
 import { causeType, voiceSaid } from "./causes";
 import { OpError } from "./op-error";
 import { gateOps, publicText, type PublicKind } from "./public-text";
-import { namesPlace } from "./voice-receipt";
-import { approveMilestone, currentMilestone, dropProposals, freshPlan, joinTask, recordOutcome } from "./milestones";
+import { causeTopic, causeWork, namesPlace } from "./voice-receipt";
+import { approveMilestone, currentMilestone, dropProposals, freshPlan, joinTask, recordOutcome, syncHeard } from "./milestones";
 import { adoptVoices } from "./voice-receipt";
 
 /**
@@ -65,12 +65,6 @@ function findSeed(church: Church, body: SeedBody): Seed {
   return seed;
 }
 
-function commonTopic(church: Church, causeId: string): string | undefined {
-  const counts = new Map<string, number>();
-  for (const voice of church.voices) if (voice.causeId === causeId) counts.set(voice.topicId, (counts.get(voice.topicId) ?? 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-}
-
 function outcomeOf(value: unknown): Outcome {
   return value === "worked" || value === "didnt" || value === "partly" ? value : "partly";
 }
@@ -78,8 +72,10 @@ function outcomeOf(value: unknown): Outcome {
 const plant: Handler = (church, body) => {
   const cause = body.causeId ? church.causes?.find((item) => item.id === body.causeId) : undefined;
   if (body.causeId && cause?.status !== "confirmed") throw new OpError(400, "cause", "cause");
+  /* One seed per place and problem: when the work is already growing, it is opened, never started twice (round 3, H2). */
+  if (cause && causeWork(church, cause)) throw new OpError(409, "seedExists", "seedExists");
   /* A seed still needs one topic: from a cause, the most common topic among its linked voices. */
-  const topicId = cause ? (commonTopic(church, cause.id) ?? body.topicId) : body.topicId;
+  const topicId = cause ? (causeTopic(church, cause.id) ?? cause.topics?.[0] ?? body.topicId) : body.topicId;
   const topic = topicId === OTHER_TOPIC.id ? OTHER_TOPIC : (church.topics.find((item) => item.id === topicId) ?? church.topics[0]);
   if (!topic) throw new OpError(400, "topic");
   const winLine = clip(body.winLine || body.goal?.line, 400) || (cause ? causeType(cause.typeId)?.harvestWhen ?? "" : "");
@@ -119,6 +115,8 @@ const plant: Handler = (church, body) => {
   }
   /* The voices already raised here join the seed (lib/voice-receipt adoptVoices). */
   adoptVoices(church, seed, now);
+  /* "Neighbours tell the pastor" is done only if someone did (round 3, M4). */
+  syncHeard(seed, church.voices, now);
   const link = `/c/${church.id}/seed/${seed.id}`;
   return {
     fields: { seedId: seed.id, draft: `${church.name} planted “${seed.name}”. Add your voice: ${link}` },

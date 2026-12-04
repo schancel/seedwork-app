@@ -61,6 +61,7 @@ export const neighbour = {
   "garden.wins": "Zvakabudirira",
 
   "seed.missing": "Basa iri harisi pano.",
+  "seed.visitorPlant": "Rakatangwa mumuedzo unogovaniswa nemushanyi. Vanopinda semufundisi mumuedzo chete ndivo vanoriona.",
   "seed.renamed": "Pamwe rapihwa rimwe zita.",
   "seed.toGarden": "Enda kuMunda",
   "seed.signedUpIn": "Vanhu {count} vanyoresa. Uri mukati.",
