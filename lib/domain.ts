@@ -10,6 +10,8 @@ export type Voice = {
   photo?: string;
   where?: string;
   when?: string;
+  /** Steward-only note of the area. Never sent to cultivators. */
+  area?: string;
   createdAt: number;
 };
 
@@ -151,6 +153,8 @@ export type Church = {
   simulated?: boolean;
   /** Bump when the built-in demo shape changes so a stale cache reseeds. */
   demoVersion?: number;
+  /** Which vendored history built this demo church. A different stamp reseeds it. */
+  historyStamp?: string;
   /** When this church's record begins. Hills starts in January 2024. */
   since?: number;
   handover?: Handover;

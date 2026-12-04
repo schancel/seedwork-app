@@ -1,4 +1,5 @@
 import type { Church, Effort, Milestone, MilestoneStatus, MilestoneTask, Outcome, Seed } from "./domain";
+import { newId } from "./ids";
 
 type Template = { title: string; tasks: { title: string; effort: Effort; tacticId: string }[] };
 
@@ -187,7 +188,7 @@ export function joinTask(seed: Seed, taskId: string, nickname: string): Mileston
     const task = milestone.tasks.find((item) => item.id === taskId);
     if (!task || task.finished) continue;
     const name = nickname.trim() || "A neighbour";
-    task.signups.push({ id: `in-${Date.now().toString(36)}`, nickname: name, at: Date.now() });
+    task.signups.push({ id: newId("in"), nickname: name, at: Date.now() });
     task.done += 1;
     return task;
   }
