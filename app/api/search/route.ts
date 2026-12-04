@@ -2,6 +2,16 @@ import { stewardOf, validChurchId } from "@/lib/auth";
 import { loadCases, loadFolder, loadLessons } from "@/lib/brain";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
+import { tokenMatch, tokenScore } from "@/lib/tokens";
+
+/** Items whose text holds the query's words (lib/tokens), best first. */
+function byWords<T>(items: T[], text: (item: T) => string, q: string): T[] {
+  return items
+    .map((item) => ({ item, score: tokenMatch(text(item), q) ? tokenScore(text(item), q) : 0 }))
+    .filter((row) => row.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((row) => row.item);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -19,19 +29,16 @@ export async function GET(request: Request) {
   const churchId = url.searchParams.get("churchId") || "";
   const church = signedIn && signedIn === churchId && validChurchId(churchId) ? await loadChurch(churchId) : null;
 
-  const voices = (church?.voices ?? [])
-    .filter((voice) => voice.text.toLowerCase().includes(q))
+  const voices = byWords(church?.voices ?? [], (voice) => voice.text, q)
     .slice(0, 6)
     .map((voice) => ({ id: voice.id, text: voice.text, topicId: voice.topicId, where: voice.where, when: voice.when, area: voice.area }));
 
-  const seeds = (church?.seeds ?? [])
-    .filter((seed) => `${seed.name} ${seed.summary} ${seed.story ?? ""} ${seed.winLine}`.toLowerCase().includes(q))
+  const seeds = byWords(church?.seeds ?? [], (seed) => `${seed.name} ${seed.summary} ${seed.story ?? ""} ${seed.winLine}`, q)
     .slice(0, 6)
     .map((seed) => ({ id: seed.id, name: seed.name, summary: seed.story || seed.summary, stage: seed.stage }));
 
   const lessons = signedIn ? await loadLessons() : loadFolder("lessons");
-  const playbook = [...loadFolder("playbook"), ...loadCases(), ...loadFolder("tactics"), ...loadFolder("issues"), ...lessons]
-    .filter((file) => `${file.data.name ?? ""} ${file.id} ${file.body}`.toLowerCase().includes(q))
+  const playbook = byWords([...loadFolder("playbook"), ...loadCases(), ...loadFolder("tactics"), ...loadFolder("issues"), ...lessons], (file) => `${file.data.name ?? ""} ${file.id} ${file.body}`, q)
     .slice(0, 6)
     .map((file) => ({
       id: file.id,

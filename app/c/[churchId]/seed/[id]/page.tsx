@@ -111,11 +111,17 @@ export default function ParishSeedPage() {
     <div className="grid gap-1">
       <label className="grid gap-1 text-base font-semibold">
         {t("seed.nicknameLabel")}
-        <input className="rounded-2xl border border-line bg-white px-3 py-3 font-normal" aria-describedby={`${ids}-lend`} value={nickname} onChange={(event) => setNickname(event.target.value)} />
+        <input required aria-required="true" className="rounded-2xl border border-line bg-white px-3 py-3 font-normal" aria-describedby={`${ids}-lend`} value={nickname} onChange={(event) => setNickname(event.target.value)} />
       </label>
       <p id={`${ids}-lend`} className="text-sm text-ink/70">
         {t("seed.lendLine")}
       </p>
+      {/* Why Confirm is not yet available, in words and tied to the button (round 3, L3). */}
+      {nickname.trim() ? null : (
+        <p id={`${ids}-needed`} className="text-sm font-semibold text-ink/80">
+          {t("seed.nicknameNeeded")}
+        </p>
+      )}
     </div>
   );
 
@@ -156,7 +162,7 @@ export default function ParishSeedPage() {
                 {task.finished ? null : joining === task.id ? (
                   <div className="mt-2 grid gap-2">
                     {nicknameField}
-                    <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white disabled:opacity-40" disabled={!nickname.trim()} onClick={() => void jump(task.id)}>
+                    <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white disabled:opacity-40" disabled={!nickname.trim()} aria-describedby={nickname.trim() ? undefined : `${ids}-needed`} onClick={() => void jump(task.id)}>
                       {t("common.confirm")}
                     </button>
                   </div>
@@ -188,7 +194,7 @@ export default function ParishSeedPage() {
                   {lendError}
                 </p>
               ) : null}
-              <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white disabled:opacity-40" onClick={() => void lend()} disabled={!nickname.trim()}>
+              <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white disabled:opacity-40" onClick={() => void lend()} disabled={!nickname.trim()} aria-describedby={nickname.trim() ? undefined : `${ids}-needed`}>
                 {t("common.confirm")}
               </button>
               <button type="button" className="tap min-h-12 font-semibold text-leaf" onClick={() => setLending(false)}>

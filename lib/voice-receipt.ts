@@ -65,6 +65,18 @@ export function seedsFor(church: Pick<Church, "seeds">, query: SeedQuery, now = 
   );
 }
 
+/**
+ * A voice that can speak to whether this seed is finished: one that joined it, or one on its topic
+ * from its place (a seed with no place: its topic). "Recent voices to check" uses this, so Hatfield's
+ * harvest never lists Waterfalls quotes (round 3, L9).
+ */
+export function harvestVoice(seed: Pick<Seed, "id" | "topicId" | "summary">, voice: Pick<Voice, "seedId" | "topicId" | "text" | "where">): boolean {
+  if (voice.seedId === seed.id) return true;
+  if (voice.seedId || voice.topicId !== seed.topicId) return false;
+  const place = seedPlace(seed);
+  return place ? namesPlace(`${voice.text} ${voice.where ?? ""}`, place) : true;
+}
+
 /** The topic most of a cause's linked voices are on: the topic a seed planted from it gets. */
 export function causeTopic(church: Pick<Church, "voices">, causeId: string): string | undefined {
   const counts = new Map<string, number>();

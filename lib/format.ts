@@ -90,6 +90,8 @@ export function peopleLabel(value: string): string {
 export function goalClause(line: string): string {
   const text = line.trim().replace(/\.+$/, "");
   const [first = "", second = "", ...rest] = text.split(" ");
+  /* "The Glen View taps…" reads "when the Glen View taps…": an article is never part of the name (round 3, L5). */
+  if (/^(The|A|An)$/.test(first)) return [first.toLowerCase(), second, ...rest].filter((word, index) => index === 0 || word !== "").join(" ");
   const name =
     KNOWN_PLACES.some((place) => text.startsWith(place)) ||
     /^\p{Lu}{2,}\b/u.test(first) ||

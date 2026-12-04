@@ -103,7 +103,8 @@ export const neighbour = {
   "seed.followLine": "Foni iyi ichakuratidza zviri kuitika pano, kwemazuva 30. Hapana chinotumirwa.",
   "seed.followDone": "Wava kutevera pafoni iyi. Dzoka uone zvaitika.",
   "seed.lendLine": "Mufundisi wako anoona zita rako rekudanwa pane vabatsiri. Vavakidzani vanoona huwandu chete.",
-  "seed.nicknameLabel": "Zita rekudanwa (ripi neripi raunoda)",
+  "seed.nicknameLabel": "Zita rekudanwa (rinodiwa, ripi neripi raunoda)",
+  "seed.nicknameNeeded": "Nyorai zita rekudanwa kutanga.",
   "seed.nextPastor": "Mufundisi wako achasarudza nhanho inotevera.",
   /* root causes: added keys (DRAFT) */
   "receipt.mayShareCause": "{count, plural, one {Zvawataura zvingava nechikonzero chimwe chete nezvimwe # zvakataurwa.} other {Zvawataura zvingava nechikonzero chimwe chete nezvimwe # zvakataurwa.}}",

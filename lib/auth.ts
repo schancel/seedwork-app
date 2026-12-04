@@ -1,4 +1,5 @@
 import { cf, secret } from "./cf";
+import { namesAll, tokens } from "./tokens";
 import { refuse } from "./rate-limit";
 import { constantTimeEqual, fromB64, fromB64Url, hmacSha256, pbkdf2, PBKDF2_ITERATIONS, randomBytes, toB64, toB64Url } from "./crypto";
 
@@ -168,11 +169,22 @@ export async function mentorRow(mentorId: string): Promise<MentorRow | null> {
 
 /** The one mentor whose display name is exactly `name` (case and spacing ignored), or null if none or several. */
 export async function mentorRowByName(name: string): Promise<MentorRow | null> {
-  const { results } = await cf()
-    .env.DB.prepare("SELECT id, name, pass_hash, epoch FROM mentors WHERE lower(name) = lower(?) LIMIT 2")
+  const db = cf().env.DB;
+  const { results } = await db
+    .prepare("SELECT id, name, pass_hash, epoch FROM mentors WHERE lower(name) = lower(?) LIMIT 2")
     .bind(name.trim().replace(/\s+/g, " "))
     .all<MentorRow>();
-  return results.length === 1 ? results[0] : null;
+  if (results.length) return results.length === 1 ? results[0] : null;
+  /* Word match (round 3, L8): "Bishop Ndlovu" signs in as "Bishop S. Ndlovu" when only one mentor's name holds every word. */
+  const words = tokens(name);
+  const longest = words.reduce((best, word) => (word.length > best.length ? word : best), "");
+  if (longest.length < 3) return null;
+  const { results: near } = await db
+    .prepare("SELECT id, name, pass_hash, epoch FROM mentors WHERE lower(name) LIKE ? LIMIT 20")
+    .bind(`%${longest.replace(/[%_]/g, "")}%`)
+    .all<MentorRow>();
+  const matched = near.filter((row) => namesAll(row.name, name));
+  return matched.length === 1 ? matched[0] : null;
 }
 
 export async function mentorCookie(mentorId: string, epoch: number): Promise<string> {

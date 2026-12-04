@@ -100,7 +100,8 @@ export const neighbour = {
   "seed.followLine": "This phone shows you what happens here, for 30 days. Nothing is sent.",
   "seed.followDone": "Following on this phone. Come back to see what happened.",
   "seed.lendLine": "Your pastor sees your nickname on the helpers list. Neighbours see only how many.",
-  "seed.nicknameLabel": "Nickname (any name you like)",
+  "seed.nicknameLabel": "Nickname (needed, any name you like)",
+  "seed.nicknameNeeded": "Write a nickname first.",
   "seed.nextPastor": "Your pastor will choose the next step.",
   /* root causes: added keys */
   "receipt.mayShareCause": "{count, plural, one {Your report may have the same cause as # other report.} other {Your report may have the same cause as # other reports.}}",

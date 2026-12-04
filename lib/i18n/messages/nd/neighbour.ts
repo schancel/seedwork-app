@@ -103,7 +103,8 @@ export const neighbour = {
   "seed.followLine": "Le foni izakutshengisa okwenzakalayo lapha, insuku ezingu-30. Kakukho okuthunyelwayo.",
   "seed.followDone": "Usulandela kule foni. Buya uzobona okwenzakeleyo.",
   "seed.lendLine": "Umfundisi wakho ubona ibizo lakho lokudlala ohlwini lwabasizi. Omakhelwane babona inani kuphela.",
-  "seed.nicknameLabel": "Ibizo lokudlala (loba yiliphi olithandayo)",
+  "seed.nicknameLabel": "Ibizo lokudlala (liyadingeka, loba yiliphi olithandayo)",
+  "seed.nicknameNeeded": "Bhala ibizo lokudlala kuqala.",
   "seed.nextPastor": "Umfundisi wakho uzakhetha isinyathelo esilandelayo.",
   /* root causes: added keys (DRAFT) */
   "receipt.mayShareCause": "{count, plural, one {Okubikileyo kungaba lembangela efanayo lomunye umbiko #.} other {Okubikileyo kungaba lembangela efanayo leminye imibiko #.}}",

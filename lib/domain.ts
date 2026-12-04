@@ -1,4 +1,5 @@
 import { formatDate, tEn, type LanguageCode, type MessageKey, type T } from "./i18n";
+import { goalClause } from "./format";
 
 export type Stage = "seed" | "sprout" | "plant" | "harvest";
 export type Need = "voice" | "hands";
@@ -430,7 +431,7 @@ export function entryText(entry: { text: string; outcome?: Outcome }, t: T = tEn
   const fixed = FIXED_LINES[raw];
   if (fixed) return t(fixed);
   const planted = /^Planted\. Harvest when: ([^]*?)\.?$/.exec(raw);
-  if (planted) return t("history.plantedWhen", { goal: planted[1] });
+  if (planted) return t("history.plantedWhen", { goal: goalClause(planted[1]) });
   return raw;
 }
 

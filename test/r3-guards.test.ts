@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { causeCounts, LOOK_MESSAGES, LOOK_OUTCOMES, pareto, placeCluster } from "@/lib/cause-core";
+import { causeCounts, HEALTH_REVIEWED, healthRisk, LOOK_MESSAGES, LOOK_OUTCOMES, pareto, placeCluster } from "@/lib/cause-core";
+import { loadCauseTypes } from "@/lib/causes";
+import { goalClause } from "@/lib/format";
+import { namesAll, tokenMatch } from "@/lib/tokens";
 import { CAUSE_OPS } from "@/lib/cause-ops";
 import { lookOutcome } from "@/lib/cause-reason";
 import type { Church, Seed, Voice } from "@/lib/domain";
@@ -13,7 +16,7 @@ import { isHeardMilestone, progressLine } from "@/lib/milestones";
 import { neighbourView } from "@/lib/neighbour";
 import { OpError } from "@/lib/op-error";
 import { SEED_OPS } from "@/lib/seed-ops";
-import { attachByCause, attachSeed, causeWork, namesPlace, receiptFields, seedPlace, visibleTo } from "@/lib/voice-receipt";
+import { attachByCause, attachSeed, causeWork, harvestVoice, namesPlace, receiptFields, seedPlace, visibleTo } from "@/lib/voice-receipt";
 
 const NOW = Date.UTC(2026, 11, 4, 12);
 const DAY = 86400000;
@@ -220,4 +223,65 @@ describe("D: the demo replays the live rules", () => {
   });
 
   void DAY;
+});
+
+/* ------------------------------------------------------------------ E */
+
+function sources(): string[] {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? walk(path) : /\.tsx?$/.test(name) && !path.includes("i18n/messages") ? [path] : [];
+    });
+  return ["app", "components", "lib"].flatMap(walk);
+}
+
+describe("E: one-off copy and matching, each through one shared function", () => {
+  it("every message that reads 'when {goal}' gets its goal through goalClause, at every call site", () => {
+    const keys = Object.entries(en)
+      .filter(([, text]) => /when:? \{goal\}/i.test(text))
+      .map(([key]) => key);
+    expect(keys.length).toBeGreaterThanOrEqual(4);
+    let calls = 0;
+    for (const path of sources()) {
+      const lines = readFileSync(path, "utf8").split("\n");
+      for (const line of lines) {
+        for (const key of keys) {
+          if (!line.includes(`"${key}", {`)) continue;
+          calls += 1;
+          expect(line, `${path}: ${key}`).toMatch(/goal: goalClause\(/);
+        }
+      }
+    }
+    expect(calls).toBeGreaterThanOrEqual(keys.length);
+    expect(goalClause("The Glen View taps run clear")).toBe("the Glen View taps run clear");
+    expect(goalClause("The Mabvuku feeder is repaired.")).toBe("the Mabvuku feeder is repaired");
+    expect(goalClause("Glen View taps run clear")).toBe("Glen View taps run clear");
+  });
+
+  it("Health risk only on reviewed types: the catalogue flag and the tag agree", () => {
+    for (const type of loadCauseTypes()) expect(type.healthRisk, type.id).toBe(HEALTH_REVIEWED.has(type.id));
+    expect(healthRisk({ typeId: "feeder-off" })).toBe(false);
+    expect(healthRisk({ typeId: "sewer-burst" })).toBe(true);
+    expect(healthRisk({ typeId: null })).toBe(false);
+  });
+
+  it("search and sign-in names match by words", () => {
+    expect(tokenMatch("Monavale wetland seed: the vlei edge stays free of plots", "wetland developers")).toBe(true);
+    expect(tokenMatch("Budiriro sewer burst", "wetland developers")).toBe(false);
+    expect(namesAll("Bishop S. Ndlovu", "Bishop Ndlovu")).toBe(true);
+    expect(namesAll("Bishop S. Ndlovu", "bishop ndlovu")).toBe(true);
+    expect(namesAll("Bishop S. Ndlovu", "Bishop Moyo")).toBe(false);
+    expect(readFileSync("lib/auth.ts", "utf8")).toMatch(/namesAll\(row\.name, name\)/);
+    expect(readFileSync("app/api/search/route.ts", "utf8")).not.toMatch(/\.includes\(q\)/);
+  });
+
+  it("harvest 'recent voices to check' are the seed's own or its place's, never another suburb's", () => {
+    const church = demo();
+    const hatfield = church.seeds.find((item) => item.id === "hcc-2026-38-refuse")!;
+    const waterfalls = { topicId: "refuse", text: "A pile started on the corner.", where: "Waterfalls" };
+    expect(harvestVoice(hatfield, waterfalls)).toBe(false);
+    expect(harvestVoice(hatfield, { ...waterfalls, where: "Hatfield" })).toBe(true);
+    expect(readFileSync("app/pastor/seed/[id]/harvest/page.tsx", "utf8")).toMatch(/harvestVoice\(seed, voice\)/);
+  });
 });

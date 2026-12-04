@@ -34,7 +34,7 @@ export function NeighbourStory({ seed }: { seed: NeighbourSeed }) {
       </li>
       <li>
         <p className="text-xs font-semibold uppercase tracking-widest text-leaf">{t("story.planted")}</p>
-        <p className="mt-1 text-lg">{t("story.plantedLine", { date: planted ? when(planted.at) : when(seed.createdAt), goal: seed.winLine })}</p>
+        <p className="mt-1 text-lg">{t("story.plantedLine", { date: planted ? when(planted.at) : when(seed.createdAt), goal: goalClause(seed.winLine) })}</p>
       </li>
       {beats.map((entry) => {
         const label =

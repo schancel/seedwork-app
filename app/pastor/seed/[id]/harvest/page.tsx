@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { goalClause } from "@/lib/format";
+import { harvestVoice } from "@/lib/voice-receipt";
 import { useI18n } from "@/lib/i18n/client";
 
 /** A keyword guess, so it only decides which voices to show first, never the harvest. */
@@ -39,7 +40,7 @@ function Harvest({ churchId }: { churchId: string }) {
   if (!seed) return <main className="px-8 py-10 text-3xl">{t("pastor.happened.missing")}</main>;
   const since = Date.now() - RECENT_DAYS * 86400000;
   const recent = groupedQuotes(
-    church.voices.filter((voice) => (voice.seedId === seed.id || voice.topicId === seed.topicId) && voice.createdAt >= since).sort((a, b) => b.createdAt - a.createdAt),
+    church.voices.filter((voice) => voice.createdAt >= since && harvestVoice(seed, voice)).sort((a, b) => b.createdAt - a.createdAt),
     4,
   ).map(({ voice, extra }) => ({ ...voice, extra, tone: toneOf(voice.text) }));
   const notFinished = recent.some((voice) => voice.tone === "notYet");

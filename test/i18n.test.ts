@@ -160,7 +160,7 @@ describe("domain copy", () => {
   it("translates fixed history lines and leaves the steward's words alone", () => {
     const sn = makeT("sn");
     expect(entryText({ text: "Resting for now." }, sn)).toBe(sn("history.fallow"));
-    expect(entryText({ text: "Planted. Harvest when: Taps run clear." }, sn)).toBe(sn("history.plantedWhen", { goal: "Taps run clear" }));
+    expect(entryText({ text: "Planted. Harvest when: Taps run clear." }, sn)).toBe(sn("history.plantedWhen", { goal: "taps run clear" }));
     expect(entryText({ text: "Met the ward councillor at the hall." }, sn)).toBe("Met the ward councillor at the hall.");
     expect(entryText({ text: "worked", outcome: "worked" })).toBe("This step worked.");
     expect(outcomeCopy("partly").sentence).toBe("It helped, but it's not done.");
