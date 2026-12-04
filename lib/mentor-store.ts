@@ -259,3 +259,20 @@ export async function sharedLessons(): Promise<SharedLesson[]> {
     .all<{ id: string; title: string; body: string; created_at: number }>();
   return results.map((row) => ({ id: row.id, title: row.title, body: row.body, createdAt: row.created_at }));
 }
+
+/** Answers a mentor gave this church since `since`, newest first: the pastor's home card. */
+export async function recentAnswers(churchId: string, since: number): Promise<Question[]> {
+  const { results } = await db()
+    .prepare(`SELECT ${QUESTION_COLUMNS} FROM questions q WHERE q.church_id = ? AND q.status = 'answered' AND q.answered_at >= ? ORDER BY q.answered_at DESC LIMIT 5`)
+    .bind(churchId, since)
+    .all<QuestionRow>();
+  return results.map(toQuestion);
+}
+
+/** Take an answer back out of the shared guide. Only the mentor who wrote it can. */
+export async function withdrawLesson(mentorId: string, questionId: string): Promise<void> {
+  await db()
+    .prepare("DELETE FROM shared_lessons WHERE question_id = (SELECT id FROM questions WHERE id = ? AND mentor_id = ?)")
+    .bind(questionId, mentorId)
+    .run();
+}

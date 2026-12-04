@@ -1,6 +1,8 @@
 "use client";
 
+import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
+import { Scripture } from "@/components/Scripture";
 import { outcomeCopy } from "@/lib/domain";
 import { pastorNext } from "@/lib/guidance";
 import { churchWork, doneCount, focusMilestone, jumpTask, taskProgress } from "@/lib/milestones";
@@ -8,6 +10,7 @@ import { WorkStrip } from "@/components/WorkStrip";
 import { topicById } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
 import { topicTitle } from "@/lib/format";
@@ -26,7 +29,11 @@ function nextCard(church: Church, t: T): { title: string; sentence: string; href
     return { ...step, title: t("pastor.next.plant.title", { topic: topic ? topicTitle(topic, t) : topicId }), sentence: t("pastor.next.plant.sentence", { count }) };
   }
   if (step.href === "/pastor/seeds") return { ...step, title: t("pastor.next.wins.title"), sentence: t("pastor.next.wins.sentence") };
-  if (seed && step.href.endsWith("/happened")) return { ...step, title: t("pastor.next.happened.title"), sentence: t("pastor.next.happened.sentence", { seed: seed.name }) };
+  if (seed && step.href.endsWith("/happened")) {
+    const current = focusMilestone(seed);
+    return { ...step, title: t("pastor.next.happened.title"), sentence: t("pastor.next.happened.with", { seed: seed.name, milestone: current?.title ?? "" }) };
+  }
+  if (seed && focusMilestone(seed)?.status === "proposed") return { ...step, title: t("pastor.next.approve.title", { seed: seed.name }), sentence: t("pastor.next.approve.sentence", { milestone: focusMilestone(seed)!.title }) };
   if (seed) return { ...step, title: t("pastor.next.firstStep.title", { seed: seed.name }), sentence: t("pastor.next.firstStep.sentence") };
   return step;
 }
@@ -38,10 +45,24 @@ export default function PastorHome() {
   return <PastorFrame>{(id) => <Home id={id} />}</PastorFrame>;
 }
 
+type Answer = { id: string; seedId: string; seed: string; mentorName: string; answeredAt: number | null };
+
+function useAnswers(): Answer[] {
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  useEffect(() => {
+    void fetch("/api/steward/questions?recent=1", { cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<{ answers?: Answer[] }>) : { answers: [] }))
+      .then((data) => setAnswers(data.answers ?? []))
+      .catch(() => setAnswers([]));
+  }, []);
+  return answers;
+}
+
 function Home({ id }: { id: string }) {
   const { church, ready } = useChurch(id);
+  const answers = useAnswers();
   const { t } = useI18n();
-  if (!ready || !church) return <main className="min-h-[70vh]" />;
+  if (!ready || !church) return <Loading />;
   const step = nextCard(church, t);
   const week = new Map<string, number>();
   for (const voice of church.voices) {
@@ -64,6 +85,20 @@ function Home({ id }: { id: string }) {
           {t("pastor.home.takeStep")}
         </Link>
       </article>
+      {answers.length ? (
+        <section className="mt-4 w-full rounded-3xl bg-white px-6 py-5 text-left shadow-card">
+          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">{t("pastor.home.mentorAnswered")}</h2>
+          <ul className="mt-2 space-y-2">
+            {answers.map((answer) => (
+              <li key={answer.id}>
+                <Link href={`/pastor/seed/${answer.seedId}#ask-mentor`} className="font-semibold">
+                  {t("pastor.home.answerLine", { mentor: answer.mentorName || t("pastor.ask.formerMentor"), seed: answer.seed })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="mt-4">
         <WorkStrip {...churchWork(church)} prominent />
       </div>
@@ -118,6 +153,7 @@ function Home({ id }: { id: string }) {
           </span>
         </Link>
       ) : null}
+      <Scripture id="body" />
     </main>
   );
 }

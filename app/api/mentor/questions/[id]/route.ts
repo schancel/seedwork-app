@@ -1,6 +1,6 @@
 import { refuse } from "@/lib/rate-limit";
 import { mentorOf } from "@/lib/auth";
-import { answerQuestion, keepAnswer, mentorQuestion, shareLesson } from "@/lib/mentor-store";
+import { answerQuestion, keepAnswer, mentorQuestion, shareLesson, withdrawLesson } from "@/lib/mentor-store";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
 
@@ -37,6 +37,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 }
 
 /**
+ * `{ op: "withdraw" }` takes the answer back out of the shared guide.
  * `{ op: "answer", answer }` saves the answer (and can change it).
  * `{ op: "keep", keep }` marks it worth keeping.
  * `{ op: "share", title }` adds a kept answer to the guide every companion reads.
@@ -55,12 +56,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     await answerQuestion(mentor.id, id, answer);
   } else if (body?.op === "keep" && typeof body.keep === "boolean") {
     if (question.status !== "answered") return refuse(request, 400, "answerFirst");
+    /* An answer in the shared guide stays kept until it is taken out of the guide. */
+    if (!body.keep && question.shared) return refuse(request, 400, "withdrawFirst");
     await keepAnswer(mentor.id, id, body.keep);
   } else if (body?.op === "share") {
     if (!question.keep || !question.answer) return refuse(request, 400, "keepFirst");
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
     if (!title) return refuse(request, 400, "lessonTitle");
     await shareLesson(id, title, question.answer);
+  } else if (body?.op === "withdraw") {
+    await withdrawLesson(mentor.id, id);
   } else {
     return refuse(request, 400, "op", { error: "op" });
   }

@@ -37,7 +37,7 @@ export default function EnterPage() {
         {t("enter.open")}
       </button>
       <Link href="/pastor" className="tap mt-8 text-sm font-semibold text-leaf">
-        {t("enter.steward")}
+        {t("enter.pastor")}
       </Link>
     </main>
   );

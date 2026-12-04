@@ -65,11 +65,13 @@ export type MentorSeed = {
   goal: { line: string; who?: string; what?: string; measure?: string; byWhen?: string };
   milestones: { n: number; title: string; status: string; outcome?: string }[];
   history: { at: number; kind: HistoryKind; text: string; outcome?: string }[];
+  /** Harvest goal changes after planting (the pastor's own words). */
+  goalChanges: { at: number; from: string; to: string }[];
 };
 
 /** The seed list a mentor sees when the steward turned on share_detail. Still no voices or helpers. */
 export function mentorSeeds(church: Church, now = Date.now()): MentorSeed[] {
-  return church.seeds.map((seed) => ({
+  return orderMentorSeeds(church.seeds.map((seed) => ({
     id: seed.id,
     name: seed.name,
     topic: topicById(seed.topicId).title,
@@ -84,7 +86,8 @@ export function mentorSeeds(church: Church, now = Date.now()): MentorSeed[] {
     },
     milestones: (seed.milestones ?? []).map((milestone) => ({ n: milestone.n, title: milestone.title, status: milestone.status, outcome: milestone.outcome })),
     history: seed.history.map((entry) => ({ at: entry.at, kind: entry.kind, text: entry.text, outcome: entry.outcome })),
-  }));
+    goalChanges: (seed.goalChanges ?? []).map((change) => ({ at: change.at, from: change.from, to: change.to })),
+  })));
 }
 
 export type QuestionContext = {
@@ -144,4 +147,37 @@ export function questionContext(church: Church, seed: Seed, includeVoices: boole
 /** The WhatsApp nudge. No names and no question text. */
 export function mentorNudge(origin: string): string {
   return `https://wa.me/?text=${encodeURIComponent(`A pastor asked you a question on Seedwork: ${origin}/mentor`)}`;
+}
+
+/** A growing seed with no recorded step for this many days is "quiet" on the mentor's home. */
+export const QUIET_DAYS = 21;
+
+export type MentorNeed = {
+  /** Growing seeds (not resting, harvested or closed) with nothing recorded for QUIET_DAYS. */
+  quiet: number;
+  /** Their names and days, only when the steward shares the seed list. */
+  quietSeeds?: { name: string; days: number }[];
+};
+
+/**
+ * Where a mentor might step in, from the church's own record only: no neighbour text, no
+ * helpers. A resting seed is never quiet (the pastor chose to rest it).
+ */
+export function mentorNeed(church: Church, shareDetail: boolean, now = Date.now()): MentorNeed {
+  const rows: { name: string; days: number }[] = [];
+  for (const seed of church.seeds) {
+    if (seed.stage === "harvest" || isClosed(seed) || isResting(seed, now)) continue;
+    const last = seed.history.reduce((max, entry) => Math.max(max, entry.at), seed.createdAt);
+    const days = Math.floor((now - last) / DAY);
+    if (days >= QUIET_DAYS) rows.push({ name: seed.name, days });
+  }
+  rows.sort((a, b) => b.days - a.days);
+  return shareDetail ? { quiet: rows.length, quietSeeds: rows.slice(0, 3) } : { quiet: rows.length };
+}
+
+const STATUS_ORDER: Record<MentorSeed["status"], number> = { growing: 0, resting: 1, harvested: 2, closed: 3 };
+
+/** Growing seeds first, then resting, harvested and closed, keeping the record's order within each. */
+export function orderMentorSeeds(seeds: MentorSeed[]): MentorSeed[] {
+  return [...seeds].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
 }

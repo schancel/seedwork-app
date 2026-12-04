@@ -1,7 +1,7 @@
 "use client";
 
 import { Logo } from "./Logo";
-import type { MentorTotals } from "@/lib/mentor";
+import type { MentorNeed, MentorTotals } from "@/lib/mentor";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { DemoCodes } from "./DemoCodes";
@@ -9,7 +9,7 @@ import { useI18n, useT } from "@/lib/i18n/client";
 
 export type MentorOverview = {
   mentor: { id: string; name: string };
-  churches: (MentorTotals & { shareDetail: boolean })[];
+  churches: (MentorTotals & { shareDetail: boolean; need: MentorNeed; waiting: number })[];
   questions: { id: string; churchName: string; seed: string; body: string; status: "open" | "answered"; createdAt: number }[];
 };
 
@@ -98,7 +98,7 @@ export function MentorSignIn({ onSignedIn }: { onSignedIn: () => void }) {
       <h1 className="mt-8 max-w-xl font-sans text-5xl font-semibold tracking-tight text-ink">{t("mentor.signIn.title")}</h1>
       <form className="mt-10 flex w-full max-w-sm flex-col gap-4 text-left" onSubmit={submit}>
         <label className="block text-sm font-semibold">
-          {t("common.mentorName")}
+          {t("mentor.signIn.idOrName")}
           <input className="mt-2 w-full rounded-2xl border border-line bg-white px-3 py-3 text-base" autoCapitalize="none" autoComplete="username" value={id} onChange={(event) => setId(event.target.value)} />
         </label>
         <label className="block text-sm font-semibold">
