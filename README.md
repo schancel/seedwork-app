@@ -1,5 +1,7 @@
 # Seedwork
 
+> **Handing off or picking this up cold? Read [HANDOFF.md](./HANDOFF.md) first.** It has the problem statement, the team, the pitch logistics (Fri 4 Dec 2026, 1:00 PM PT, 7-minute hard cutoff), the app state, what's left, and links to the deck, the pitch doc and the brain repo. Decisions and changes of mind: `docs/decisions.md`. What landed: `docs/what-clicked.md`.
+
 A pastor stewards one church. The congregation cultivates it. They pass a seed of care back and forth. The companion offers facts and options. The pastor decides.
 
 ## Setup
