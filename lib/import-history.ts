@@ -4,11 +4,13 @@
  * It is bundled at build time, never fetched at runtime. Schema version 2 is required.
  */
 import vendored from "../demo/history/export.json";
-import { placeLabel, prettyWhen, stewardName, type Church, type Handover, type HistoryEntry, type HistoryKind, type Lesson, type Milestone, type MilestoneTask, type Outcome, type Seed, type Stage, type Voice } from "./domain";
-import { simulatedArea } from "./demo-areas";
+import { harvestAt, placeLabel, prettyWhen, spoken, stewardName, type Church, type Handover, type HistoryEntry, type HistoryKind, type Lesson, type Milestone, type MilestoneTask, type Outcome, type Seed, type Stage, type Voice } from "./domain";
+import { KNOWN_PLACES, simulatedArea } from "./demo-areas";
 import { backfillGoal, goalFromLine } from "./harvest-goal";
 import { plainWords, proposeNext, stageFromMilestones } from "./milestones";
 import { TOPICS, canonicalTopic, matchTopic } from "./topics";
+import { offTone } from "./tone";
+import { namesPlace, seedPlace } from "./voice-receipt";
 
 /** The demo shows one year: 1 Dec 2025 through 3 Dec 2026. */
 const WINDOW_START = Date.UTC(2025, 11, 1);
@@ -37,7 +39,7 @@ function presentGarden(seeds: Seed[], voices: Voice[]): void {
 type Loose = Record<string, unknown>;
 
 /** Bump when export.json or the demo shape changes, so a stored demo church reseeds. */
-export const HISTORY_STAMP = "vendored:v13";
+export const HISTORY_STAMP = "vendored:v14";
 
 export function historyStamp(): string {
   return HISTORY_STAMP;
@@ -107,6 +109,8 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
   for (const seed of yearSeeds) trimSeedToYear(seed);
   if (!yearSeeds.length && !voices.length) return null;
   presentGarden(yearSeeds, voices);
+  const heard = obeyLiveVoiceRules(voices, yearSeeds);
+  for (const seed of yearSeeds) obeyToneGate(seed);
 
   const stewards = asArray(root.stewards).map((row) => asRecord(row)).filter((row): row is Loose => Boolean(row));
   const current = stewards[stewards.length - 1];
@@ -121,10 +125,111 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
     demoVersion: 4,
     since: WINDOW_START,
     topics: TOPICS,
-    voices,
+    voices: heard,
     seeds: yearSeeds,
     lessons: [],
   };
+}
+
+/*
+ * The demo obeys the live rules (round 2, root cause 2). The vendored export was written by another
+ * program under looser rules, so each rule the live code keeps is applied here, at build time,
+ * and the export itself is left as vendored. test/demo-invariants.test.ts holds the result to them.
+ */
+
+/** A seed was growing at `at`: planted by then, and not yet harvested or stopped. */
+function growingAt(seed: Seed, at: number): boolean {
+  if (seed.createdAt > at) return false;
+  if (seed.stage === "harvest") return at <= harvestAt(seed);
+  if (seed.closed) return at <= seed.history.reduce((last, entry) => Math.max(last, entry.at), seed.createdAt);
+  return true;
+}
+
+/**
+ * Voices: one that fails the tone gate is left out (M10), and each keeps a seed only by the live
+ * place rule (lib/voice-receipt attachSeed): same topic, and the seed's place named in its words or
+ * Where. The export matched a voice to its seed but gave it a Where picked at random, so a voice
+ * matched to a seed on its own topic, whose words name no other place, takes the seed's place as
+ * its Where (and its simulated area). Any other voice joins the one seed on its topic that was
+ * growing then and whose place it names, or none (H1).
+ */
+function obeyLiveVoiceRules(voices: Voice[], seeds: Seed[]): Voice[] {
+  const kept = voices.filter((voice) => !offTone(spoken(voice.text)));
+  const names = (seed: Seed, said: string) => {
+    const place = seedPlace(seed);
+    return place ? namesPlace(said, place) : false;
+  };
+  for (const voice of kept) {
+    const words = spoken(voice.text);
+    const own = seeds.find((seed) => seed.id === voice.seedId);
+    const place = own ? seedPlace(own) : null;
+    if (own && place && own.topicId === voice.topicId && !KNOWN_PLACES.some((other) => other !== place && namesPlace(words, other))) {
+      if (!namesPlace(`${words} ${voice.where ?? ""}`, place)) {
+        voice.where = place;
+        if (voice.area) voice.area = simulatedArea(voice.id, place);
+      }
+      continue;
+    }
+    const said = `${words} ${voice.where ?? ""}`;
+    const named = seeds.filter((seed) => seed.topicId === voice.topicId && growingAt(seed, voice.createdAt) && names(seed, said));
+    voice.seedId = named.length === 1 ? named[0].id : undefined;
+  }
+  return kept;
+}
+
+/** History lines and milestone notes in plain words; one that still fails the tone gate is dropped (the outcome sentence shows instead). */
+function obeyToneGate(seed: Seed): void {
+  for (const entry of seed.history) {
+    const text = plainWords(entry.text);
+    entry.text = offTone(text) ? (entry.kind === "step" ? "" : FIXED_LINE[entry.kind]) : text;
+  }
+  for (const milestone of seed.milestones ?? []) {
+    const note = milestone.note ? plainWords(milestone.note) : undefined;
+    milestone.note = note && !offTone(note) ? note : undefined;
+  }
+}
+
+const FIXED_LINE: Record<HistoryKind, string> = {
+  planted: "Planted.",
+  step: "",
+  fallow: "Resting for now.",
+  woke: "Growing again.",
+  harvest: "",
+  replant: "Replanted. The earlier story stays.",
+};
+
+/**
+ * Milestones: live, only Worked marks a milestone done; Partly and Didn't leave it in progress
+ * (lib/milestones recordOutcome), so DONE never sits beside "This step didn't work" (M1).
+ * The last such milestone of a seed that was not harvested is the one in progress, and nothing is
+ * proposed after it. An earlier one was reshaped and the work went on: its attempt stays in the
+ * history, under its title, and it leaves the path.
+ */
+function obeyMilestoneRules(seed: Seed): void {
+  const list = seed.milestones ?? [];
+  let lastDone = -1;
+  list.forEach((item, index) => {
+    if (item.status === "done") lastDone = index;
+  });
+  const kept: Milestone[] = [];
+  list.forEach((item, index) => {
+    if (item.status !== "done" || !item.outcome || item.outcome === "worked") {
+      kept.push(item);
+      return;
+    }
+    if (index === lastDone && seed.stage !== "harvest") {
+      item.status = "now";
+      kept.push(item);
+      return;
+    }
+    const attempt = seed.history.find((entry) => entry.id === `${item.id}-happened`);
+    if (attempt) attempt.title = item.title;
+  });
+  const inProgress = kept.some((item) => item.status === "now");
+  seed.milestones = kept.filter((item) => !(inProgress && item.status === "proposed"));
+  seed.milestones.forEach((item, index) => {
+    item.n = index + 1;
+  });
 }
 
 function seedOverlapsYear(seed: Seed): boolean {
@@ -149,6 +254,7 @@ function trimSeedToYear(seed: Seed): void {
     if (typeof milestone.at !== "number") return true;
     return milestone.at >= WINDOW_START && milestone.at <= HISTORY_CUTOFF;
   });
+  obeyMilestoneRules(seed);
   const status = seed.stage === "harvest" ? "harvested" : seed.closed || "active";
   seed.stage = stageFromMilestones(status, seed.milestones);
 }

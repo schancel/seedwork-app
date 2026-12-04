@@ -74,7 +74,8 @@ describe("public op caps", () => {
 
   it("refuses a task signup past the cap", () => {
     const source = church();
-    const seed = source.seeds[0];
+    /* A seed has at most one milestone in progress: take one with none, and give it the test milestone. */
+    const seed = source.seeds.find((item) => !item.milestones.some((milestone) => milestone.status === "now"))!;
     seed.milestones.push({ id: "m-test", n: 99, title: "Test", status: "now", tasks: [{ id: "t-test", title: "Test", effort: "easy", goal: 1, unit: "people", done: 0, signups: [] }] });
     const task = seed.milestones.at(-1)!.tasks[0];
     task.signups = Array.from({ length: MAX_SIGNUPS }, (_, i) => ({ id: `in-${i}`, nickname: "A neighbour", at: NOW }));
