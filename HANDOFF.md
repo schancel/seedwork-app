@@ -85,7 +85,25 @@ npm run dev          # predev pulls brain markdown (see below)
 npm run build && npx next start --port 4173   # production build, used by tests and recordings
 npm run test:ux      # Playwright, 36 tests; needs the build; unset TFF_API_KEY is enforced
 ```
-`scripts/pull-brain.mjs` runs before dev/build: it clones `github.com/tylerkstevens/seedwork-brain`, copies `playbook/ tactics/ issues/ civics/ prompts/ lessons/` into `/brain`, and falls back to the shipped `/brain-seed` if the repo is empty or unreachable. (Note: until the brain PR merges, `main` of the brain repo is just a README, so the build uses `brain-seed`.)
+`scripts/pull-brain.mjs` runs before dev/build: it clones `github.com/tylerkstevens/seedwork-brain`, copies `playbook/ tactics/ issues/ civics/ prompts/ lessons/` into `/brain`, and falls back to the shipped `/brain-seed` if the repo is empty or unreachable. (Note: until the brain PR merges, `main` of the brain repo is just a README, so the build uses `brain-seed`.) It does not run on a request. If the refresh itself throws, the build continues with whatever `/brain` is already there.
+
+### Deploy on Vercel
+
+Connect the GitHub repo once at https://vercel.com/account/authentication. After that, Vercel’s Git integration deploys on its own:
+
+- A push to `main` auto-deploys to **production**.
+- A push to any other branch, including `cursor/seedwork-mvp-e1e6`, gets a **preview URL**.
+
+No environment variable is required. With `TFF_API_KEY` unset, every model call uses the saved guide, so the demo works. Never commit or log the key. Optional variables go in the Vercel project (Settings → Environment Variables), server-side only. See `.env.example`.
+
+| Variable | Required | What it does |
+| --- | --- | --- |
+| *(none)* | | Demo mode. Saved guide. No live model. |
+| `TFF_API_KEY` | no | Tokens for Friends key. Server only. |
+| `LLM_MODEL` | no | Model id. Default `glm-5.3`. Used only when the key is set. |
+| `LLM_BASE_URL` | no | OpenAI-compatible base URL. Default `https://gateway.trytokenfactory.dev/v1`. |
+
+Runtime disk: `lib/cache.ts` (church state) and `lib/sign.ts` (church sub-key) write through `lib/writable-json.ts`. When `VERCEL` is set they write only under `/tmp/seedwork`. If that write fails, the value stays in the instance memory and the request still returns. Each serverless instance has its own memory, so this is fine for a read-only demo and not a live shared audience demo. Brain markdown and `demo/history/export.json` are read at runtime and are included in the server bundle (`outputFileTracingIncludes` in `next.config.ts`). Nostr relay publishes already time out and never block the response. `pull-brain` is build-time only.
 
 ### Screenshots and deck assets (regeneration)
 - `ux-screens/` has 375 and 1440 full-page screenshots for every journey (A-Q); `ux-screens/android/` has the 412x915 @2.625 Pixel-style shots used in the deck (`congregant-home.png`, `listening.png`, `seed-story.png`, `plant-goal.png`, `what-happened.png`, `harvest-check.png`, `im-in.png`, `neighbours-strip.png`, `brain.png`, etc.). Regenerate with `npm run build && npx next start --port 4173` then `npx playwright test ux/deck.spec.ts` (writes `ux-screens/android/`).
@@ -93,7 +111,7 @@ npm run test:ux      # Playwright, 36 tests; needs the build; unset TFF_API_KEY 
 - Deck build notes (how each slide's media was prepared, photo credits, known defects) are in `docs/deck/`.
 
 ### Known issues and risks
-- **Vercel deploy risk (found by code reading, not yet tested on Vercel):** `lib/cache.ts` persists church state to `process.cwd()/data/church-cache.json` with unguarded `fs.writeFileSync`. Vercel's serverless filesystem is read-only except `/tmp`, so writes could throw on every API call. Before deploying: write to `os.tmpdir()` (or wrap in try/catch and keep memory-only). Also each serverless instance has its own memory, so state is per instance. Fine for a read-only demo; do not promise a live shared audience demo (decided against anyway).
+- **Vercel state is per instance.** Cache and sub-key writes go to `/tmp` (or memory if that fails) and never crash a request. See **Deploy on Vercel** above. Do not promise a live shared audience demo.
 - Nostr relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort; the screen reads the server cache first, so slow relays never block the demo.
 - Cultivator posts are counter-signed on the server with a church sub-key (`lib/sign.ts`). A later version should use a steward-approved delegation instead of a server-held secret. Public relays plus "anonymous" does not equal safe; do not claim unbreakable anonymity (see red-team Q&A).
 - App headers read "Since 2025" next to the one-year figures. On the slide 8 jump-in screen the small "Neighbours did 4 tasks . Steward did 2" is one seed's count, not the 140/74 total.
@@ -112,7 +130,7 @@ Full per-slide text, speaker notes, sources and photo credits: `docs/pitch/deck-
 3. **Evan reworks his own open and close** in his own mouth (the drafts are recommendations, not his words). Confirm cleaned quotes attributed to him.
 4. **Update the pitch Google Doc** (`14brnLjKBLMNzIvaeE6fPoVFFoVAHnIZY3_dlPLzc2_w`) from v1 to the v2 script in `docs/pitch/script.md` (the doc is still the 12-slide v1).
 5. **Optional: add the "falling into action" line** to slide 8 (see section 8).
-6. **Real Vercel deploy plus an audience QR (last, optional, small footer only).** Blocked on Tyler connecting GitHub to Vercel at https://vercel.com/account/authentication. Fix the cache write path first (see risks). Add `TFF_API_KEY` as a Vercel env var; not required for the demo. No live audience demo and the QR is not the close.
+6. **Real Vercel deploy plus an audience QR (last, optional, small footer only).** The cache write path is guarded (see **Deploy on Vercel**). Still blocked on Tyler connecting GitHub to Vercel at https://vercel.com/account/authentication. `TFF_API_KEY` is optional. No live audience demo and the QR is not the close.
 7. Confirm the pitch slot time and who holds the clock (Signal group).
 
 ## 8. "Falling into action": the one theme with no on-screen line

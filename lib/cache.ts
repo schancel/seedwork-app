@@ -1,8 +1,7 @@
-import fs from "node:fs";
-import path from "node:path";
 import type { Church } from "./domain";
 import { buildDemoChurch, historyStamp } from "./demo-church";
 import { ensureSubkey } from "./sign";
+import { jsonWritePaths, readJson, writeJson } from "./writable-json";
 
 function wakeDue(church: Church, now = Date.now()): boolean {
   let changed = false;
@@ -16,7 +15,7 @@ function wakeDue(church: Church, now = Date.now()): boolean {
   return changed;
 }
 
-const FILE = path.join(process.cwd(), "data", "church-cache.json");
+const PATHS = jsonWritePaths("church-cache.json");
 
 type Bag = { churches: Record<string, Church>; historyStamp?: string };
 
@@ -30,25 +29,28 @@ function fresh(): Bag {
   return { churches: { hills: stamp(buildDemoChurch()) }, historyStamp: historyStamp() };
 }
 
+function savedBag(): Bag | null {
+  const parsed = readJson<Bag>(PATHS);
+  const hills = parsed?.churches?.hills;
+  if (hills && hills.demoVersion === 4 && parsed.historyStamp === historyStamp()) return parsed;
+  return null;
+}
+
 function load(): Bag {
-  const stampNow = historyStamp();
+  const saved = savedBag();
+  if (saved) return saved;
   try {
-    if (fs.existsSync(FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(FILE, "utf8")) as Bag;
-      const hills = parsed?.churches?.hills;
-      if (hills && hills.demoVersion === 4 && parsed.historyStamp === stampNow) return parsed;
-    }
+    const next = fresh();
+    persist(next);
+    return next;
   } catch {
-    /* reseed */
+    /* History file missing or unreadable. Serve an empty bag rather than crashing the request. */
+    return { churches: {}, historyStamp: historyStamp() };
   }
-  const next = fresh();
-  persist(next);
-  return next;
 }
 
 function persist(next: Bag) {
-  fs.mkdirSync(path.dirname(FILE), { recursive: true });
-  fs.writeFileSync(FILE, JSON.stringify(next));
+  writeJson(PATHS, next);
 }
 
 function stamp(church: Church): Church {
@@ -58,15 +60,20 @@ function stamp(church: Church): Church {
 }
 
 export function getChurch(id: string): Church | null {
-  const current = bag();
+  let current = bag();
   if (current.historyStamp !== historyStamp()) {
-    const next = fresh();
-    (globalThis as { __seedwork?: Bag }).__seedwork = next;
-    persist(next);
+    try {
+      const next = fresh();
+      (globalThis as { __seedwork?: Bag }).__seedwork = next;
+      persist(next);
+      current = next;
+    } catch {
+      current = bag();
+    }
   }
-  const found = bag().churches[id];
+  const found = current.churches[id];
   if (!found) return null;
-  if (wakeDue(found)) persist(bag());
+  if (wakeDue(found)) persist(current);
   return structuredClone(found);
 }
 
@@ -76,10 +83,16 @@ export function saveChurch(church: Church) {
 }
 
 export function resetDemo(): Church {
-  const next = fresh();
-  (globalThis as { __seedwork?: Bag }).__seedwork = next;
-  persist(next);
-  return structuredClone(next.churches.hills);
+  try {
+    const next = fresh();
+    (globalThis as { __seedwork?: Bag }).__seedwork = next;
+    persist(next);
+    return structuredClone(next.churches.hills);
+  } catch {
+    const hills = bag().churches.hills;
+    if (hills) return structuredClone(hills);
+    throw new Error("Demo church is unavailable");
+  }
 }
 
 export function publicChurch(church: Church): Church {

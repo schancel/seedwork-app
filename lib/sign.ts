@@ -1,7 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
 import { finalizeEvent, generateSecretKey, getPublicKey, SimplePool } from "nostr-tools";
 import { bytesToHex, hexToBytes } from "nostr-tools/utils";
+import { jsonWritePaths, readJson, writeJson } from "./writable-json";
 
 /**
  * MVP: the server holds a church sub-key and counter-signs cultivator posts.
@@ -10,21 +9,21 @@ import { bytesToHex, hexToBytes } from "nostr-tools/utils";
  */
 type KeyFile = Record<string, { hex: string; pubkey: string }>;
 
-const FILE = path.join(process.cwd(), "data", "subkeys.json");
+const PATHS = jsonWritePaths("subkeys.json");
 const RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net"];
 
+/** Keys generated in this instance, even when every disk write fails. */
+let memory: KeyFile = {};
+
 function read(): KeyFile {
-  try {
-    if (fs.existsSync(FILE)) return JSON.parse(fs.readFileSync(FILE, "utf8")) as KeyFile;
-  } catch {
-    /* fresh */
-  }
-  return {};
+  const parsed = readJson<KeyFile>(PATHS);
+  if (parsed) memory = { ...parsed, ...memory };
+  return memory;
 }
 
 function write(all: KeyFile) {
-  fs.mkdirSync(path.dirname(FILE), { recursive: true });
-  fs.writeFileSync(FILE, JSON.stringify(all));
+  memory = { ...memory, ...all };
+  writeJson(PATHS, memory);
 }
 
 export function ensureSubkey(churchId: string): { pubkey: string } {

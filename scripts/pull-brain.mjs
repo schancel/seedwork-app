@@ -77,4 +77,9 @@ function pull() {
   }
 }
 
-pull();
+try {
+  pull();
+} catch (error) {
+  const message = error instanceof Error ? error.message.split("\n")[0] : "pull failed";
+  console.warn(`[pull-brain] build continues without a refresh (${message})`);
+}

@@ -29,15 +29,25 @@ function parseFrontmatter(raw: string): { data: Record<string, string>; body: st
 function readDir(folder: string): BrainFile[] {
   const dir = path.join(process.cwd(), "brain", folder);
   if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((name) => name.endsWith(".md"))
-    .map((name) => {
+  const files: BrainFile[] = [];
+  let names: string[] = [];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return files;
+  }
+  for (const name of names) {
+    if (!name.endsWith(".md")) continue;
+    try {
       const raw = fs.readFileSync(path.join(dir, name), "utf8");
       const parsed = parseFrontmatter(raw);
       const id = parsed.data.id || name.replace(/\.md$/, "");
-      return { folder, id, raw, data: parsed.data, body: parsed.body };
-    });
+      files.push({ folder, id, raw, data: parsed.data, body: parsed.body });
+    } catch {
+      /* unreadable markdown is skipped; the request still returns */
+    }
+  }
+  return files;
 }
 
 export function loadFolder(folder: (typeof FOLDERS)[number]): BrainFile[] {

@@ -39,16 +39,26 @@ export async function GET(request: Request) {
 function loadCases(): BrainFile[] {
   const dir = path.join(process.cwd(), "brain", "playbook", "examples");
   if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((name) => name.endsWith(".md") && name !== "README.md")
-    .map((name) => {
+  let names: string[] = [];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+  const files: BrainFile[] = [];
+  for (const name of names) {
+    if (!name.endsWith(".md") || name === "README.md") continue;
+    try {
       const raw = fs.readFileSync(path.join(dir, name), "utf8");
       const id = name.replace(/\.md$/, "");
       const titleLine = raw.split("\n").find((line) => line.startsWith("title:")) || raw.split("\n").find((line) => line.startsWith("# "));
       const title = titleLine ? titleLine.replace(/^title:\s*/, "").replace(/^#\s+/, "").replace(/^["']|["']$/g, "") : id;
-      return { folder: "playbook/examples", id, raw, data: { title }, body: raw };
-    });
+      files.push({ folder: "playbook/examples", id, raw, data: { title }, body: raw });
+    } catch {
+      /* skip an unreadable case file */
+    }
+  }
+  return files;
 }
 
 function titleFrom(body: string): string {
