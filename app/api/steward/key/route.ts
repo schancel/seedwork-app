@@ -47,6 +47,9 @@ export async function POST(request: Request) {
   if (body?.op === "restore") {
     const restored = typeof body.mnemonic === "string" ? keyFromMnemonic(body.mnemonic) : null;
     if (!restored) return refuse(request, 400, "badKeyWords");
+    /* Words retired at a handover never come back: that is what makes a handover real. */
+    const current = await loadChurch(churchId);
+    if (current?.retiredKeys?.includes(restored.pubkey)) return refuse(request, 403, "retiredKey");
     await importKey(churchId, restored.key);
     try {
       await mutateChurch(churchId, (church) => {

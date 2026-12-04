@@ -103,3 +103,41 @@ export async function importKey(churchId: string, key: Uint8Array): Promise<void
     .bind(enc, Date.now(), churchId)
     .run();
 }
+
+/**
+ * Handover: a fresh church key, sealed for D1, plus the key it replaces. When public posting is
+ * on, the old key signs one last note naming the new public key, so readers of the public record
+ * can tell that anything the old key signs later is not the church's.
+ */
+export async function rotateChurchKey(churchId: string): Promise<{ pubkey: string; enc: string; oldPubkey: string | null; announce: () => void }> {
+  const old = await readKey(churchId);
+  const fresh = await newChurchKey();
+  const oldPubkey = old ? getPublicKey(old.key) : null;
+  const announce = () => {
+    if (!old?.enabled) return;
+    background(publishWith(old.key, churchId, "handover", `This key was retired at a handover on ${new Date().toISOString().slice(0, 10)}. The church's new key is ${fresh.pubkey}.`));
+  };
+  return { pubkey: fresh.pubkey, enc: fresh.enc, oldPubkey, announce };
+}
+
+async function publishWith(key: Uint8Array, churchId: string, tag: string, text: string): Promise<void> {
+  const event = finalizeEvent(
+    {
+      kind: 1,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [
+        ["t", "seedwork"],
+        ["t", churchId],
+        ["t", tag],
+      ],
+      content: text,
+    },
+    key,
+  );
+  const pool = new SimplePool();
+  try {
+    await Promise.race([Promise.allSettled(pool.publish(RELAYS, event)), new Promise((resolve) => setTimeout(resolve, 5000))]);
+  } finally {
+    pool.close(RELAYS);
+  }
+}
