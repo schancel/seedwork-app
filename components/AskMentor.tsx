@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { apiErrorText, useI18n } from "@/lib/i18n/client";
 
-type Asked = { id: string; body: string; status: "open" | "answered"; answer: string | null; mentorName: string; former: boolean; includedVoices: boolean; createdAt: number; answeredAt: number | null };
+type Asked = { id: string; body: string; status: "open" | "answered"; answer: string | null; mentorName: string; former: boolean; includedVoices: boolean; createdAt: number; answeredAt: number | null; editedAt?: number | null };
 type Data = { mentors: { id: string; name: string }[]; questions: Asked[] };
 
 /** Seed page: ask a linked mentor a question, and read the answers. Inline, no dialog. */
@@ -124,7 +124,9 @@ export function AskMentor({ seedId }: { seedId: string }) {
               <Folded text={question.body} className="mt-1 text-lg" />
               {question.status === "answered" ? (
                 <>
-                  <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-leaf">{t("pastor.ask.answer", { date: when(question.answeredAt ?? question.createdAt) })}</p>
+                  <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-leaf">{t("pastor.ask.answer", { date: when(question.answeredAt ?? question.createdAt) })}
+                    {question.editedAt ? ` · ${t("pastor.ask.edited")}` : ""}
+                  </p>
                   <p className="mt-1 whitespace-pre-wrap text-lg">{question.answer}</p>
                 </>
               ) : (
