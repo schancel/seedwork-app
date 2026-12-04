@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { makeT, requestLocale } from "@/lib/i18n";
 
 /**
  * Cross-site request checks for cookie-signed-in API calls. A POST that carries a
@@ -8,8 +9,10 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 const SESSION = /(?:^|;\s*)(seedwork_steward|seedwork_mentor)=/;
 
-function refuse(status: number, error: string) {
-  return NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+/** `{ error, code }`, the message in the reader's language (seedwork_lang cookie, then Accept-Language). */
+function refuse(request: NextRequest, status: number, code: "crossSite" | "sendJson") {
+  const t = makeT(requestLocale(request));
+  return NextResponse.json({ error: t(`errors.${code}`), code }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 export function middleware(request: NextRequest) {
@@ -25,12 +28,12 @@ export function middleware(request: NextRequest) {
       /* "null" or garbage: refused below */
     }
     const expected = request.headers.get("host") ?? request.nextUrl.host;
-    if (!host || host !== expected) return refuse(403, "That request came from another site.");
+    if (!host || host !== expected) return refuse(request, 403, "crossSite");
   }
 
   if (request.nextUrl.pathname !== "/api/voice") {
     const type = (request.headers.get("content-type") ?? "").toLowerCase();
-    if (!type.startsWith("application/json")) return refuse(415, "Send application/json.");
+    if (!type.startsWith("application/json")) return refuse(request, 415, "sendJson");
   }
   return NextResponse.next();
 }

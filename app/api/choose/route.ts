@@ -1,3 +1,4 @@
+import { refuse } from "@/lib/rate-limit";
 import { requireSteward, validChurchId } from "@/lib/auth";
 import { loadChurch } from "@/lib/store";
 import { chooseTopic } from "@/lib/guidance";
@@ -8,11 +9,11 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { churchId?: string } | null;
-  if (!validChurchId(body?.churchId)) return json({ error: "missing" }, { status: 400 });
+  if (!validChurchId(body?.churchId)) return refuse(request, 400, "missing", { error: "missing" });
   const denied = await requireSteward(request, body.churchId);
   if (denied) return denied;
   const church = await loadChurch(body.churchId);
-  if (!church) return json({ error: "missing" }, { status: 400 });
+  if (!church) return refuse(request, 400, "missing", { error: "missing" });
   const cached = chooseTopic(church);
   const live = await completeJson(
     "chat",

@@ -1,3 +1,4 @@
+import { refuse } from "@/lib/rate-limit";
 import { requireSteward, stewardOf, validChurchId } from "@/lib/auth";
 import { neighbourView } from "@/lib/neighbour";
 import { DEMO_CHURCH_ID, loadChurch, resetDemo } from "@/lib/store";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const church = validChurchId(id) ? await loadChurch(id) : null;
-  if (!church) return json({ error: "unknown" }, { status: 404 });
+  if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
   const asNeighbour = new URL(request.url).searchParams.get("view") === "neighbour";
   const full = !asNeighbour && (await stewardOf(request)) === church.id;
   return json(full ? church : neighbourView(church));
@@ -21,12 +22,12 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 /** Steward only: `{ reset: true }` rebuilds the demo church. */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  if (!validChurchId(id)) return json({ error: "unknown" }, { status: 404 });
+  if (!validChurchId(id)) return refuse(request, 404, "unknown", { error: "unknown" });
   const denied = await requireSteward(request, id);
   if (denied) return denied;
   const body = (await request.json().catch(() => null)) as { reset?: boolean } | null;
   if (id === DEMO_CHURCH_ID && body?.reset) return json(await resetDemo());
   const church = await loadChurch(id);
-  if (!church) return json({ error: "unknown" }, { status: 404 });
+  if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
   return json(church);
 }

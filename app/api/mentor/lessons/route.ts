@@ -1,3 +1,4 @@
+import { refuse } from "@/lib/rate-limit";
 import { mentorOf, stewardOf } from "@/lib/auth";
 import { keptLessons } from "@/lib/mentor-store";
 import { loadChurch } from "@/lib/store";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const mentor = await mentorOf(request);
   const churchId = mentor ? null : await stewardOf(request);
-  if (!mentor && !churchId) return json({ error: "sign in" }, { status: 401 });
+  if (!mentor && !churchId) return refuse(request, 401, "signIn", { error: "sign in" });
   const rows = await keptLessons(mentor ? { mentorId: mentor.id } : { churchId: churchId! });
   const names = new Map<string, string>();
   for (const row of rows) {

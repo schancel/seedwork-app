@@ -1,4 +1,5 @@
 import { cf } from "./cf";
+import { makeT, requestLocale, tEn, type MessageKey, type Vars } from "./i18n";
 
 /** Every Workers Rate Limiting binding in wrangler.jsonc. */
 type Limiter = "LOGIN_LIMIT" | "LOGIN_ID_LIMIT" | "VOICE_LIMIT" | "VOICE_CHURCH_LIMIT" | "SEED_IP_LIMIT" | "SEED_CHURCH_LIMIT" | "QUESTION_LIMIT" | "PASSPHRASE_LIMIT" | "MODEL_LIMIT";
@@ -30,6 +31,22 @@ export async function allow(limiter: Limiter, key: string): Promise<boolean> {
   }
 }
 
-export function tooMany(): Response {
-  return Response.json({ error: "Too many tries. Wait a minute and try again." }, { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
+/**
+ * An API refusal: `{ error, code }`. The client translates `code` (errors.<code>); `error` is the
+ * message in the reader's language (seedwork_lang cookie, then Accept-Language), unless `error`
+ * is given: machine codes ("sign in", "unknown", …) keep their old value for compatibility.
+ */
+export function refuse(
+  request: Request | null,
+  status: number,
+  code: string,
+  options: { vars?: Vars; error?: string; headers?: Record<string, string> } = {},
+): Response {
+  const t = request ? makeT(requestLocale(request)) : tEn;
+  const error = options.error ?? t(`errors.${code}` as MessageKey, options.vars);
+  return Response.json({ error, code }, { status, headers: { "Cache-Control": "no-store", ...options.headers } });
+}
+
+export function tooMany(request: Request | null = null): Response {
+  return refuse(request, 429, "tooManyTries", { headers: { "Retry-After": "60" } });
 }

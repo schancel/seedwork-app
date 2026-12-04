@@ -2,4 +2,48 @@
 /** chiShona: errors. Glossary and register: docs/i18n/README.md. */
 import type { errors as en } from "../en/errors";
 
-export const errors = {} satisfies Partial<Record<keyof typeof en, string>>;
+export const errors = {
+  "errors.tooManyTries": "Mwaedza kakawandisa. Mira kweminiti, wozoedza zvakare.",
+  "errors.crossSite": "Chikumbiro ichi chabva pane imwe saiti.",
+  "errors.sendJson": "Tumira application/json.",
+  "errors.sendProtobuf": "Tumira application/x-protobuf.",
+
+  "errors.wrongChurchLogin": "Kodhi yechechi kana pasiwedhi hazvina kunaka.",
+  "errors.wrongMentorLogin": "Zita remupi wezano kana pasiwedhi hazvina kunaka.",
+  "errors.signIn": "Pinda zvakare kuti uite izvozvo.",
+  "errors.forbidden": "Izvozvo ndezveimwe chechi.",
+  "errors.missing": "Pane chasara. Edza zvakare.",
+  "errors.op": "Seedwork haina kunzwisisa zvekuita nazvo.",
+  "errors.unknown": "Izvozvo hazvichipo.",
+  "errors.busy": "Mumwe munhu achengetedza panguva imwe chete. Edza zvakare.",
+  "errors.seed": "Basa iroro harichipo.",
+  "errors.topic": "Nyaya iyoyo haichipo.",
+  "errors.milestone": "Hapana danho rakamirira izvozvo.",
+  "errors.task": "Chekuita ichocho chapera kana kuti hachichipo.",
+  "errors.taskFull": "Chekuita ichi chazara mazita. Tatenda.",
+  "errors.helpersFull": "Basa iri razara vabatsiri. Tatenda.",
+  "errors.tooLarge": "Izvi zvakarebesa kutumira.",
+
+  "errors.badInviteCode": "Kodhi iyoyo haina kunaka, yakatoshandiswa, kana kuti yapfuura mazuva 7.",
+  "errors.writeAnswer": "Tanga wanyora mhinduro.",
+  "errors.answerFirst": "Tanga wapindura.",
+  "errors.keepFirst": "Tanga wati mhinduro yakakodzera kuchengetwa.",
+  "errors.lessonTitle": "Ipa chidzidzo musoro mupfupi.",
+  "errors.writeQuestion": "Tanga wanyora mubvunzo.",
+  "errors.chooseMentor": "Sarudza mupi wezano.",
+  "errors.inviteMentorFirst": "Tanga wakoka mupi wezano.",
+
+  "errors.passphraseShort": "Shandisa mavara {min} kana kupfuura.",
+  "errors.currentPassphraseWrong": "Pasiwedhi yauri kushandisa parizvino haina kunaka.",
+  "errors.passphraseWrong": "Pasiwedhi haina kunaka.",
+  "errors.noKey": "Chechi iyi haisati yava nekiyi.",
+  "errors.badKeyWords": "Aya haasi mashoko 24 ekiyi akarurama.",
+
+  "errors.churchNotOpen": "Link yechechi iyoyo haina kuvhurwa.",
+  "errors.photoTooLarge": "Mufananidzo iwoyo wakakurisa.",
+  "errors.unreadable": "Shoko iroro harina kuverengeka.",
+  "errors.textTooLong": "Ita kuti rive pasi pemavara {max}.",
+  "errors.photoType": "Tumira mufananidzo weJPEG, PNG, WebP kana HEIC.",
+  "errors.photoJpegOnly": "Mifananidzo yeJPEG chete ndiyo inogona kugadzirwa parizvino.",
+  "errors.photoUnreadable": "Mufananidzo uyu hauna kuverengeka.",
+} satisfies Partial<Record<keyof typeof en, string>>;
