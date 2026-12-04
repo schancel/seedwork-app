@@ -1,6 +1,6 @@
 "use client";
 
-import { liveCauses, pareto, percent, placeCluster, knownPlaces, type CauseRow } from "@/lib/cause-core";
+import { pareto, percent, placeCluster, knownPlaces, type CauseRow } from "@/lib/cause-core";
 import { groupedQuotes, isClosed, spoken, type Cause, type Church, type Voice } from "@/lib/domain";
 import { topicTitle } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
@@ -79,11 +79,10 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
     setNameError(result.status === 400 ? t("errors.causePlace") : t("pastor.causes.failed"));
   }
 
-  /* Places with at least two reports in the last 30 days that no listed cause already covers. */
-  const covered = new Set(liveCauses(church).map((cause) => cause.place));
+  /* Places with at least two reports in the last 30 days: the brain can look across their topics. */
   const places = knownPlaces(church)
     .map((at) => ({ at, count: placeCluster(church, at, now).length }))
-    .filter((item) => item.count >= 2 && !covered.has(item.at))
+    .filter((item) => item.count >= 2)
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
 
@@ -95,9 +94,8 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
         <h2 id="causes-title" className="text-sm font-semibold uppercase tracking-widest text-leaf">
           {t("pastor.causes.title")}
         </h2>
-        {church.simulated ? <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber-900">{t("pastor.map.simulated")}</span> : null}
+        {church.simulated ? <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber-900">{t("pastor.causes.simulatedTag")}</span> : null}
       </div>
-      {church.simulated ? <p className="mt-1 text-sm text-ink/60">{t("pastor.causes.simulated")}</p> : null}
       {view.confirmed.length ? (
         <>
           <p className="mt-2 text-xl font-semibold leading-snug">{t("pastor.causes.headline", { count: view.confirmed.length, percent: percent(view.share) })}</p>
@@ -127,11 +125,11 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
           </ol>
         </>
       ) : (
-        <p className="mt-2 text-lg">{t("pastor.causes.empty")}</p>
+        <p className="mt-1 text-lg leading-snug">{t("pastor.causes.empty")}</p>
       )}
 
       {view.proposed.length ? (
-        <div className="mt-5">
+        <div className="mt-4">
           <h3 className="text-base font-semibold">{t("pastor.causes.possibleTitle")}</h3>
           <ul className="mt-2 space-y-4">
             {proposed.map((row) => (
@@ -178,6 +176,7 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
         </p>
       ) : null}
 
+      {church.simulated ? <p className="mt-4 text-sm text-ink/60">{t("pastor.causes.simulated")}</p> : null}
       <div className="mt-4">
         {naming ? (
           <div className="rounded-2xl bg-sage/40 p-4">
@@ -239,7 +238,7 @@ function Possible({
         {cause.healthRisk ? <span className="ml-2 rounded-full bg-sage px-2 py-0.5 font-semibold text-ink">{t("pastor.causes.healthRisk")}</span> : null}
       </p>
       {quotes.length ? (
-        <ul className="mt-1 space-y-1 text-base text-ink/90">
+        <ul className="mt-1 space-y-0.5 text-base leading-snug text-ink/90">
           {quotes.map(({ voice }) => (
             <li key={voice.id} className="break-words">“{spoken(voice.text)}”</li>
           ))}

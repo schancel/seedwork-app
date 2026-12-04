@@ -280,6 +280,7 @@ export const pastor = {
   "pastor.causes.title": "Zvingave zviri kumashure kwazvo",
   "pastor.causes.headline": "{count, plural, one {Chikonzero ichi # chingangoita chinotsanangura {percent}% yezvakataurwa nevavakidzani mumazuva 30 apfuura.} other {Zvikonzero izvi # zvingangoita zvinotsanangura {percent}% yezvakataurwa nevavakidzani mumazuva 30 apfuura.}}",
   "pastor.causes.empty": "Hapana chikonzero chingangoita parizvino. Kana mabvuma chimwe, chinoratidzwa pano.",
+  "pastor.causes.simulatedTag": "Zvemuedzo (hazvisi zvechokwadi)",
   "pastor.causes.simulated": "Zvemuedzo (hazvisi zvechokwadi): zvakavakwa kubva panhoroondo yemuedzo.",
   "pastor.causes.healthRisk": "Njodzi kuutano",
   "pastor.causes.start": "Tangai basa",

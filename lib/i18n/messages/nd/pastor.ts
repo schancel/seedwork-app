@@ -280,6 +280,7 @@ export const pastor = {
   "pastor.causes.title": "Okungaba ngemuva kwakho",
   "pastor.causes.headline": "{count, plural, one {Le mbangela # engaba khona ichaza {percent}% yalokho okuphakanyiswe ngomakhelwane ensukwini ezingu-30 ezedlulileyo.} other {Lezi zimbangela # ezingaba khona zichaza {percent}% yalokho okuphakanyiswe ngomakhelwane ensukwini ezingu-30 ezedlulileyo.}}",
   "pastor.causes.empty": "Akukabi lembangela engaba khona. Nxa uvuma eyodwa, izabonakala lapha.",
+  "pastor.causes.simulatedTag": "Okokuhlola (akusikho okweqiniso)",
   "pastor.causes.simulated": "Okokuhlola (akusikho okweqiniso): kwakhiwe kusukela emlandweni wesibonelo.",
   "pastor.causes.healthRisk": "Ingozi empilweni",
   "pastor.causes.start": "Qala umsebenzi",

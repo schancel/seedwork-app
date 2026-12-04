@@ -294,6 +294,7 @@ export const pastor = {
   "pastor.causes.title": "What may lie behind it",
   "pastor.causes.headline": "{count, plural, one {This # likely cause explains {percent}% of what neighbours raised in the last 30 days.} other {These # likely causes explain {percent}% of what neighbours raised in the last 30 days.}}",
   "pastor.causes.empty": "No likely causes yet. When you confirm one, it shows here.",
+  "pastor.causes.simulatedTag": "Simulated",
   "pastor.causes.simulated": "Simulated: built from the demo history, not real reports.",
   "pastor.causes.healthRisk": "Health risk",
   "pastor.causes.start": "Start the work",
