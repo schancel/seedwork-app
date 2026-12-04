@@ -5,6 +5,7 @@ import { QUIET_DAYS } from "@/lib/mentor";
 import { apiErrorText, useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n";
 import Link from "next/link";
+import { percent } from "@/lib/cause-core";
 import { useState } from "react";
 
 export default function MentorPage() {
@@ -109,6 +110,7 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
               <p className="mt-2 text-lg">{t("mentor.home.none")}</p>
             )}
             <p className="mt-1 text-sm text-ink/60">{t("mentor.home.inAll", { count: church.voices90 })}</p>
+            {church.confirmedCauses ? <p className="mt-1 text-sm text-ink/60">{t("mentor.home.causes", { count: church.confirmedCauses, percent: percent(church.explainedShare30) })}</p> : null}
             <h3 className="mt-5 text-sm font-semibold uppercase tracking-widest text-leaf">{t("mentor.home.seeds")}</h3>
             <ul className="mt-2 flex flex-wrap gap-2">
               {STAGES.filter((stage) => church.seedsByStage[stage.key] > 0).map((stage) => (

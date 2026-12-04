@@ -2,6 +2,8 @@ import { isClosed, outcomeCopy, type Church, type Outcome, type Seed } from "./d
 import { goalFromLine } from "./harvest-goal";
 import { newId } from "./ids";
 import { OTHER_TOPIC } from "./topics";
+import { causeType, voiceSaid } from "./causes";
+import { namesPlace } from "./voice-receipt";
 import { approveMilestone, currentMilestone, dropProposals, freshPlan, joinTask, recordOutcome } from "./milestones";
 
 /**
@@ -31,6 +33,8 @@ export type SeedBody = {
   whatsapp?: string;
   kind?: "posted" | "help";
   taskId?: string;
+  /** plant: start the work from a confirmed cause (C12). */
+  causeId?: string;
 };
 
 export type OpResult = { fields: Record<string, unknown>; note?: { tag: string; text: string } };
@@ -68,14 +72,24 @@ function findSeed(church: Church, body: SeedBody): Seed {
   return seed;
 }
 
+function commonTopic(church: Church, causeId: string): string | undefined {
+  const counts = new Map<string, number>();
+  for (const voice of church.voices) if (voice.causeId === causeId) counts.set(voice.topicId, (counts.get(voice.topicId) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 function outcomeOf(value: unknown): Outcome {
   return value === "worked" || value === "didnt" || value === "partly" ? value : "partly";
 }
 
 const plant: Handler = (church, body) => {
-  const topic = body.topicId === OTHER_TOPIC.id ? OTHER_TOPIC : (church.topics.find((item) => item.id === body.topicId) ?? church.topics[0]);
+  const cause = body.causeId ? church.causes?.find((item) => item.id === body.causeId) : undefined;
+  if (body.causeId && cause?.status !== "confirmed") throw new OpError(400, "cause", "cause");
+  /* A seed still needs one topic: from a cause, the most common topic among its linked voices. */
+  const topicId = cause ? (commonTopic(church, cause.id) ?? body.topicId) : body.topicId;
+  const topic = topicId === OTHER_TOPIC.id ? OTHER_TOPIC : (church.topics.find((item) => item.id === topicId) ?? church.topics[0]);
   if (!topic) throw new OpError(400, "topic");
-  const winLine = clip(body.winLine || body.goal?.line, 400);
+  const winLine = clip(body.winLine || body.goal?.line, 400) || (cause ? causeType(cause.typeId)?.harvestWhen ?? "" : "");
   const shaped = goalFromLine(topic.id, winLine || topic.title);
   const goal = {
     who: clip(body.goal?.who, 400) || shaped.who,
@@ -89,8 +103,9 @@ const plant: Handler = (church, body) => {
   const seed: Seed = {
     id,
     topicId: topic.id,
-    name: clip(body.name, 200) || topic.title,
-    summary: goal.line,
+    name: clip(body.name, 200) || cause?.name || topic.title,
+    /* "{place}. " so seedPlace reads the place back and the round-1 place gate holds (C12). */
+    summary: cause ? `${cause.place}. ${goal.line}` : goal.line,
     winLine: goal.line,
     goal,
     stage: "seed",
@@ -98,9 +113,16 @@ const plant: Handler = (church, body) => {
     helpers: [],
     history: [{ id: newId("planted"), at: now, kind: "planted", text: `Planted. Harvest when: ${winLine || topic.title}.` }],
     milestones: freshPlan(id, now),
+    causeId: cause?.id,
     createdAt: now,
   };
   church.seeds.unshift(seed);
+  if (cause) {
+    /* Linked voices that name the place join the work (C12, reviser A's stricter form). */
+    for (const voice of church.voices) {
+      if (voice.causeId === cause.id && !voice.seedId && namesPlace(voiceSaid(voice), cause.place)) voice.seedId = seed.id;
+    }
+  }
   const link = `/c/${church.id}/seed/${seed.id}`;
   return {
     fields: { seedId: seed.id, draft: `${church.name} planted “${seed.name}”. Add your voice: ${link}` },
