@@ -90,7 +90,10 @@
   // Set to "0" before any real church uses this deployment.
   "vars": {
     "SHOW_DEMO_CREDENTIALS": "1",
-    "DEMO_MENTOR_ID": "demo-mentor"
+    "DEMO_MENTOR_ID": "demo-mentor",
+    // Companion model: xAI (OpenAI-compatible). The key is the TFF_API_KEY secret.
+    "LLM_BASE_URL": "https://api.x.ai/v1",
+    "LLM_MODEL": "grok-4.7"
   },
   "observability": {
     "enabled": true
