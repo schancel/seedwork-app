@@ -1,11 +1,12 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  outputFileTracingIncludes: {
-    "/**": ["./brain/**/*", "./demo/history/export.json"],
-  },
 };
 
 export default nextConfig;
+
+// Lets `next dev` reach the D1, R2 and Images bindings through getCloudflareContext().
+initOpenNextCloudflareForDev();

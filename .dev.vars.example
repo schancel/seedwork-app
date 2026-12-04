@@ -1,0 +1,14 @@
+# Copy to .dev.vars for `npm run preview` (wrangler). Never commit .dev.vars.
+# In production set each with `npx wrangler secret put NAME`.
+
+# Signs the steward session cookie. Any long random string.
+SESSION_SECRET=change-me-to-a-long-random-string
+# Encrypts each church's Nostr key at rest (AES-GCM). Changing it makes stored keys unreadable.
+KEY_ENC_SECRET=change-me-to-another-long-random-string
+# Passphrase for the "hills" demo steward, set when the demo row is first seeded.
+DEMO_STEWARD_PASSPHRASE=change-me
+
+# Optional. Tokens for Friends gateway. Leave empty to use the saved guide.
+TFF_API_KEY=
+LLM_MODEL=glm-5.3
+LLM_BASE_URL=https://gateway.trytokenfactory.dev/v1
