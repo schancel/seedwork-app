@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, Field, Shell, fieldClass } from "@/components/ui";
+import { Button, Flow, fieldClass } from "@/components/ui";
 import { restoreChurch } from "@/lib/store";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,64 +11,51 @@ export default function RestorePage() {
   const [churchName, setChurchName] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function onFile(file: File | undefined) {
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const data = JSON.parse(text) as { phrase?: string; churchName?: string; displayName?: string };
-      if (data.phrase) setPhrase(data.phrase);
-      if (data.churchName) setChurchName(data.churchName);
-      if (data.displayName) setDisplayName(data.displayName);
-      setError("");
-    } catch {
-      setError("That file could not be read. Paste the 12 words instead.");
-    }
-  }
-
-  async function onRestore() {
-    setBusy(true);
-    setError("");
-    const profile = await restoreChurch(phrase, churchName, displayName);
-    setBusy(false);
-    if (!profile) {
-      setError("Those words were not recognised. Check the spelling and the number of words.");
-      return;
-    }
-    if (!profile.churchName || !profile.displayName) {
-      setError("Add the church name and your name, then restore again.");
-      return;
-    }
-    router.push("/pastor");
-  }
 
   return (
-    <Shell>
-      <h1 className="font-serif text-3xl">Bring a church back</h1>
-      <Card className="mt-4 space-y-4">
-        <Field label="Backup file">
+    <Flow step={0} back="/">
+      <h1 className="font-serif text-4xl leading-tight">Bring a church back</h1>
+      <p className="mt-4 text-lg">Paste the 12 words.</p>
+      <div className="mt-8 grid gap-3">
+        <textarea className={`${fieldClass} min-h-24`} value={phrase} onChange={(event) => setPhrase(event.target.value)} />
+        <input className={fieldClass} placeholder="Church name" value={churchName} onChange={(event) => setChurchName(event.target.value)} />
+        <input className={fieldClass} placeholder="Your name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+        <label className="text-sm font-semibold text-moss">
+          Or choose a backup file
           <input
-            className="block w-full text-sm"
+            className="sr-only"
             type="file"
             accept="application/json,.json"
-            onChange={(event) => void onFile(event.target.files?.[0])}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              void file.text().then((text) => {
+                const data = JSON.parse(text) as { phrase?: string; churchName?: string; displayName?: string };
+                if (data.phrase) setPhrase(data.phrase);
+                if (data.churchName) setChurchName(data.churchName);
+                if (data.displayName) setDisplayName(data.displayName);
+              }).catch(() => setError("That file could not be read."));
+            }}
           />
-        </Field>
-        <Field label="Or the 12 words" hint="Lower case is fine. The order matters.">
-          <textarea className={`${fieldClass} min-h-28`} value={phrase} onChange={(event) => setPhrase(event.target.value)} />
-        </Field>
-        <Field label="Church name">
-          <input className={fieldClass} value={churchName} onChange={(event) => setChurchName(event.target.value)} />
-        </Field>
-        <Field label="Your name">
-          <input className={fieldClass} value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
-        </Field>
-        {error ? <p className="text-sm text-clay">{error}</p> : null}
-        <Button disabled={busy} onClick={() => void onRestore()}>
-          {busy ? "Restoring…" : "Restore"}
+        </label>
+      </div>
+      {error ? <p className="mt-3 text-sm text-clay">{error}</p> : null}
+      <div className="mt-auto pt-8">
+        <Button
+          className="w-full"
+          onClick={() => {
+            void restoreChurch(phrase, churchName, displayName).then((profile) => {
+              if (!profile) {
+                setError("Those words were not recognised.");
+                return;
+              }
+              router.push("/pastor");
+            });
+          }}
+        >
+          Restore
         </Button>
-      </Card>
-    </Shell>
+      </div>
+    </Flow>
   );
 }

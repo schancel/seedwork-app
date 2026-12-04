@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Logo } from "./Logo";
-import { STEPS } from "@/lib/types";
+
+const SHORT = ["Hurt", "Map", "Gap", "Choose", "Act", "Record"] as const;
 
 export function Button({
   variant = "primary",
@@ -70,14 +71,11 @@ export function Shell({
       <a href="#main" className="sr-only focus:not-sr-only focus:m-2 focus:inline-block focus:rounded-xl focus:bg-paper focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <header className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4">
+      <header className="mx-auto flex max-w-xl items-center gap-3 px-5 py-4">
         <Link href="/" className="rounded-2xl" aria-label="Seedwork home">
-          <Logo />
+          <Logo size={36} />
         </Link>
-        <div>
-          <div className="font-serif text-xl leading-none">Seedwork</div>
-          <div className="text-sm text-ink/70">One church. Real change.</div>
-        </div>
+        <div className="font-serif text-xl leading-none">Seedwork</div>
       </header>
       <main id="main" className={`mx-auto px-4 pb-20 ${wide ? "max-w-5xl" : "max-w-xl"}`}>
         {children}
@@ -86,22 +84,55 @@ export function Shell({
   );
 }
 
-export function Stepper({ current }: { current: number }) {
+export function StepDots({ current }: { current: number }) {
   return (
-    <ol className="flex gap-2 overflow-x-auto pb-1" aria-label="The six movements">
-      {STEPS.map((step, index) => {
-        const on = index === current;
-        return (
+    <div className="min-w-0 flex-1">
+      <ol className="flex gap-1.5" aria-label="Progress">
+        {SHORT.map((label, index) => (
           <li
-            key={step}
-            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-moss text-paper" : "bg-paper text-ink/70 border border-line"}`}
-            aria-current={on ? "step" : undefined}
+            key={label}
+            aria-current={index === current ? "step" : undefined}
+            className={`h-2 flex-1 rounded-full ${index === current ? "bg-moss" : index < current ? "bg-moss/40" : "bg-line"}`}
           >
-            {index + 1}. {step}
+            <span className="sr-only">{label}</span>
           </li>
-        );
-      })}
-    </ol>
+        ))}
+      </ol>
+      <p className="mt-1 text-center text-xs font-semibold text-moss">{SHORT[current]}</p>
+    </div>
+  );
+}
+
+export function Flow({
+  step,
+  back,
+  children,
+}: {
+  step: number;
+  back?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:m-2 focus:inline-block focus:rounded-xl focus:bg-paper focus:px-3 focus:py-2">
+        Skip to content
+      </a>
+      <header className="mx-auto flex max-w-md items-center gap-3 px-5 pt-4">
+        {back ? (
+          <Link href={back} className="min-h-11 shrink-0 text-sm font-semibold text-moss">
+            Back
+          </Link>
+        ) : (
+          <Link href="/" aria-label="Seedwork home" className="shrink-0">
+            <Logo size={32} />
+          </Link>
+        )}
+        <StepDots current={step} />
+      </header>
+      <main id="main" className="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-md flex-col px-5 pb-8 pt-8">
+        {children}
+      </main>
+    </div>
   );
 }
 
@@ -133,27 +164,3 @@ export function Loading({ label = "Opening Seedwork" }: { label?: string }) {
   );
 }
 
-export function PastorBar({ current }: { current: "home" | "map" | "campaigns" }) {
-  const items = [
-    ["home", "/pastor", "Listen"],
-    ["map", "/pastor/map", "Map"],
-    ["campaigns", "/pastor/campaigns", "Responses"],
-  ] as const;
-  return (
-    <nav
-      className="fixed bottom-3 left-1/2 z-10 flex w-[min(36rem,calc(100%-1.5rem))] -translate-x-1/2 gap-2 rounded-full border border-line bg-paper/95 p-1 shadow-card backdrop-blur md:static md:mx-auto md:mt-8 md:w-full md:max-w-xl md:translate-x-0"
-      aria-label="Pastor"
-    >
-      {items.map(([id, href, label]) => (
-        <Link
-          key={id}
-          href={href}
-          className={`min-h-11 flex-1 rounded-full px-3 py-2 text-center text-sm font-semibold ${current === id ? "bg-moss text-paper" : "text-ink"}`}
-          aria-current={current === id ? "page" : undefined}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
-}

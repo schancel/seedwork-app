@@ -8,10 +8,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 const ForceGraph = dynamic(() => import("react-force-graph-2d"), { ssr: false });
 
 const SHORT: Record<string, string> = {
-  "clinic-medicines": "Clinic medicines",
+  "clinic-medicines": "Clinic",
   water: "Water",
-  "school-fees": "School fees",
-  roads: "The road",
+  "school-fees": "School",
+  roads: "Road",
 };
 
 type GNode = {
@@ -30,10 +30,12 @@ export function NodeMap({
   nodes,
   posts,
   onOpen,
+  bare = false,
 }: {
   nodes: ProblemNode[];
   posts: Post[];
   onOpen: (id: string) => void;
+  bare?: boolean;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const graphRef = useRef<{ zoomToFit?: (ms?: number, px?: number) => void } | undefined>(undefined);
@@ -88,9 +90,14 @@ export function NodeMap({
     return { nodes: gnodes, links };
   }, [nodes, posts]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => graphRef.current?.zoomToFit?.(200, 72), 700);
+    return () => window.clearTimeout(timer);
+  }, [size.width, size.height, nodes.length]);
+
   return (
-    <div>
-      <div ref={wrap} className="overflow-hidden rounded-3xl border border-line bg-paper">
+    <div className={bare ? "h-full" : undefined}>
+      <div ref={wrap} className={bare ? "h-full min-h-48 overflow-hidden" : "overflow-hidden rounded-3xl border border-line bg-paper"}>
         <ForceGraph
           ref={graphRef as never}
           graphData={data}
@@ -99,13 +106,13 @@ export function NodeMap({
           backgroundColor="#FFFBF4"
           cooldownTicks={120}
           d3VelocityDecay={0.32}
-          onEngineStop={() => graphRef.current?.zoomToFit?.(400, 48)}
+          onEngineStop={() => graphRef.current?.zoomToFit?.(400, 72)}
           linkColor={() => "rgba(30,107,69,0.28)"}
           linkWidth={1}
           onNodeClick={(node) => {
             const item = node as GNode;
             setPicked(item);
-            if (item.kind === "problem" && item.problemId) onOpen(item.problemId);
+            if (!bare && item.kind === "problem" && item.problemId) onOpen(item.problemId);
           }}
           nodePointerAreaPaint={(node, color, ctx) => {
             const item = node as GNode;
@@ -139,14 +146,13 @@ export function NodeMap({
           nodeLabel={() => ""}
         />
       </div>
-      {picked?.kind === "voice" ? (
+      {bare ? null : picked?.kind === "voice" ? (
         <div className="mt-3 rounded-2xl border border-line bg-paper p-4">
           <div className="text-sm font-semibold text-moss">{picked.name}</div>
           <p className="mt-1 leading-relaxed">{picked.text}</p>
         </div>
-      ) : (
-        <p className="mt-3 text-sm text-ink/70">Tap a large mark to open that problem. Tap a small mark to read one voice.</p>
-      )}
+      ) : null}
+      {bare ? null : (
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {nodes.map((node) => {
           const count = posts.filter((post) => post.nodeId === node.id).length;
@@ -164,6 +170,7 @@ export function NodeMap({
           );
         })}
       </ul>
+      )}
     </div>
   );
 }

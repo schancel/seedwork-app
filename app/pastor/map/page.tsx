@@ -1,31 +1,31 @@
 "use client";
 
 import { NodeMap } from "@/components/NodeMap";
-import { Loading, PastorBar, Shell, Stepper } from "@/components/ui";
+import { Flow, Loading } from "@/components/ui";
 import { churchOf, useSeedwork } from "@/lib/store";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function MapPage() {
-  const router = useRouter();
   const app = useSeedwork();
   const bucket = churchOf(app.churches, app.profile?.churchId);
   if (!app.ready) return <Loading />;
-  if (!app.profile || !bucket) return <Loading label="No church on this phone" />;
+  if (!app.profile || !bucket) {
+    return (
+      <Flow step={1} back="/">
+        <h1 className="font-serif text-4xl">No church on this phone.</h1>
+      </Flow>
+    );
+  }
 
   return (
-    <Shell wide>
-      <div className="space-y-4">
-        <Stepper current={1} />
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-moss">See the links</p>
-          <h1 className="font-serif text-4xl">Every voice, and the hurt it belongs to</h1>
-          <p className="mt-2 max-w-2xl text-ink/75">
-            Large marks are problems. Small marks are people. The companion grouped them. It does not tell you what to do.
-          </p>
-        </div>
-        <NodeMap nodes={bucket.nodes} posts={bucket.posts} onOpen={(id) => router.push(`/pastor/problem/${id}`)} />
-        <PastorBar current="map" />
+    <Flow step={1} back="/">
+      <h1 className="shrink-0 font-serif text-4xl leading-tight">{bucket.churchName}</h1>
+      <div className="mt-4 min-h-0 flex-1">
+        <NodeMap bare nodes={bucket.nodes} posts={bucket.posts} onOpen={() => undefined} />
       </div>
-    </Shell>
+      <Link href="/pastor/voices" className="mt-4 inline-flex min-h-14 w-full shrink-0 items-center justify-center rounded-2xl bg-moss px-4 text-center text-base font-semibold text-paper">
+        See what your people are saying
+      </Link>
+    </Flow>
   );
 }

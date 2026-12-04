@@ -1,19 +1,17 @@
 "use client";
 
-import { Button, Card, Loading, Shell, Stepper, fieldClass } from "@/components/ui";
+import { Button, Flow, Loading, fieldClass } from "@/components/ui";
 import { postJson } from "@/lib/client";
-import { outcomeLabel } from "@/lib/format";
 import { slightlyBigger } from "@/lib/next-step";
 import { chooseTactic, churchOf, saveLesson, setFocusStep, useSeedwork } from "@/lib/store";
-import type { Outcome, Tactic } from "@/lib/types";
-import Link from "next/link";
+import type { Outcome } from "@/lib/types";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-const OUTCOMES: { id: Outcome; label: string; hint: string }[] = [
-  { id: "worked", label: "It worked", hint: "Something real changed." },
-  { id: "partly", label: "Partly", hint: "A piece moved. A piece did not." },
-  { id: "didnt", label: "It did not", hint: "This path did not help." },
+const OUTCOMES: { id: Outcome; label: string }[] = [
+  { id: "worked", label: "It worked" },
+  { id: "partly", label: "Partly" },
+  { id: "didnt", label: "It did not" },
 ];
 
 export default function RecordPage() {
@@ -23,196 +21,114 @@ export default function RecordPage() {
   const bucket = churchOf(app.churches, app.profile?.churchId);
   const campaign = bucket?.campaigns.find((item) => item.id === params.campaignId);
   const node = bucket?.nodes.find((item) => item.id === campaign?.nodeId);
-  const [tactics, setTactics] = useState<Tactic[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [note, setNote] = useState("");
-  const [questions, setQuestions] = useState<string[]>([]);
-  const [answers, setAnswers] = useState<string[]>(["", ""]);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
   const [summary, setSummary] = useState("");
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    void fetch("/api/tactics")
-      .then((response) => response.json())
-      .then((data: { tactics?: Tactic[] }) => setTactics(data.tactics ?? []))
-      .catch(() => setTactics([]));
-  }, []);
 
   if (!app.ready) return <Loading />;
   if (!app.profile || !bucket || !campaign || !node) {
     return (
-      <Shell>
-        <Link href="/pastor/campaigns" className="font-semibold text-moss underline">
-          Back
-        </Link>
-      </Shell>
+      <Flow step={5} back="/pastor">
+        <h1 className="font-serif text-4xl">Nothing to record.</h1>
+      </Flow>
     );
   }
 
-  const tactic = tactics.find((item) => item.id === campaign.tacticId);
-  const others = tactics.filter((item) => item.id !== campaign.tacticId);
   const churchId = app.profile.churchId;
+  const next = slightlyBigger(campaign.tacticId, `/pastor/problem/${node.id}/campaign`);
 
-  async function ask(next: Outcome) {
-    setOutcome(next);
-    setSummary("");
+  async function choose(nextOutcome: Outcome) {
+    setOutcome(nextOutcome);
     const result = await postJson<{ questions: string[] }>("/api/reflect", {
       phase: "questions",
-      outcome: next,
+      outcome: nextOutcome,
       note,
-      tacticName: tactic?.name ?? "This response",
+      tacticName: campaign?.tacticId,
       problem: node?.title,
     });
-    const qs = result?.questions?.slice(0, 2) ?? [];
-    setQuestions(qs.length ? qs : ["What did you see with your own eyes?"]);
-    setAnswers(qs.map(() => ""));
+    setQuestion(result?.questions?.[0] ?? "What did you see?");
   }
 
   async function finish() {
-    if (!outcome || !app.profile || !campaign || !node) return;
+    if (!outcome) return;
     setBusy(true);
-    const packed = questions.map((q, index) => ({ q, a: answers[index] ?? "" }));
+    const answers = [{ q: question, a: answer }];
     const result = await postJson<{ summary: string }>("/api/reflect", {
       phase: "lesson",
       outcome,
       note,
-      answers: packed,
-      tacticName: tactic?.name ?? "This response",
-      problem: node.title,
+      answers,
+      tacticName: campaign?.tacticId,
+      problem: node?.title,
     });
-    const text = result?.summary || `${tactic?.name ?? "This response"} — ${outcomeLabel(outcome)}. ${note}`;
+    const text = result?.summary || note || "The church remembered this.";
     saveLesson({
-      churchId: app.profile.churchId,
-      campaignId: campaign.id,
-      nodeId: node.id,
-      tacticId: campaign.tacticId,
+      churchId,
+      campaignId: campaign!.id,
+      nodeId: node!.id,
+      tacticId: campaign!.tacticId,
       outcome,
       note,
-      answers: packed,
+      answers,
       summary: text,
     });
     setSummary(text);
     setBusy(false);
   }
 
-  return (
-    <Shell>
-      <Stepper current={5} />
-      <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-moss">Record the change</p>
-      <h1 className="font-serif text-4xl leading-tight">{tactic?.name ?? "This response"}</h1>
-      <p className="mt-2 text-ink/75">{node.title}</p>
+  function take(tacticId: string) {
+    chooseTactic(churchId, node!.id, tacticId);
+    setFocusStep(churchId, tacticId);
+    router.push(`/pastor/problem/${node!.id}/campaign`);
+  }
 
-      {!summary ? (
-        <div className="mt-4 space-y-4">
-          <div className="grid gap-2">
-            {OUTCOMES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => void ask(item.id)}
-                className={`rounded-3xl border px-4 py-4 text-left ${outcome === item.id ? "border-moss bg-[#eef5ee]" : "border-line bg-paper"}`}
-              >
-                <span className="block font-serif text-2xl">{item.label}</span>
-                <span className="text-sm text-ink/70">{item.hint}</span>
-              </button>
-            ))}
-          </div>
-          <Card>
-            <label className="block text-sm font-semibold" htmlFor="note">
-              A note in your own words
-            </label>
-            <textarea id="note" className={`${fieldClass} mt-2 min-h-24`} value={note} onChange={(event) => setNote(event.target.value)} />
-          </Card>
-          {questions.length > 0 ? (
-            <Card className="space-y-3">
-              {questions.map((question, index) => (
-                <label key={question} className="block">
-                  <span className="font-semibold">{question}</span>
-                  <textarea
-                    className={`${fieldClass} mt-2 min-h-20`}
-                    value={answers[index] ?? ""}
-                    onChange={(event) =>
-                      setAnswers((current) => {
-                        const next = [...current];
-                        next[index] = event.target.value;
-                        return next;
-                      })
-                    }
-                  />
-                </label>
-              ))}
-              <Button disabled={busy} onClick={() => void finish()}>
-                {busy ? "Saving…" : "Save this lesson"}
-              </Button>
-            </Card>
-          ) : null}
+  if (summary) {
+    return (
+      <Flow step={5} back={`/c/${churchId}/act/${campaign.id}`}>
+        <h1 className="font-serif text-4xl leading-tight">{next.now.title}</h1>
+        <p className="mt-4 text-lg">{next.now.why}</p>
+        <div className="mt-auto space-y-3 pt-10">
+          {more ? (
+            <button type="button" className="min-h-14 w-full rounded-2xl border border-line bg-paper px-4 text-left font-semibold" onClick={() => next.smaller.tacticId && take(next.smaller.tacticId)}>
+              {next.smaller.title}
+            </button>
+          ) : (
+            <button type="button" className="text-sm font-semibold text-moss" onClick={() => setMore(true)}>
+              Other options
+            </button>
+          )}
+          <Button className="w-full" onClick={() => next.now.tacticId && take(next.now.tacticId)}>
+            I&apos;ll do this
+          </Button>
+        </div>
+      </Flow>
+    );
+  }
+
+  return (
+    <Flow step={5} back={`/c/${churchId}/act/${campaign.id}`}>
+      <h1 className="font-serif text-4xl leading-tight">What happened?</h1>
+      <p className="mt-4 text-lg">{question || "Pick one."}</p>
+      {!outcome ? (
+        <div className="mt-8 grid gap-3">
+          {OUTCOMES.map((item) => (
+            <button key={item.id} type="button" className="min-h-16 rounded-2xl border border-line bg-paper px-4 text-left text-lg font-semibold" onClick={() => void choose(item.id)}>
+              {item.label}
+            </button>
+          ))}
         </div>
       ) : (
-        <Remembered
-          summary={summary}
-          tacticId={campaign.tacticId}
-          onChoose={(tacticId) => {
-            chooseTactic(churchId, node.id, tacticId);
-            setFocusStep(churchId, tacticId);
-            router.push(`/pastor/problem/${node.id}/campaign`);
-          }}
-          onMenu={() => router.push(`/pastor/problem/${node.id}/campaign`)}
-        />
-      )}
-
-      {outcome === "didnt" && (
-        <div className="mt-6">
-          <h2 className="font-serif text-2xl">If this has not moved</h2>
-          <p className="mt-1 text-sm text-ink/75">Other ways churches have responded. They are options, not a sequence. You choose.</p>
-          <ul className="mt-3 space-y-3 border-l-2 border-moss/40 pl-4">
-            {others.slice(0, 5).map((item) => (
-              <li key={item.id}>
-                <Link href={`/pastor/problem/${node.id}/campaign`} className="font-semibold text-moss underline">
-                  {item.name}
-                </Link>
-                <p className="text-sm text-ink/75">{item.good_outcome}</p>
-              </li>
-            ))}
-          </ul>
+        <div className="mt-8">
+          <textarea className={`${fieldClass} min-h-28`} value={note || answer} onChange={(event) => { setNote(event.target.value); setAnswer(event.target.value); }} />
+          <Button className="mt-4 w-full" disabled={busy} onClick={() => void finish()}>
+            {busy ? "Saving…" : "Save"}
+          </Button>
         </div>
       )}
-    </Shell>
-  );
-}
-
-function Remembered({
-  summary,
-  tacticId,
-  onChoose,
-  onMenu,
-}: {
-  summary: string;
-  tacticId: string;
-  onChoose: (tacticId: string) => void;
-  onMenu: () => void;
-}) {
-  const next = slightlyBigger(tacticId, "");
-  return (
-    <div className="mt-4 space-y-4">
-      <Card>
-        <h2 className="font-serif text-2xl">Remembered</h2>
-        <p className="mt-2 leading-relaxed">{summary}</p>
-        <p className="mt-2 text-sm text-ink/70">It will show beside this response the next time you weigh it.</p>
-        <Button className="mt-4" variant="quiet" onClick={onMenu}>
-          See it on the menu
-        </Button>
-      </Card>
-      <Card className="border-moss/30 bg-[#eef5ee]">
-        <p className="text-sm font-semibold uppercase tracking-wide text-moss">A slightly bigger step</p>
-        <h2 className="mt-1 font-serif text-3xl leading-tight">{next.now.title}</h2>
-        <p className="mt-2 leading-relaxed">{next.now.why}</p>
-        <Button className="mt-4" onClick={() => next.now.tacticId && onChoose(next.now.tacticId)}>
-          Choose this for now
-        </Button>
-        <button type="button" className="mt-3 block text-left text-sm font-semibold text-moss underline" onClick={() => next.smaller.tacticId && onChoose(next.smaller.tacticId)}>
-          Or stay smaller: {next.smaller.title}
-        </button>
-      </Card>
-    </div>
+    </Flow>
   );
 }

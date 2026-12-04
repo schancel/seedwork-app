@@ -1,8 +1,8 @@
 "use client";
 
-import { Banner, Button, Card, Loading, Shell, Stepper, fieldClass } from "@/components/ui";
+import { Flow, Loading, fieldClass } from "@/components/ui";
 import { postJson } from "@/lib/client";
-import { peopleLabel, riskLabel, stageLabel, tacticStats, visibilityLabel } from "@/lib/format";
+import { peopleLabel, riskLabel } from "@/lib/format";
 import { effortRank } from "@/lib/next-step";
 import { addChat, chooseTactic, churchOf, useSeedwork } from "@/lib/store";
 import type { Tactic } from "@/lib/types";
@@ -16,9 +16,10 @@ export default function CampaignBuilder() {
   const bucket = churchOf(app.churches, app.profile?.churchId);
   const node = bucket?.nodes.find((item) => item.id === params.id);
   const [tactics, setTactics] = useState<Tactic[]>([]);
+  const [more, setMore] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [ask, setAsk] = useState(false);
   const [message, setMessage] = useState("");
-  const [pending, setPending] = useState(false);
-  const [source, setSource] = useState("");
   const campaign = bucket?.campaigns.find((item) => item.nodeId === params.id && item.status === "active") ?? bucket?.campaigns.find((item) => item.nodeId === params.id);
 
   useEffect(() => {
@@ -31,108 +32,84 @@ export default function CampaignBuilder() {
   if (!app.ready) return <Loading />;
   if (!app.profile || !bucket || !node) {
     return (
-      <Shell>
-        <Link href="/pastor" className="font-semibold text-moss underline">
-          Back to the list
-        </Link>
-      </Shell>
+      <Flow step={3} back="/pastor/voices">
+        <h1 className="font-serif text-4xl">Back to the list.</h1>
+      </Flow>
     );
   }
 
+  const ordered = [...tactics].sort((a, b) => effortRank(a.id) - effortRank(b.id));
+  const picked = ordered.find((tactic) => tactic.id === campaign?.tacticId);
+  const rest = ordered.filter((tactic) => tactic.id !== picked?.id);
+  const shown = more ? ordered : [picked, ...rest].filter((tactic): tactic is Tactic => Boolean(tactic)).slice(0, 3);
   const churchId = app.profile.churchId;
 
-  async function send(text: string) {
-    if (!campaign || !text.trim()) return;
-    addChat(churchId, campaign.id, "pastor", text.trim());
-    setMessage("");
-    setPending(true);
-    const result = await postJson<{ reply: string; options: string[]; source: string }>("/api/chat", {
+  async function send() {
+    if (!campaign || !message.trim()) return;
+    addChat(churchId, campaign.id, "pastor", message.trim());
+    const result = await postJson<{ reply: string }>("/api/chat", {
       tacticId: campaign.tacticId,
       problem: node?.title,
-      message: text.trim(),
+      message: message.trim(),
       history: campaign.chat,
     });
-    addChat(churchId, campaign.id, "companion", result?.reply || "The choice stays yours. What do you want to weigh?");
-    setSource(result?.source === "live" ? "" : "Using the saved guide.");
-    setPending(false);
+    addChat(churchId, campaign.id, "companion", result?.reply || "The choice stays yours.");
+    setMessage("");
   }
 
   return (
-    <Shell wide>
-      <Stepper current={3} />
-      <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-moss">Build the campaign</p>
-      <h1 className="font-serif text-4xl leading-tight">{node.title}</h1>
-      <p className="mt-2 max-w-2xl">Pick one respectful way to respond. The others stay on the table. Nothing here is an order.</p>
-
-      <div className="mt-4 grid gap-3">
-        <p className="text-sm text-ink/70">Small, low-effort ways are listed first, so people can taste their own power before anything larger.</p>
-        {[...tactics].sort((a, b) => effortRank(a.id) - effortRank(b.id)).map((tactic) => {
+    <Flow step={3} back={`/pastor/problem/${node.id}`}>
+      <h1 className="font-serif text-4xl leading-tight">Choose a response</h1>
+      <p className="mt-4 text-lg">Start small enough to do this week.</p>
+      <div className="mt-8 grid gap-3">
+        {shown.map((tactic) => {
           const selected = campaign?.tacticId === tactic.id;
-          const stats = tacticStats(bucket.lessons, tactic.id);
-          const latest = bucket.lessons.find((lesson) => lesson.tacticId === tactic.id);
           return (
             <button
               key={tactic.id}
               type="button"
-              onClick={() => chooseTactic(churchId, node.id, tactic.id)}
-              className={`rounded-3xl border bg-paper p-4 text-left shadow-card ${selected ? "border-moss ring-2 ring-moss" : "border-line"}`}
+              onClick={() => {
+                chooseTactic(churchId, node.id, tactic.id);
+                setOpenId((current) => (current === tactic.id ? null : tactic.id));
+              }}
+              className={`min-h-16 rounded-2xl border px-4 py-3 text-left ${selected ? "border-moss bg-[#eef5ee]" : "border-line bg-paper"}`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-serif text-2xl">{tactic.name}</h2>
-                {selected ? <span className="rounded-full bg-moss px-3 py-1 text-xs font-semibold text-paper">Chosen</span> : null}
-              </div>
-              <p className="mt-1 text-sm text-ink/70">{stageLabel(tactic.stage)}</p>
-              <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-                <span className="rounded-full bg-[#f8f1df] px-2 py-1">{visibilityLabel(tactic.visibility)}</span>
-                <span className="rounded-full bg-[#f8f1df] px-2 py-1">{riskLabel(tactic.risk)}</span>
-                <span className="rounded-full bg-[#f8f1df] px-2 py-1">{peopleLabel(tactic.people_needed)}</span>
-                <span className="rounded-full bg-[#f8f1df] px-2 py-1">{tactic.time_needed}</span>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed">A good outcome looks like: {tactic.good_outcome}</p>
-              <p className="mt-2 text-sm leading-relaxed text-ink/80">{tactic.body}</p>
-              {stats.total > 0 ? (
-                <p className="mt-3 text-sm font-semibold text-moss">
-                  Remembered here: worked {stats.worked} of {stats.total} times.
-                </p>
+              <span className="block font-semibold">{tactic.name}</span>
+              {openId === tactic.id ? (
+                <span className="mt-1 block text-sm text-ink/70">
+                  {riskLabel(tactic.risk)} · {peopleLabel(tactic.people_needed)} · {tactic.time_needed}
+                </span>
               ) : null}
-              {latest ? <p className="mt-1 text-sm text-ink/70">{latest.summary}</p> : null}
             </button>
           );
         })}
       </div>
-
+      {ordered.length > 3 ? (
+        <button type="button" className="mt-3 text-sm font-semibold text-moss" onClick={() => setMore((value) => !value)}>
+          {more ? "Show less" : "More"}
+        </button>
+      ) : null}
+      <button type="button" className="mt-6 text-sm font-semibold text-moss" onClick={() => setAsk((value) => !value)}>
+        {ask ? "Hide the question" : "Ask one question"}
+      </button>
+      {ask && campaign ? (
+        <div className="mt-3 space-y-2">
+          {campaign.chat.slice(-2).map((turn, index) => (
+            <p key={`${turn.role}-${index}`} className="text-sm leading-snug">
+              {turn.text}
+            </p>
+          ))}
+          <textarea className={`${fieldClass} min-h-20`} value={message} onChange={(event) => setMessage(event.target.value)} />
+          <button type="button" className="text-sm font-semibold text-moss" onClick={() => void send()}>
+            Ask
+          </button>
+        </div>
+      ) : null}
       {campaign ? (
-        <Card className="mt-4">
-          <h2 className="font-serif text-2xl">Think it through</h2>
-          <p className="mt-1 text-sm text-ink/70">Ask the companion about trade-offs. It will not give you a sequence to obey. {source}</p>
-          <div className="mt-3 space-y-2">
-            {campaign.chat.map((turn, index) => (
-              <p key={`${turn.role}-${index}`} className={`rounded-2xl px-3 py-2 leading-relaxed ${turn.role === "pastor" ? "bg-[#f8f1df]" : "bg-[#eef5ee]"}`}>
-                <span className="block text-xs font-semibold uppercase tracking-wide text-ink/50">{turn.role === "pastor" ? "You" : "Companion"}</span>
-                {turn.text}
-              </p>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {["What should I weigh?", "What could go gently wrong?", "What would a good week look like?"].map((prompt) => (
-              <button key={prompt} type="button" className="rounded-full border border-line px-3 py-2 text-sm" onClick={() => void send(prompt)}>
-                {prompt}
-              </button>
-            ))}
-          </div>
-          <textarea className={`${fieldClass} mt-3 min-h-24`} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="What is on your mind?" />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button disabled={pending} onClick={() => void send(message)}>
-              {pending ? "Thinking…" : "Ask"}
-            </Button>
-            <Link href={`/c/${churchId}/act/${campaign.id}`} className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-moss px-4 py-3 font-semibold text-paper">
-              Open the public page
-            </Link>
-          </div>
-        </Card>
-      ) : (
-        <Banner>Choose one option above to open the conversation.</Banner>
-      )}
-    </Shell>
+        <Link href={`/c/${churchId}/act/${campaign.id}`} className="mt-auto inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-moss pt-0 font-semibold text-paper">
+          Open the public page
+        </Link>
+      ) : null}
+    </Flow>
   );
 }
