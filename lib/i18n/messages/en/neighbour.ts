@@ -102,5 +102,5 @@ export const neighbour = {
   "seed.nicknameLabel": "Nickname (any name you like)",
   "seed.nextPastor": "Your pastor will choose the next step.",
   /* root causes: added keys */
-  "receipt.mayShareCause": "{count, plural, one {Your report may share a cause with # other.} other {Your report may share a cause with # others.}}",
+  "receipt.mayShareCause": "{count, plural, one {Your report may have the same cause as # other report.} other {Your report may have the same cause as # other reports.}}",
 };

@@ -103,5 +103,5 @@ export const mentor = {
   "mentor.question.withdrawQ": "Bvisai mhinduro iyi mugwaro rinogovaniswa? Seedwork inorega kuiudza dzimwe chechi.",
   "mentor.question.leaveIt": "Isiyei imomo",
   /* root causes: added keys (DRAFT) */
-  "mentor.home.causes": "{count, plural, one {Chikonzero # chingangoita · chingatsanangura {percent}% yemazuva 30 apfuura} other {Zvikonzero # zvingangoita · zvingatsanangura {percent}% yemazuva 30 apfuura}}",
+  "mentor.home.causes": "{count, plural, one {Chikonzero # chingangoita · chingatsanangura {percent}% yezvakataurwa mumazuva 30 apfuura} other {Zvikonzero # zvingangoita · zvingatsanangura {percent}% yezvakataurwa mumazuva 30 apfuura}}",
 } satisfies Partial<Record<keyof typeof en, string>>;

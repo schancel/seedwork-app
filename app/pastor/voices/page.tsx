@@ -133,7 +133,7 @@ function QuoteCause({ church, voice, open, setOpen, setChurch }: { church: Churc
   if (linked) {
     return (
       <span className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink/70">
-        <span className="break-words">{t("pastor.causes.linked", { name: linked.name })}</span>
+        <span className="break-words">{t(linked.status === "confirmed" ? "pastor.causes.linkedLikely" : "pastor.causes.linked", { name: linked.name })}</span>
         <button type="button" className="tap font-semibold text-leaf" onClick={() => void act("unlink")}>
           {t("pastor.causes.takeOut")}
         </button>

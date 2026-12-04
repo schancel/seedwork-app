@@ -614,7 +614,7 @@ for (const viewport of [
       await pastor(page);
       await page.goto("/pastor/voices");
       const card = page.locator("section[aria-labelledby=causes-title]");
-      await expect(card.getByRole("heading", { name: "What may lie behind it" })).toBeVisible();
+      await expect(card.getByRole("heading", { name: "What may lie behind the reports" })).toBeVisible();
       /* The demo is simulated history: the card says so, and nothing is confirmed until the pastor does it. */
       await expect(card.getByText("Simulated", { exact: true })).toBeVisible();
       await expect(card.getByText("No likely causes yet. When you confirm one, it shows here.")).toBeVisible();
@@ -623,8 +623,8 @@ for (const viewport of [
       await shot(page, "listening");
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, "Listening overflows sideways").toBeLessThanOrEqual(0);
-      await possible.getByRole("button", { name: "Yes, likely the same cause" }).click();
-      await expect(card.getByText(/^This 1 likely cause explains \d+% of what neighbours raised in the last 30 days\.$/)).toBeVisible();
+      await possible.getByRole("button", { name: "Yes, likely one cause" }).click();
+      await expect(card.getByText(/^One likely cause may explain \d+% of what neighbours raised in the last 30 days\.$/)).toBeVisible();
       await shot(page, "confirmed");
       /* The brain can look at a place; with no model key it uses the catalogue keywords and never invents news. */
       const look = card.getByRole("button", { name: /^Look for a shared cause in / }).first();
@@ -633,6 +633,8 @@ for (const viewport of [
       await card.getByRole("link", { name: "Start the work" }).first().click();
       await expect(page.getByText("Starting the work from: Water pump station without power in Kambuzuma")).toBeVisible();
       await expect(page.getByLabel("Name it in your words")).toHaveValue("Water pump station without power in Kambuzuma");
+      /* The pastor may rename it; the work page still names the likely cause. */
+      await page.getByLabel("Name it in your words").fill("Kambuzuma taps and pump");
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByRole("heading", { name: "Set the harvest goal" })).toBeVisible();
       await expect(page.locator("input")).toHaveValue(/pump station powered/);
@@ -651,9 +653,9 @@ for (const viewport of [
       await page.locator("textarea").fill("The taps have no pressure again tonight.");
       await page.getByRole("textbox", { name: /^Where\?/ }).fill("Kambuzuma");
       await page.getByRole("button", { name: "Send" }).click();
-      await expect(page.getByText("Your voice was added to Water pump station without power in Kambuzuma")).toBeVisible();
+      await expect(page.getByText("Your voice was added to Kambuzuma taps and pump")).toBeVisible();
       await expect(page.getByText(/^You and \d+ others raised this\.$/)).toBeVisible();
-      await expect(page.getByText(/may share a cause/)).toHaveCount(0);
+      await expect(page.getByText(/same cause as/)).toHaveCount(0);
       await shot(page, "receipt");
 
       /* Neighbours never see the word "cause" or a cause that was not planted. */
