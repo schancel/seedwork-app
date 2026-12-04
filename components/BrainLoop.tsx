@@ -75,7 +75,7 @@ function buildGraph(data: BrainData, width: number, height: number): { nodes: GN
       hub: hub.id,
       kind: "hub",
       label: "",
-      r: 28 + Math.round((count / maxVoices) * 22),
+      r: 32 + Math.round((count / maxVoices) * 20),
       x: homeX,
       y: homeY,
       vx: 0,
@@ -301,12 +301,15 @@ export function BrainLoop({ data, church = "Hills" }: { data: BrainData; church?
       <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{t("brain.title", { church })}</h1>
       <div ref={wrapRef} className="relative mt-4 h-[70vh] min-h-[520px] w-full overflow-hidden md:h-[78vh]">
         <canvas ref={canvasRef} className="h-full w-full" />
-        {hubs.map((hub) => (
+        {hubs.map((hub) => {
+          const label = t(`brain.hub.${hub.hub}`);
+          /* Longer chiShona / isiNdebele words get a smaller size so they fit the bubble whole. */
+          return (
           <button
             key={hub.id}
             type="button"
             data-hub={hub.id}
-            className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full px-1 text-center text-[12px] font-semibold leading-tight text-white shadow-card [overflow-wrap:anywhere]"
+            className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full px-0.5 text-center font-semibold leading-tight text-white shadow-card ${label.length > 9 ? "text-[10px]" : "text-[12px]"}`}
             style={{
               width: hub.r * 2,
               height: hub.r * 2,
@@ -316,9 +319,10 @@ export function BrainLoop({ data, church = "Hills" }: { data: BrainData; church?
             onMouseLeave={() => setCard((current) => (current?.id === hub.id ? null : current))}
             onClick={() => setCard(hub)}
           >
-            {t(`brain.hub.${hub.hub}`)}
+            {label}
           </button>
-        ))}
+          );
+        })}
         {card ? (
           <div className="pointer-events-none absolute bottom-4 left-4 max-w-xs rounded-2xl bg-white px-4 py-3 shadow-card">
             <p className="text-sm font-semibold">{t(`brain.hub.${card.hub}`)}</p>
