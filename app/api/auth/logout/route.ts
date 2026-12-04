@@ -1,5 +1,6 @@
 import { clearedCookie, cookieFor, endStewardSessions, stewardOf } from "@/lib/auth";
 import { json } from "@/lib/http";
+import { isSharedDemoChurch } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: Request) {
   const churchId = await stewardOf(request);
-  if (churchId) await endStewardSessions(churchId);
+  // The shared demo's session is used by many people at once: sign out this device only.
+  if (churchId && !isSharedDemoChurch(churchId)) await endStewardSessions(churchId);
   const response = json({ ok: true });
   response.headers.append("Set-Cookie", cookieFor(request, clearedCookie()));
   return response;

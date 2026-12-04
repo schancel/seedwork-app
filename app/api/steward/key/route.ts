@@ -3,6 +3,7 @@ import { exportMnemonic, importKey, keyFromMnemonic, nostrEnabled, setNostrEnabl
 import { allow, tooMany } from "@/lib/rate-limit";
 import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 import { json } from "@/lib/http";
+import { DEMO_LOCKED, isSharedDemoChurch } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,9 @@ export async function POST(request: Request) {
   if (!churchId) return json({ error: "sign in" }, { status: 401 });
   const body = (await request.json().catch(() => null)) as { op?: unknown; mnemonic?: unknown; enabled?: unknown; passphrase?: unknown } | null;
 
+  if (isSharedDemoChurch(churchId) && (body?.op === "restore" || (body?.op === "nostr" && body.enabled === true))) {
+    return json({ error: DEMO_LOCKED }, { status: 403 });
+  }
   if (body?.op === "reveal" || body?.op === "restore") {
     if (!(await allow("PASSPHRASE_LIMIT", churchId))) return tooMany();
     if (!(await stewardPassphraseOk(churchId, body.passphrase))) {
