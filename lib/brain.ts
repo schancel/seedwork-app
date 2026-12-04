@@ -60,6 +60,30 @@ export function loadFolder(folder: (typeof FOLDERS)[number]): BrainFile[] {
   return readDir(folder);
 }
 
+/**
+ * The bundled lessons plus the answers mentors added to the shared guide (D1 shared_lessons),
+ * read at request time. Falls back to the bundle alone when D1 is out of reach (build, tests).
+ */
+export async function loadLessons(): Promise<BrainFile[]> {
+  const bundled = loadFolder("lessons");
+  try {
+    const { sharedLessons } = await import("./mentor-store");
+    const shared = await sharedLessons();
+    return [
+      ...bundled,
+      ...shared.map((lesson) => ({
+        folder: "lessons",
+        id: lesson.id,
+        raw: `# ${lesson.title}\n\n${lesson.body}`,
+        data: { title: lesson.title, name: lesson.title, source: "mentor" },
+        body: `# ${lesson.title}\n\n${lesson.body}`,
+      })),
+    ];
+  } catch {
+    return bundled;
+  }
+}
+
 export function loadTactics(): Tactic[] {
   const stageOrder = ["listen", "ask", "gather", "review"];
   return loadFolder("tactics")

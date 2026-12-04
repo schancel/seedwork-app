@@ -1,0 +1,57 @@
+"use client";
+
+import { MentorSignIn, shortDate } from "@/components/MentorFrame";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+
+type Kept = { id: string; churchName: string; seed: string; question: string; answer: string | null; shared: boolean; answeredAt: number | null };
+
+/** Kept answers, for the mentor who gave them or the steward who asked. */
+export default function KeptLessonsPage() {
+  const [data, setData] = useState<{ viewer: "mentor" | "steward"; lessons: Kept[] } | null>(null);
+  const [ready, setReady] = useState(false);
+
+  const load = useCallback(async () => {
+    const response = await fetch("/api/mentor/lessons", { cache: "no-store" }).catch(() => null);
+    setData(response?.ok ? ((await response.json()) as { viewer: "mentor" | "steward"; lessons: Kept[] }) : null);
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (!ready) return <main className="min-h-dvh bg-sand" />;
+  if (!data) return <MentorSignIn onSignedIn={() => void load()} />;
+
+  return (
+    <main className="mx-auto min-h-dvh max-w-3xl bg-sand px-5 pb-16 pt-6 text-ink md:px-8">
+      <Link href={data.viewer === "mentor" ? "/mentor" : "/pastor"} className="text-sm font-semibold text-leaf">
+        Back
+      </Link>
+      <h1 className="mt-4 text-5xl font-semibold tracking-tight">Kept answers</h1>
+      <p className="mt-3 text-xl text-ink/80">
+        {data.viewer === "mentor" ? "Answers you marked worth keeping." : "Answers your mentor marked worth keeping."} Only the steward and the mentor see this list.
+      </p>
+      <ul className="mt-8 grid gap-4">
+        {data.lessons.map((lesson) => (
+          <li key={lesson.id} className="rounded-3xl bg-white p-5 shadow-card">
+            <p className="text-sm text-ink/60">
+              {data.viewer === "mentor" ? `${lesson.churchName} · ` : ""}
+              {lesson.seed} · {shortDate(lesson.answeredAt ?? 0)}
+              {lesson.shared ? " · In the shared guide" : ""}
+            </p>
+            <p className="mt-2 text-lg font-semibold">{lesson.question}</p>
+            <p className="mt-2 whitespace-pre-wrap text-lg">{lesson.answer}</p>
+            {data.viewer === "mentor" ? (
+              <Link href={`/mentor/questions/${lesson.id}`} className="mt-2 inline-block text-sm font-semibold text-leaf">
+                Open →
+              </Link>
+            ) : null}
+          </li>
+        ))}
+        {!data.lessons.length ? <p className="rounded-3xl bg-white p-5 text-lg shadow-card">Nothing kept yet.</p> : null}
+      </ul>
+    </main>
+  );
+}

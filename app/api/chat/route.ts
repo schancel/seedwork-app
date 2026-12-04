@@ -1,5 +1,5 @@
 import { requireAnySteward } from "@/lib/auth";
-import { loadTactics } from "@/lib/brain";
+import { loadLessons, loadTactics } from "@/lib/brain";
 import { fallbackChat } from "@/lib/fallback";
 import { asStrings, completeJson } from "@/lib/llm";
 import { NextResponse } from "next/server";
@@ -29,6 +29,7 @@ export async function POST(request: Request) {
     JSON.stringify({
       problem,
       chosen: tactic,
+      lessons: (await loadLessons()).slice(0, 12).map((file) => file.body.slice(0, 600)),
       history,
       message,
     }),

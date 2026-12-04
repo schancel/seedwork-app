@@ -1,5 +1,5 @@
 import { stewardOf, validChurchId } from "@/lib/auth";
-import { loadCases, loadFolder } from "@/lib/brain";
+import { loadCases, loadFolder, loadLessons } from "@/lib/brain";
 import { loadChurch } from "@/lib/store";
 import { NextResponse } from "next/server";
 
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     .slice(0, 6)
     .map((seed) => ({ id: seed.id, name: seed.name, summary: seed.story || seed.summary, stage: seed.stage }));
 
-  const playbook = [...loadFolder("playbook"), ...loadCases(), ...loadFolder("tactics"), ...loadFolder("issues"), ...loadFolder("lessons")]
+  const playbook = [...loadFolder("playbook"), ...loadCases(), ...loadFolder("tactics"), ...loadFolder("issues"), ...(await loadLessons())]
     .filter((file) => `${file.data.name ?? ""} ${file.id} ${file.body}`.toLowerCase().includes(q))
     .slice(0, 6)
     .map((file) => ({
