@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   if (!q || !church) return NextResponse.json({ voices: [], seeds: [], playbook: [] });
 
   const voices = church.voices
-    .filter((voice) => `${voice.text} ${voice.where ?? ""}`.toLowerCase().includes(q))
+    .filter((voice) => voice.text.toLowerCase().includes(q))
     .slice(0, 6)
     .map((voice) => ({ id: voice.id, text: voice.text, topicId: voice.topicId, where: voice.where, when: voice.when }));
 

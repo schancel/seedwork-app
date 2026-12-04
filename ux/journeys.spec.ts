@@ -180,7 +180,7 @@ for (const viewport of [
       await shot(page, "search");
       await page.goto("/pastor/story");
       await expect(page.getByRole("heading", { name: "The story so far" })).toBeVisible();
-      await expect(page.getByText("Steward Nyasha")).toBeVisible();
+      await expect(page.getByText("Since December 2025, this church has turned neighbours' words into tended seeds.")).toBeVisible();
       await shot(page, "year");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
@@ -390,13 +390,12 @@ for (const viewport of [
       const shot = shooter(`p-brain-${viewport.name}`, viewport.height);
       await pastor(page);
       await page.goto("/pastor/brain");
-      await expect(page.getByRole("heading", { name: "The brain" })).toBeVisible();
-      await expect(page.getByText("Clean water")).toBeVisible();
-      await expect(page.getByText("Milestones", { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "What Hills is carrying" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Water/ })).toBeVisible();
       await shot(page, "pastor");
       await page.goto("/c/hills/brain");
-      await expect(page.getByRole("heading", { name: "The brain" })).toBeVisible();
-      await expect(page.getByText("Congregation")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "What Hills is carrying" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Sewage/ })).toBeVisible();
       await shot(page, "public");
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });

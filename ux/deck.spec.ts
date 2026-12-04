@@ -84,7 +84,7 @@ test.describe("android deck", () => {
     await shot("harvest-check");
 
     await page.goto("/pastor/brain");
-    await expect(page.getByRole("heading", { name: "The brain" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What Hills is carrying" })).toBeVisible();
     await shot("brain");
   });
 });
@@ -102,7 +102,7 @@ test.describe("desk deck", () => {
     });
     await page.screenshot({ path: path.join(DIR, "pastor-desk-1440.png"), fullPage: true });
     await page.goto("/pastor/brain");
-    await expect(page.getByRole("heading", { name: "The brain" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What Hills is carrying" })).toBeVisible();
     await page.evaluate(() => {
       for (const animation of document.getAnimations()) animation.finish();
     });

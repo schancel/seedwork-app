@@ -10,7 +10,8 @@ import { backfillGoal, goalFromLine } from "./harvest-goal";
 import { proposeNext, stageFromMilestones } from "./milestones";
 import { TOPICS, canonicalTopic, matchTopic } from "./topics";
 
-/** Demo history stops on 3 Dec 2026. Later bundle dates are not shown as if they happened. */
+/** The demo shows one year: 1 Dec 2025 through 3 Dec 2026. */
+const WINDOW_START = Date.UTC(2025, 11, 1);
 const HISTORY_CUTOFF = Date.UTC(2026, 11, 3, 23, 59, 59);
 
 function ordinal(n: number): string {
@@ -41,7 +42,7 @@ export function historyStamp(): string {
   try {
     if (fs.existsSync(VENDORED)) {
       const stat = fs.statSync(VENDORED);
-      return `vendored:v9:${stat.size}:${stat.mtimeMs}`;
+      return `vendored:v10:${stat.size}:${stat.mtimeMs}`;
     }
   } catch {
     /* fall through */
@@ -107,13 +108,16 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
   if (!looksLikeBundle) return null;
 
   const mappedSeeds = seeds.map((row, index) => brainSeed(row, index, now)).filter((seed): seed is Seed => Boolean(seed));
-  const voices = asArray(root.voices).map((row, index) => brainVoice(row, index, now)).filter((voice): voice is Voice => Boolean(voice));
-  if (!mappedSeeds.length && !voices.length) return null;
-  presentGarden(mappedSeeds, voices);
+  const voices = asArray(root.voices)
+    .map((row, index) => brainVoice(row, index, now))
+    .filter((voice): voice is Voice => Boolean(voice))
+    .filter((voice) => voice.createdAt >= WINDOW_START && voice.createdAt <= HISTORY_CUTOFF);
+  const yearSeeds = mappedSeeds.filter(seedOverlapsYear);
+  for (const seed of yearSeeds) trimSeedToYear(seed);
+  if (!yearSeeds.length && !voices.length) return null;
+  presentGarden(yearSeeds, voices);
 
-  const period = asRecord(root.period) ?? {};
   const stewards = asArray(root.stewards).map((row) => asRecord(row)).filter((row): row is Loose => Boolean(row));
-  const previous = stewards[0];
   const current = stewards[stewards.length - 1];
   return {
     id: "hills",
@@ -124,21 +128,38 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
     demo: true,
     simulated: root.simulated !== false,
     demoVersion: 4,
-    since: pickTime(period, ["start"], Date.UTC(2024, 0, 8)),
-    handover:
-      previous && current && previous !== current
-        ? {
-            at: pickTime(current, ["from"], Date.UTC(2025, 2, 16)),
-            from: stewardName(pickString(previous, ["name"], "Previous steward")),
-            to: stewardName(pickString(current, ["name"], "Current steward")),
-            note: "The church key was handed on.",
-          }
-        : undefined,
+    since: WINDOW_START,
     topics: TOPICS,
     voices,
-    seeds: mappedSeeds,
+    seeds: yearSeeds,
     lessons: [],
   };
+}
+
+function seedOverlapsYear(seed: Seed): boolean {
+  if (seed.createdAt >= WINDOW_START && seed.createdAt <= HISTORY_CUTOFF) return true;
+  if (seed.stage !== "harvest" && !seed.closed) return true;
+  if (seed.history.some((entry) => entry.at >= WINDOW_START && entry.at <= HISTORY_CUTOFF)) return true;
+  return (seed.milestones ?? []).some((milestone) => typeof milestone.at === "number" && milestone.at >= WINDOW_START && milestone.at <= HISTORY_CUTOFF);
+}
+
+function trimSeedToYear(seed: Seed): void {
+  seed.history = seed.history.filter((entry) => entry.at >= WINDOW_START && entry.at <= HISTORY_CUTOFF);
+  if (!seed.history.some((entry) => entry.kind === "planted")) {
+    seed.history.unshift({
+      id: `${seed.id}-planted-year`,
+      at: Math.max(seed.createdAt, WINDOW_START),
+      kind: "planted",
+      text: `Planted. Harvest when: ${seed.winLine}`,
+    });
+  }
+  seed.milestones = (seed.milestones ?? []).filter((milestone) => {
+    if (milestone.status !== "done") return true;
+    if (typeof milestone.at !== "number") return true;
+    return milestone.at >= WINDOW_START && milestone.at <= HISTORY_CUTOFF;
+  });
+  const status = seed.stage === "harvest" ? "harvested" : seed.closed || "active";
+  seed.stage = stageFromMilestones(status, seed.milestones);
 }
 
 function brainSeed(row: unknown, index: number, now: number): Seed | null {

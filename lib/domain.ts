@@ -234,8 +234,10 @@ export function winsByYear(church: Church): { year: number; count: number }[] {
     const year = new Date(harvestAt(seed)).getFullYear();
     counts.set(year, (counts.get(year) ?? 0) + 1);
   }
-  const start = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
-  const years = [start, start + 1, start + 2];
+  const start = new Date(church.since ?? Date.UTC(2025, 11, 1)).getUTCFullYear();
+  const end = 2026;
+  const years: number[] = [];
+  for (let year = start; year <= end; year += 1) years.push(year);
   return years.map((year) => ({ year, count: counts.get(year) ?? 0 }));
 }
 

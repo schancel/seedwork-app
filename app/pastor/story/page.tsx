@@ -1,7 +1,7 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
-import { firstSeed, stewardName, winsByYear } from "@/lib/domain";
+import { firstSeed, winsByYear } from "@/lib/domain";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 
@@ -18,12 +18,11 @@ function Story({ id }: { id: string }) {
   if (!ready || !church) return <main className="min-h-[40vh]" />;
   const first = firstSeed(church);
   const years = winsByYear(church);
-  const handover = church.handover;
   return (
     <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col justify-center px-5 py-10 md:px-8">
       <p className="text-sm font-semibold uppercase tracking-[0.18em] text-leaf">Year in review</p>
       <h1 className="mt-4 text-5xl font-semibold tracking-tight">The story so far</h1>
-      <p className="mt-4 max-w-xl text-xl text-ink/80">Since January 2024, this church has turned neighbours&apos; words into tended seeds.</p>
+      <p className="mt-4 max-w-xl text-xl text-ink/80">Since December 2025, this church has turned neighbours&apos; words into tended seeds.</p>
       {first ? (
         <Link href={`/pastor/seed/${first.id}`} className="mt-8 inline-flex min-h-16 items-center self-start rounded-full bg-leaf px-8 text-lg font-semibold text-white">
           Open the first seed
@@ -50,17 +49,7 @@ function Story({ id }: { id: string }) {
         </div>
       </section>
 
-      {handover ? (
-        <section className="mt-8">
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-leaf">The key</h2>
-          <p className="mt-2 text-xl">
-            In {when(handover.at)}, {stewardName(handover.from)} handed the church key to {stewardName(handover.to)}.
-          </p>
-          <p className="mt-1 text-ink/70">{handover.note}</p>
-        </section>
-      ) : null}
-
-      <p className="mt-6 text-xs text-ink/40">Simulated demo history, January 2024 to December 2026.</p>
+      <p className="mt-6 text-xs text-ink/40">Simulated demo history, December 2025 to 3 December 2026.</p>
     </main>
   );
 }
