@@ -232,3 +232,133 @@ The machine-tell score is a ceiling, not a floor: a model is checking a list it 
 - Mavuno Church: [Kenyans.co.ke](https://www.kenyans.co.ke/news/107903-mavuno-church-announces-plan-renovate-50-public-schools-through-spread-love-campaign)
 - Imbewu: [Wikipedia](https://en.wikipedia.org/wiki/Imbewu:_The_Seed)
 - Good Ground and Seedwork: searches found no organisation or product with either name in Zimbabwe, Nigeria or Kenya (not a trade-mark search).
+
+## Addendum: Living Stones
+
+Run on 4 Dec 2026, after the main run, with the same method, persona pool and scoring formula. **Every reader is simulated.** The stakes are still high, and this addendum adds something new: a mentor role that sees church-level totals across several churches. That makes the name of the cross-church layer a safety question as well as a naming one. Nothing was bought; `livingstones.network` was not checked for availability.
+
+The proposal is "Living Stones", from 1 Peter 2:5 (KJV): "Ye also, as lively stones, are built up a spiritual house". Two framings were tested:
+
+- **A.** Living Stones replaces Seedwork as the product name, at `livingstones.network`.
+- **B.** Living Stones is the name of the network of pastors and mentors (`livingstones.network`), and Seedwork or Good Ground is the per-church tool inside it. A mentor sees church-level totals across several churches.
+
+### Content analysis changes
+
+- **Primary message (B):** churches that fix local problems are joined in a fellowship of pastors who help one another.
+- **New reader for B:** a mentor pastor who looks after several churches. In the pool this is read by T4 and T5, both of whom already mentor younger pastors.
+- **New risk:** a name for a cross-church layer says, in public, that pastors are coordinated. In Zimbabwe, the Private Voluntary Organisations Amendment Act, signed in April 2025, widens what must register as a PVO and is criticised by rights groups as a tool against civic organising. The searches did not establish how it treats church networks; Evan and a Zimbabwean lawyer must check this before any cross-church layer has a public name.
+
+### Collision and meaning checks (quick web search, not a trade-mark search)
+
+| check | finding |
+| --- | --- |
+| Living Stones in Zimbabwe | no church, ministry or NGO of that name found. Nearby names: Living Hope Church (Bulawayo), Living Word Ministries |
+| Living Stones in Nigeria | **The Redeemed Christian Church of God, The Living Stones** is a registered RCCG parish (UK-registered, operating in Nigeria, Ireland and the US). RCCG names its parishes freely, so more "Living Stones" parishes in Lagos are likely. Living Stones Christian Life and Media Centre (Birmingham) works in Nigeria and Uganda |
+| Living Stones in South Africa or Kenya | nothing found |
+| Living Stones elsewhere | very common church name: US churches in Katy (Texas), South Bend, Hawaii; "LS Churches", a Nevada church network with its own app; UK charities (Living Stones Ministries, Living Stones Trust Oxford); "Living Stone Network TV", a Christian streaming product |
+| `livingstones.network` | nothing indexed |
+| Political association | nothing found tying "Living Stones" to ZANU-PF, CCC or any movement |
+| Livingstone | David Livingstone, the Scottish missionary and explorer; Livingstone, the Zambian town across the river from Victoria Falls; his statue stands on the Zimbabwean side of the Falls. "Livingstones" and "Livingstone's" sound the same aloud |
+| "Stones" in Zimbabwe | the country's own name is usually traced to Shona *dzimba dza mabwe*, "houses of stone" (Great Zimbabwe). NEEDS NATIVE-SPEAKER CHECK, but widely taught. A warm local echo; Great Zimbabwe is also a state heritage symbol |
+
+### Iteration A1 (sample of 9: T1 T2 T4 A2 E2 E3 X2 M H1)
+
+Persona confidence: T1 8, T2 7, T4 7, A2 8, E2 8, E3 9, X2 6, M 6. H1 is scored on survival only.
+
+| | U | style | HV | forward | persuade | VF | weighted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A Living Stones (product) | 7.6 | 7.8 | 7.8 | 7.4 | 6.8 | 6.4 | 7.2 |
+| B Living Stones network + tool | 6.6 | 7.2 | 7.0 | 6.6 | 6.0 | 7.2 | 6.8 |
+
+Findings:
+
+- **E3 (theologian):** 1 Peter 2:5 is a beautiful verse, and the right one for a fellowship of believers: people are the stones, built together into one house. It is the wrong one for a tool that fixes sewers, because its picture is building, not growing, and the app speaks of seeds and harvests. Framing A breaks the app's vocabulary (VF 6.4). Framing B has a scripture that joins both pictures: 1 Corinthians 3:9, "ye are God's husbandry, ye are God's building". A field inside a building is coherent if anyone asks.
+- **E2 (digital security), high severity:** the name is not the main problem in B; the word "network" is. A pastor's phone seized in Harare that shows `livingstones.network` says "this church is part of an organised network of pastors". The mentor view that shows totals across churches is, to a hostile reader, a map of which churches organise together. Under the 2025 PVO law climate, "network" also sounds like a body that should be registered. Recommendation: the cross-church layer should have no public name or web address at all until the law is checked, and the mentor view should be invitation-only.
+- **H1 (hostile):** for B: "Living Stones Network: pastors organised to throw stones." "Stones" plus "network" gives him protest and organisation in one screenshot. For A without "network", the best he manages is "Livingstone's people: the missionaries are back", which is weaker but usable.
+- **X2 (listening reader):** hears "Livingstone" or "Livingstone's" about half the time, and thinks of the explorer or the Zambian town. Says "living stones" back easily once it is explained.
+- **T2 (rural Masvingo):** likes "stones": "Zimbabwe is houses of stone." Does not know what ".network" means and would not type it; would type "livingstone" and miss the "s".
+- **T1:** sayable from the pulpit, and the verse is known. Would forward A. Finds B confusing: "which one do I tell my people to open?"
+- **T4 (Nakuru, mentor):** B's two names are fine for him as a mentor, but his congregation needs only one name, the tool's.
+- **A2 (funder):** "network" reads as a programme a funder would fund, which is exactly the NGO reading the domain run warned against.
+- **M:** tells: 0 for "Living Stones"; 1 for "network" (the movement-branding habit of calling everything a network).
+
+Audits:
+
+- **A, accessibility:** A passes (X2 7). B nearly fails: two names and an unfamiliar ending; X2 6.
+- **B, authenticity:** A gains human voice but loses voice fidelity to the garden vocabulary. B keeps the garden inside.
+- **C, persuasion:** "network" overstates: a few pastors comparing notes are not a network until they are.
+- **D, sharing:** `livingstones.network` is 20 characters with an ending few pastors have seen; hard to say from a pulpit and easy to mistype ("livingstone.network", "livingstones.net").
+- **E, accuracy:** collisions above are verified by search. The PVO effect on churches is not verified.
+
+Change (above 70% weighted support, carried by E2, A2, H1, T1 and X2): test **B′**: the per-church tool (Good Ground or Seedwork) is the only public name. "Living Stones" names the mentors' fellowship in conversation and inside the mentor view only. No "network" in any name or address, and no public web address for the cross-church layer.
+
+### Iteration A2 (new sample of 11: T3 T5 T6 A1 A3 E1 E2 X1 X3 M H2)
+
+Persona confidence: T3 8, T5 7, T6 6, A1 8, A3 8, E1 8, E2 8, X1 7, X3 7, M 6.
+
+| | U | style | HV | forward | persuade | VF | weighted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A Living Stones (product) | 7.7 | 7.8 | 7.9 | 7.5 | 6.9 | 6.5 | 7.3 |
+| B Living Stones network + tool | 6.5 | 7.0 | 6.9 | 6.5 | 6.0 | 7.1 | 6.7 |
+| B′ tool is public; Living Stones = private mentors' fellowship | 7.4 | 7.6 | 7.8 | 7.2 | 7.2 | 7.6 | 7.5 |
+
+- **T3 (Lagos):** "There is an RCCG parish called The Living Stones." As a product name in Nigeria, A would be taken for a church. B′ avoids this because the name is not public.
+- **H2 (hostile rival pastor):** A: "a Western app wearing the name of our parish." B: "a network buying up pastors, with a mentor watching their numbers." B′ leaves him only the tool name, which the main run already tested.
+- **E1 (brand):** "Living Stones" is one of the commonest church names in the English-speaking world: impossible to own, and searches return hundreds of churches. Fine for a private fellowship, poor for a product.
+- **X3 (screen reader):** reads "living stones dot network" correctly; understandability 8 for A, 6 for B because of the two names.
+- **X1 (Shona first):** "mabwe mapenyu" (living stones) sounds natural, and the Great Zimbabwe echo is welcome. (The Shona is the persona's; NEEDS NATIVE-SPEAKER CHECK.)
+- **E2:** B′ is acceptable provided the fellowship name appears only inside the mentor view and in conversation, and the mentor view shows totals, not names of neighbours.
+- **T5 (Soweto, mentor):** prefers B′: "My pastors know me. They don't need a website to tell them we meet."
+
+Change: drop **B** (worst on every iteration, and its hostile findings cannot be answered while "network" is in the name). Keep A and B′.
+
+### Iteration A3 (new sample of 9: T1 T2 T4 A2 E3 X1 X2 M H1)
+
+| | U | style | HV | forward | persuade | VF | weighted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A Living Stones (product) | 7.6 | 7.8 | 7.8 | 7.4 | 6.9 | 6.5 | 7.3 |
+| B′ tool is public; Living Stones = private mentors' fellowship | 7.5 | 7.6 | 7.8 | 7.3 | 7.3 | 7.7 | 7.5 |
+
+Both within 0.1 of iteration A2; nothing declined. **Converged after 3 iterations.**
+
+### Hard requirements
+
+- **A:** accessibility X1 8, X2 7, X3 8, pass. Human voice 7.8, pass. Voice fidelity 6.5, **fail** (at least 7 needed): the building image displaces the app's garden words. H1's "Livingstone's missionaries" line is answerable; T3's RCCG collision in Lagos is not.
+- **B:** X2 6, **fail**. H1's "stone-throwing network" line is unanswered while "network" is in the name. Dropped.
+- **B′:** accessibility X1 8, X2 7, X3 8, pass. Human voice 7.8, pass. Voice fidelity 7.7, pass. H1 has nothing public to quote; H2 is answered by the tool's own name. Pass, provided the conditions below are kept.
+
+### Trajectory and comparison
+
+| | iter 1 | iter 2 | iter 3 |
+| --- | --- | --- | --- |
+| Good Ground (main run, for reference) | 7.9 | 7.9 | 8.0 |
+| B′ Good Ground or Seedwork public; Living Stones private fellowship | — | 7.5 | 7.5 |
+| Seedwork (main run, for reference) | 7.3 | 7.2 | 7.3 |
+| A Living Stones as product name | 7.2 | 7.3 | 7.3 |
+| B Living Stones network + tool | 6.8 | 6.7 | dropped |
+
+B′ is scored as a whole arrangement and so sits below Good Ground alone (8.0): the second name costs a little understandability even when it is private. It is not a vote against the per-church tool name.
+
+### Result
+
+1. **Do not use Living Stones as the product name (A, 7.3).** It ties Seedwork's score but fails voice fidelity, because the app grows things rather than building them. It is also one of the commonest church names in the world, and an RCCG parish in Nigeria already uses it.
+2. **Do not use `livingstones.network` or the word "network" (B, 6.8, dropped).** In Zimbabwe, a public "network" of pastors, with a mentor who sees totals across churches, is the clearest organised-movement signal of anything tested in this file. It also gives a hostile commentator "stones" and "network" in one screenshot.
+3. **Acceptable: Living Stones as the private name of the mentors' fellowship (B′, 7.5).** Conditions: the per-church tool (Good Ground or Seedwork) is the only public name; "Living Stones" appears only in conversation and inside the invitation-only mentor view; no public web address for the cross-church layer; mentors see church totals, never neighbours' names; and Evan plus a Zimbabwean lawyer check the 2025 PVO law before the cross-church layer is named anywhere in writing. 1 Corinthians 3:9 ("God's husbandry, God's building") joins the stones and the garden if anyone asks.
+
+### Minority reports (addendum)
+
+- **E2 (digital security):** the mentor view is the risk, not the name. Even unnamed, a screen that shows several churches' work side by side is a list of who organises together. Build it as totals only, short-lived, and invitation-only, or leave it out until real pastors ask for it.
+- **X1 and T2 (Shona readers):** the "houses of stone" echo is real and warm in Zimbabwe. If Evan likes Living Stones, that echo is the reason to keep it for the fellowship, not a reason to put it on the product.
+- **X2 (listening reader):** "Living Stones" is heard as "Livingstone's" about half the time. Wherever it is said aloud, say the verse with it.
+
+### Caveat
+
+As for the main run: every reader is simulated, the Shona phrases need a native speaker, the collision checks were quick searches and not a trade-mark search, and the PVO law's effect on church networks was not established.
+
+### Sources (addendum)
+
+- RCCG The Living Stones: [Charity Commission](https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/5008001)
+- Living Stones Christian Life and Media Centre: [Charity Commission](https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/3991256)
+- Living Stones Ministries (UK): [Charity Commission](https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/1032359/full-print)
+- US churches and apps: [Living Stones Church - Katy](https://apps.apple.com/us/app/id1473865738); [LS Churches](https://apps.apple.com/us/app/ls-churches/id1536826206)
+- PVO Amendment Act 2025: [Human Rights Watch](https://www.hrw.org/news/2025/04/17/zimbabwe-president-signs-law-curb-civic-space); [ICNL practical guide](https://www.icnl.org/post/tools/practical-guide-to-zimbabwes-pvo-act-2025-amendments); [Southern Africa Litigation Centre](https://www.southernafricalitigationcentre.org/amendments-to-the-voluntary-organisations-act-threatens-civic-space-in-zimbabwe/)
