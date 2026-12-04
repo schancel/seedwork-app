@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
+import { useArrivalFocus } from "@/lib/focus";
 import type { MessageKey } from "@/lib/i18n";
 
 const CHOICES: { label: MessageKey; days: number }[] = [
@@ -29,24 +30,29 @@ function Rest({ churchId }: { churchId: string }) {
   const [custom, setCustom] = useState("");
   const [until, setUntil] = useState<number | null>(null);
   const { t, date } = useI18n();
+  const restedHeading = useArrivalFocus(until);
 
   if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
   if (!seed) return <main className="px-8 py-10 text-3xl">{t("pastor.happened.missing")}</main>;
 
   async function rest(when: number) {
-    await fetch("/api/seed", {
+    const response = await fetch("/api/seed", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ churchId, op: "fallow", seedId: seed!.id, until: when, note }),
-    });
-    setUntil(when);
+    }).catch(() => null);
+    /* "Resting until" names the date the server stored, and only once it is stored. */
+    const data = response?.ok ? ((await response.json().catch(() => null)) as { until?: number } | null) : null;
+    if (typeof data?.until === "number") setUntil(data.until);
   }
 
   if (until) {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-5xl font-semibold">{t("pastor.rest.resting")}</h1>
+        <h1 ref={restedHeading} tabIndex={-1} className="scroll-mt-4 text-5xl font-semibold">
+          {t("pastor.rest.resting")}
+        </h1>
         <p className="mt-4 text-xl">{t("pastor.rest.until", { date: date(until, "dayMonthLong", DAY_ZONE) })}</p>
         <button
           type="button"

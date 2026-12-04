@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { topicTitle } from "@/lib/format";
+import { useArrivalFocus } from "@/lib/focus";
 
 const HARVEST_LINE: Record<string, string> = {
   water: "The taps will run clear for a month",
@@ -46,6 +47,7 @@ function Plant({ id }: { id: string }) {
   const [checking, setChecking] = useState(false);
   const [keptLine, setKeptLine] = useState("");
   const { t, locale } = useI18n();
+  const plantedHeading = useArrivalFocus(seedId);
 
   useEffect(() => {
     if (!church || topicId) return;
@@ -126,7 +128,9 @@ function Plant({ id }: { id: string }) {
     return (
       <main className="mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-6 text-center">
         <Seedling stage="seed" pulse size={200} />
-        <h1 className="mt-4 text-5xl font-semibold tracking-tight">{t("pastor.plant.planted")}</h1>
+        <h1 ref={plantedHeading} tabIndex={-1} className="mt-4 scroll-mt-4 text-5xl font-semibold tracking-tight">
+          {t("pastor.plant.planted")}
+        </h1>
         <p className="mt-4 text-xl">{t("pastor.plant.plantedLine", { church: church.name, name: name || t("pastor.share.aSeed") })}</p>
         <a
           href={waLink(t("pastor.share.seedMessage", { church: church.name, seed: name || t("pastor.share.aSeed"), link: `${window.location.origin}/c/${church.id}/seed/${seedId}` }))}
