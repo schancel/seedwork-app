@@ -1,7 +1,7 @@
 "use client";
 
 import { PastorFrame } from "@/components/PastorFrame";
-import { groupedQuotes, meterLabel, monthlySeries, placeLabel, prettyWhen, readiness, spoken, voiceCount } from "@/lib/domain";
+import { groupedQuotes, meterLabel, monthlySeries, placeLabel, prettyWhen, readiness, recordStart, spoken, voiceCount } from "@/lib/domain";
 import { Spark } from "@/components/Progress";
 import { osmLink } from "@/lib/area";
 import { topicScore } from "@/lib/topics";
@@ -17,6 +17,10 @@ function Voices({ id }: { id: string }) {
   const { church, ready } = useChurch(id);
   const [open, setOpen] = useState<string | null>(null);
   if (!ready || !church) return <main className="min-h-[60vh]" />;
+  const start = recordStart(church);
+  const now = Date.now();
+  const monthName = (at: number) => new Date(at).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const sparkLabel = `Voices each month, ${monthName(start)} to ${monthName(now)}`;
   const topics = [...church.topics].sort((a, b) => {
     const rank = (topic: (typeof church.topics)[number]) => {
       const planted = church.seeds.some((seed) => seed.topicId === topic.id && seed.stage !== "harvest" && !seed.closed);
@@ -43,7 +47,7 @@ function Voices({ id }: { id: string }) {
               .sort((a, b) => topicScore(topic.id, spoken(b.text)) - topicScore(topic.id, spoken(a.text)) || b.createdAt - a.createdAt),
             open === topic.id ? 6 : 2,
           );
-          const series = monthlySeries(church.voices, topic.id);
+          const series = monthlySeries(church.voices, topic.id, start, now);
           return (
             <article key={topic.id} className="rise rounded-3xl bg-white p-6 shadow-card">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -52,7 +56,7 @@ function Voices({ id }: { id: string }) {
                   <span className="ml-2 whitespace-nowrap text-base font-medium text-ink/60">{count} voices</span>
                 </h2>
                 <span className="flex items-center gap-3 font-semibold text-leaf">
-                  <Spark values={series} />
+                  <Spark values={series} label={sparkLabel} />
                   {plantedSeed ? "Planted" : meterLabel(meter)}
                 </span>
               </div>

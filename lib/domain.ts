@@ -223,16 +223,28 @@ export function similarSeeds(church: Church, seed: Seed): { total: number; harve
   return { total: rows.length, harvested: rows.filter((item) => item.stage === "harvest").length };
 }
 
-/** Monthly voice counts from January 2024, thirty-six months, for the tiny topic sparkline. */
-export function monthlySeries(voices: Voice[], topicId: string, fromYear = 2024, months = 36): number[] {
-  const buckets = new Array<number>(months).fill(0);
+/**
+ * Monthly voice counts for the tiny topic sparkline, from the month the record begins to the month of `to`.
+ * Every topic shares the same months, so their bars line up and can be compared.
+ */
+export function monthlySeries(voices: Voice[], topicId: string, from: number, to = Date.now()): number[] {
+  const start = new Date(from);
+  const end = new Date(Math.max(from, to));
+  const months = (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth() + 1;
+  const buckets = new Array<number>(Math.max(1, months)).fill(0);
   for (const voice of voices) {
     if (voice.topicId !== topicId) continue;
     const date = new Date(voice.createdAt);
-    const index = (date.getFullYear() - fromYear) * 12 + date.getMonth();
-    if (index >= 0 && index < months) buckets[index] += 1;
+    const index = (date.getFullYear() - start.getFullYear()) * 12 + date.getMonth() - start.getMonth();
+    if (index >= 0 && index < buckets.length) buckets[index] += 1;
   }
   return buckets;
+}
+
+/** Where the record begins: the church's start, or its first voice. */
+export function recordStart(church: { since?: number; voices: { createdAt: number }[] }): number {
+  if (typeof church.since === "number") return church.since;
+  return church.voices.reduce((first, voice) => Math.min(first, voice.createdAt), Date.now());
 }
 
 export function winsByYear(church: Church): { year: number; count: number }[] {

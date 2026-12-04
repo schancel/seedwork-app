@@ -53,14 +53,17 @@ export function MilestoneLadder({ seed }: { seed: { milestones?: { id: string; s
   );
 }
 
-export function Spark({ values }: { values: number[] }) {
+/** Bars over a faint baseline, so quiet months read as quiet rather than as a gap. */
+export function Spark({ values, label = "Voices over time" }: { values: number[]; label?: string }) {
   const max = Math.max(1, ...values);
   const width = Math.max(values.length, 1) * 4;
   return (
-    <svg viewBox={`0 0 ${width} 16`} className="h-4 w-24 shrink-0" role="img" aria-label="Voices over time">
+    <svg viewBox={`0 0 ${width} 16`} preserveAspectRatio="none" className="h-4 w-24 shrink-0" role="img" aria-label={label}>
+      <rect x="0" y="15.4" width={width - 1.6} height="0.6" fill="#146C38" opacity="0.25" />
       {values.map((value, index) => {
-        const height = Math.max(value ? 1.5 : 0, (value / max) * 16);
-        return <rect key={index} x={index * 4} y={16 - height} width="2.4" height={height} rx="0.6" fill="#146C38" opacity={value ? 0.85 : 0.15} />;
+        if (!value) return null;
+        const height = Math.max(1.5, (value / max) * 16);
+        return <rect key={index} x={index * 4} y={16 - height} width="2.4" height={height} rx="0.6" fill="#146C38" opacity={0.85} />;
       })}
     </svg>
   );
