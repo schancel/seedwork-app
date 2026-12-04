@@ -143,7 +143,7 @@ const fallow: Handler = (church, body) => {
   const until = typeof body.until === "number" && Number.isFinite(body.until) ? body.until : Date.now() + 14 * 86400000;
   seed.fallowUntil = until;
   seed.fallowNote = clip(body.note, 400) || undefined;
-  seed.history.push({ id: newId("fallow"), at: Date.now(), kind: "fallow", text: seed.fallowNote || "Resting." });
+  seed.history.push({ id: newId("fallow"), at: Date.now(), kind: "fallow", text: seed.fallowNote || "Resting for now." });
   return { fields: { until }, note: { tag: "fallow", text: `${seed.name} resting until ${new Date(until).toDateString()}` } };
 };
 

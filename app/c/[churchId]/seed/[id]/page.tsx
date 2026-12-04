@@ -94,7 +94,7 @@ export default function ParishSeedPage() {
               <div key={task.id} className="rounded-3xl bg-white p-4 shadow-card">
                 <p className="font-semibold">{task.title}</p>
                 <p className="text-sm text-ink/70">{effortLabel(task.effort)} · {taskProgress(task)}</p>
-                {task.signupCount ? <p className="text-sm">{task.signupCount} {task.signupCount === 1 ? "neighbour is" : "neighbours are"} in</p> : null}
+                {task.signupCount ? <p className="text-sm">{task.signupCount} {task.signupCount === 1 ? "neighbour has" : "neighbours have"} joined</p> : null}
                 {task.finished ? null : joining === task.id ? (
                   <div className="mt-2 grid gap-2">
                     <input className="rounded-2xl border border-line px-3 py-3" placeholder="Nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} />

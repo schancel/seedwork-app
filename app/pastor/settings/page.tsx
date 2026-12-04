@@ -178,7 +178,7 @@ function Settings({ id }: { id: string }) {
           Sign out
         </button>
       </div>
-      <p className="mt-2 text-base text-ink/80">Signing out ends the session on every device.</p>
+      <p className="mt-2 text-base text-ink/80">This signs you out on every phone and computer.</p>
       {resetNote ? <p className="mt-2 text-base text-ink/80">{resetNote}</p> : null}
     </main>
   );

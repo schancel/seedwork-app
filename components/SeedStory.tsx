@@ -40,7 +40,7 @@ export function SeedStory({ seed, voices, next }: { seed: Seed | NeighbourSeed; 
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-sm text-ink/70">{spokenCount} neighbours have spoken.</p>
+        <p className="mt-2 text-sm text-ink/70">Neighbours raised this {spokenCount === 1 ? "once" : `${spokenCount} times`}.</p>
       </li>
       <li>
         <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Planted</p>
@@ -48,7 +48,7 @@ export function SeedStory({ seed, voices, next }: { seed: Seed | NeighbourSeed; 
       </li>
       {beats.filter((entry) => entry.kind !== "harvest").map((entry) => {
         const photo = mine.find((voice) => voice.photo && Math.abs(voice.createdAt - entry.at) < 21 * 86400000);
-        const label = entry.kind === "replant" ? "Replanted" : entry.kind === "fallow" ? "Resting" : entry.kind === "woke" ? "Awake" : entry.outcome ? outcomeCopy(entry.outcome).title : "Step";
+        const label = entry.kind === "replant" ? "Replanted" : entry.kind === "fallow" ? "Resting" : entry.kind === "woke" ? "Awake" : entry.outcome && entryText(entry) !== outcomeCopy(entry.outcome).sentence ? outcomeCopy(entry.outcome).title : "Step";
         return (
           <li key={entry.id}>
             <p className="text-xs font-semibold uppercase tracking-widest text-leaf">

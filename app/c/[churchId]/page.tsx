@@ -219,7 +219,7 @@ export default function MyVoicePage() {
           <p className="mt-4 text-xl font-semibold leading-snug">Together we turn our concerns into change.</p>
           <p className="mt-1 text-base text-ink/70">Raise what's wrong, see it grow, and help fix it.</p>
           <p className="mt-2 text-sm text-ink/60">Your voice is anonymous, and the Steward listens.</p>
-          <p className="mt-2 text-base">{church.voiceTotal} neighbours have spoken.</p>
+          <p className="mt-2 text-base">Neighbours have spoken {church.voiceTotal === 1 ? "once" : `${church.voiceTotal} times`}.</p>
         </>
       ) : null}
       {!result && !composing && !dropping ? (

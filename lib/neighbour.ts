@@ -85,8 +85,8 @@ export function dayOf(at: number): number {
 const FIXED_TEXT: Record<HistoryKind, string> = {
   planted: "Planted.",
   step: "",
-  fallow: "Resting.",
-  woke: "Awake again.",
+  fallow: "Resting for now.",
+  woke: "Growing again.",
   harvest: "",
   replant: "Replanted. The earlier story stays.",
 };
