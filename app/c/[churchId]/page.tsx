@@ -24,7 +24,7 @@ export default function MyVoicePage() {
   const [photoUrl, setPhotoUrl] = useState<string | undefined>();
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
-  const [shareArea, setShareArea] = useState(false);
+  const [shareArea, setShareArea] = useState(true);
   const [area, setArea] = useState<RoughArea | null>(null);
   const [areaNote, setAreaNote] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
@@ -100,6 +100,8 @@ export default function MyVoicePage() {
     }
     setPhoto(shrunk);
     setPhotoUrl(URL.createObjectURL(shrunk.blob));
+    // Rough area is on by default; the neighbour can untick it before sending.
+    if (shareArea && !area) void toggleArea(true);
   }
 
   async function toggleArea(on: boolean) {
@@ -135,7 +137,7 @@ export default function MyVoicePage() {
       photoType: photo?.type ?? "",
       where,
       when,
-      area: shareArea && area ? area : undefined,
+      area: mode === "photo" && shareArea && area ? area : undefined,
     });
     if (!sent.ok) {
       setSendError(
