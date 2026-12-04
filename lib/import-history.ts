@@ -298,7 +298,7 @@ function brainVoice(row: unknown, index: number, now: number): Voice | null {
     seedId: pickString(item, ["matched_seed", "seedId"]) || undefined,
     photo: item.has_photo === true ? PHOTO[topicId] : undefined,
     /* SIMULATED rough area for the steward map (lib/demo-areas.ts). The export has none. */
-    area: item.has_photo === true ? simulatedArea(pickString(item, ["id"], `import-voice-${index}`)) : undefined,
+    area: item.has_photo === true ? simulatedArea(pickString(item, ["id"], `import-voice-${index}`), placeLabel(pickString(item, ["area", "where"]))) : undefined,
     where: placeLabel(pickString(item, ["area", "where"])) || undefined,
     when: prettyWhen(pickString(item, ["date"])) || undefined,
     createdAt: Math.min(at, HISTORY_CUTOFF),
