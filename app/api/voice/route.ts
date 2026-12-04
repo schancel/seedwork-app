@@ -4,7 +4,6 @@ import { isClosed, type Church, type Voice } from "@/lib/domain";
 import { newId } from "@/lib/ids";
 import { sha256Hex, sniffImage } from "@/lib/image-bytes";
 import { completeJson } from "@/lib/llm";
-import { publish } from "@/lib/nostr";
 import { allow, clientIp, tooMany } from "@/lib/rate-limit";
 import { BadImageError, MAX_PHOTO_BYTES, photoKey, photoUrl, preparePhoto, UnsupportedPhotoError } from "@/lib/photo-store";
 import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
@@ -168,7 +167,6 @@ export async function POST(request: Request) {
     return fail(404, "That church link is not open.");
   }
 
-  // Text only. The photo and the rough area never go to a relay.
-  publish(church.id, topicId, text);
+  // Nothing about a voice goes to a relay: not its text, photo, area or time.
   return receipt(saved.church, topicId, false);
 }

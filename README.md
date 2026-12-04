@@ -74,7 +74,7 @@ F. Edges. Empty send stays disabled, a 2000-character voice, Shona with an emoji
 
 ## Events
 
-Publishing to Nostr is off by default. The steward turns it on in Settings. When on, cultivator voices and pastor actions are Nostr kind-1 events from the church key, tagged `t=seedwork`, `t=<church id>`, and `t=` one of `voice`, `plant`, `step`, `fallow`, `wake`, `harvest`, `replant`. The screen reads D1. Relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort and never block the demo.
+Publishing to Nostr is off by default. The steward turns it on in Settings. When on, the steward's own seed actions are Nostr kind-1 events from the church key, tagged `t=seedwork`, `t=<church id>`, and `t=` one of `plant`, `step`, `fallow`, `wake`, `harvest`, `replant`. Neighbours' voices are never published, not even their text. The screen reads D1. Relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`) are best-effort and never block the demo.
 
 ## Notes
 
