@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-type Asked = { id: string; body: string; status: "open" | "answered"; answer: string | null; mentorName: string; includedVoices: boolean; createdAt: number; answeredAt: number | null };
+type Asked = { id: string; body: string; status: "open" | "answered"; answer: string | null; mentorName: string; former: boolean; includedVoices: boolean; createdAt: number; answeredAt: number | null };
 type Data = { mentors: { id: string; name: string }[]; questions: Asked[] };
 
 function when(at: number): string {
@@ -16,7 +16,7 @@ export function AskMentor({ seedId }: { seedId: string }) {
   const [body, setBody] = useState("");
   const [include, setInclude] = useState(false);
   const [mentorId, setMentorId] = useState("");
-  const [nudge, setNudge] = useState("");
+  const [nudge, setNudge] = useState<{ href: string; mentorId: string } | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -35,11 +35,12 @@ export function AskMentor({ seedId }: { seedId: string }) {
     if (busy) return;
     setBusy(true);
     setNote("");
+    const to = mentorId || data?.mentors[0]?.id || "";
     try {
       const response = await fetch("/api/steward/questions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ seedId, body, includeVoices: include, mentorId: mentorId || data?.mentors[0]?.id }),
+        body: JSON.stringify({ seedId, body, includeVoices: include, mentorId: to }),
       });
       const result = (await response.json().catch(() => ({}))) as { nudge?: string; error?: string };
       if (!response.ok) {
@@ -48,7 +49,7 @@ export function AskMentor({ seedId }: { seedId: string }) {
       }
       setBody("");
       setInclude(false);
-      setNudge(result.nudge ?? "");
+      setNudge(result.nudge ? { href: result.nudge, mentorId: to } : null);
       await load();
     } catch {
       setNote("Could not reach Seedwork. Try again.");
@@ -96,10 +97,10 @@ export function AskMentor({ seedId }: { seedId: string }) {
           <button type="button" disabled={busy || !body.trim()} className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40" onClick={() => void ask()}>
             Ask
           </button>
-          {nudge ? (
+          {nudge && data.mentors.some((mentor) => mentor.id === nudge.mentorId) ? (
             <p className="mt-3 text-base">
               Sent.{" "}
-              <a href={nudge} target="_blank" rel="noopener noreferrer" className="font-semibold text-leaf">
+              <a href={nudge.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-leaf">
                 Let them know on WhatsApp
               </a>
             </p>
@@ -121,7 +122,7 @@ export function AskMentor({ seedId }: { seedId: string }) {
                   <p className="mt-1 whitespace-pre-wrap text-lg">{question.answer}</p>
                 </>
               ) : (
-                <p className="mt-1 text-sm text-ink/60">Waiting for an answer.</p>
+                <p className="mt-1 text-sm text-ink/60">{question.former ? "The link ended before an answer." : "Waiting for an answer."}</p>
               )}
             </li>
           ))}

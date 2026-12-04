@@ -6,6 +6,10 @@ for (const [key, value] of Object.entries(process.env)) {
   env[key] = value;
 }
 
+/** Preview port. SEEDWORK_PORT overrides it so two checkouts can test side by side. */
+const port = process.env.SEEDWORK_PORT || "4173";
+const origin = `http://127.0.0.1:${port}`;
+
 /*
  * Runs against the Worker preview (D1, R2, Images, rate limits all local).
  * Before `npm run test:ux`:
@@ -23,12 +27,12 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    baseURL: origin,
     trace: "off",
   },
   webServer: {
-    command: "npx opennextjs-cloudflare preview --port 4173 --ip 127.0.0.1",
-    url: "http://127.0.0.1:4173/pastor",
+    command: `npx opennextjs-cloudflare preview --port ${port} --ip 127.0.0.1`,
+    url: `${origin}/pastor`,
     reuseExistingServer: !!process.env.SEEDWORK_REUSE_SERVER,
     timeout: 120_000,
     env,

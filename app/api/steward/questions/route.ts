@@ -16,13 +16,15 @@ export async function GET(request: Request) {
   if (!churchId) return NextResponse.json({ error: "sign in" }, { status: 401 });
   const seedId = new URL(request.url).searchParams.get("seedId") ?? "";
   const links = await stewardLinks(churchId);
-  const names = new Map(links.filter((link) => link.mentorId).map((link) => [link.mentorId!, link.mentorName ?? ""]));
+  const names = new Map(links.filter((link) => link.status === "active" && link.mentorId).map((link) => [link.mentorId!, link.mentorName ?? ""]));
   const questions = (await seedQuestions(churchId, seedId)).map((question) => ({
     id: question.id,
     body: question.body,
     status: question.status,
     answer: question.answer,
-    mentorName: names.get(question.mentorId) ?? "Your mentor",
+    /* A removed mentor's questions stay as the steward's history, without their name. */
+    mentorName: names.get(question.mentorId) || "a former mentor",
+    former: !names.has(question.mentorId),
     includedVoices: Array.isArray(question.context.voices),
     createdAt: question.createdAt,
     answeredAt: question.answeredAt,

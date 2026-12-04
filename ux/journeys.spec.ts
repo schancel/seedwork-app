@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { pastor, signInThroughForm, stewardRequest } from "./steward";
+import { MENTOR_ID, MENTOR_NAME, mentorPassphrase, pastor, signInThroughForm, stewardRequest } from "./steward";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -435,6 +435,241 @@ for (const viewport of [
       await expect(page.getByText(/Neighbours did \d+ tasks · Steward did \d+/)).toBeVisible();
       expect(log.errors, log.errors.join("\n")).toEqual([]);
     });
+
+    test("R steward map", async ({ page }) => {
+      const log = watch(page);
+      const shot = shooter(`r-steward-map-${viewport.name}`, viewport.height);
+      await page.context().clearCookies();
+      await signInThroughForm(page);
+      const data = (await (await steward.get("/api/steward/map?churchId=hills")).json()) as {
+        topics: { id: string; title: string; count: number }[];
+        voices: { id: string; text: string; topicId: string; lat: number; lng: number }[];
+        seeds: { id: string; topicId: string; lat: number; lng: number }[];
+      };
+      const keep = [...data.topics].sort((a, b) => b.count - a.count)[0];
+      expect(keep, "the demo has no voices with an area").toBeTruthy();
+      await page.goto("/pastor/map");
+      await expect(page.getByRole("heading", { name: "Map", exact: true })).toBeVisible();
+      await expect(page.getByText("Simulated areas")).toBeVisible();
+      const box = page.locator("[data-map]");
+      await expect(box.locator("canvas.maplibregl-canvas")).toBeVisible();
+      await idle(page);
+      await shot(page, "map");
+      for (const topic of data.topics) {
+        if (topic.id === keep.id) continue;
+        await page.getByRole("button", { name: `${topic.title} ${topic.count}`, exact: true }).click();
+        await expect(page.getByRole("button", { name: `${topic.title} ${topic.count}`, exact: true })).toHaveAttribute("aria-pressed", "false");
+      }
+      await expect(page.getByRole("button", { name: `${keep.title} ${keep.count}`, exact: true })).toHaveAttribute("aria-pressed", "true");
+      await idle(page);
+      await shot(page, "filtered");
+      /* A voice of the kept topic whose dot is clear of seed rings and other areas' dots. */
+      const shown = data.voices.filter((voice) => voice.topicId === keep.id);
+      const rings = data.seeds.filter((seed) => seed.topicId === keep.id);
+      const target = await box.evaluate(
+        (element, { shown, rings }) => {
+          const map = (element as HTMLDivElement & { map?: { project(point: [number, number]): { x: number; y: number } } }).map!;
+          const width = element.clientWidth;
+          const height = element.clientHeight;
+          const at = (lng: number, lat: number) => map.project([lng, lat]);
+          for (const voice of shown) {
+            const p = at(voice.lng, voice.lat);
+            if (p.x < 24 || p.y < 24 || p.x > width - 64 || p.y > height - 40) continue;
+            const ringClear = rings.every((seed) => {
+              const q = at(seed.lng, seed.lat);
+              return Math.hypot(p.x - q.x, p.y - q.y) > 22;
+            });
+            const dotClear = shown.every((other) => {
+              if (other.lat === voice.lat && other.lng === voice.lng) return true;
+              const q = at(other.lng, other.lat);
+              return Math.hypot(p.x - q.x, p.y - q.y) > 16;
+            });
+            if (ringClear && dotClear) return { id: voice.id, x: p.x, y: p.y };
+          }
+          return null;
+        },
+        { shown, rings },
+      );
+      expect(target, "no voice dot is clear enough to tap").toBeTruthy();
+      await box.locator("canvas.maplibregl-canvas").click({ position: { x: target!.x, y: target!.y } });
+      const voice = shown.find((item) => item.id === target!.id)!;
+      const card = page.locator(`[data-voice-id="${voice.id}"]`);
+      await expect(card).toBeVisible();
+      await expect(card).toContainText(voice.text.slice(0, 40));
+      await expect(page.getByText(/voices? near here/)).toBeVisible();
+      await shot(page, "voice");
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("S mentor link", async ({ page, browser, baseURL }) => {
+      const log = watch(page);
+      const shot = shooter(`s-mentor-link-${viewport.name}`, viewport.height);
+      await clearMentorLinks();
+      const church = (await (await steward.get("/api/church/hills")).json()) as { name: string; voices: { text: string }[] };
+      const voiceTexts = church.voices.map((voice) => voice.text.replace(/^SAMPLE SIMULATED:\s*/i, "").slice(0, 40));
+      await pastor(page);
+      await page.goto("/pastor/settings");
+      await expect(page.getByRole("heading", { name: "Mentor", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Invite a mentor" }).click();
+      const shown = page.getByText(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+      await expect(shown).toBeVisible();
+      const code = (await shown.textContent())!.trim();
+      await expect(page.getByText("Invite not used yet")).toBeVisible();
+      await shot(page, "invite");
+      await page.reload();
+      await expect(page.getByText("Invite not used yet")).toBeVisible();
+      await expect(page.getByText(code)).toHaveCount(0);
+
+      const mentorContext = await browser.newContext({ baseURL, viewport: { width: viewport.width, height: viewport.height } });
+      try {
+        const mentor = await mentorContext.newPage();
+        const mentorLog = watch(mentor);
+        await mentor.goto("/mentor");
+        await expect(mentor.getByRole("heading", { name: "Mentor sign in." })).toBeVisible();
+        await shot(mentor, "mentor-gate");
+        await mentor.getByLabel("Mentor name").fill(MENTOR_ID);
+        await mentor.getByLabel("Passphrase").fill(mentorPassphrase());
+        await mentor.getByRole("button", { name: "Sign in" }).click();
+        await expect(mentor.getByText("No church has linked to you yet.")).toBeVisible();
+        await shot(mentor, "mentor-empty");
+        await mentor.getByLabel("Invite code").fill(code);
+        await mentor.getByRole("button", { name: "Link", exact: true }).click();
+        await expect(mentor.getByText(`Linked to ${church.name}.`)).toBeVisible();
+        await expect(mentor.getByRole("heading", { name: church.name })).toBeVisible();
+        await expect(mentor.getByText("Voices, last 90 days")).toBeVisible();
+        await expect(mentor.getByRole("link", { name: "Seed list →" })).toHaveCount(0);
+        await expectNoVoices(mentor, voiceTexts);
+        await shot(mentor, "totals");
+
+        await page.reload();
+        await expect(page.getByText(MENTOR_NAME)).toBeVisible();
+        await page.getByLabel(/Share the seed list/).click();
+        await expect(page.getByLabel(/Share the seed list/)).toBeChecked();
+        await shot(page, "share-detail");
+
+        await mentor.reload();
+        await mentor.getByRole("link", { name: "Seed list →" }).click();
+        await expect(mentor.getByText("The steward shared the seed list.", { exact: false })).toBeVisible();
+        await expect(mentor.getByRole("heading", { name: "Budiriro sewer burst" })).toBeVisible();
+        await expectNoVoices(mentor, voiceTexts);
+        await shot(mentor, "seed-list");
+
+        await page.getByRole("button", { name: "Remove", exact: true }).click();
+        await expect(page.getByText("Remove this mentor? Their questions close.")).toBeVisible();
+        await shot(page, "confirm-remove");
+        await page.getByRole("button", { name: "Remove", exact: true }).click();
+        await expect(page.getByText(MENTOR_NAME)).toHaveCount(0);
+        await shot(page, "removed");
+
+        await mentor.goto("/mentor");
+        await expect(mentor.getByText("No church has linked to you yet.")).toBeVisible();
+        await expect(mentor.getByText(church.name)).toHaveCount(0);
+        await shot(mentor, "mentor-after");
+        expect(mentorLog.errors, mentorLog.errors.join("\n")).toEqual([]);
+        /* The seed list is refused now (a 403 the browser logs), and the page says so. */
+        await mentor.goto("/mentor/church/hills");
+        await expect(mentor.getByText("The steward has not shared the seed list.")).toBeVisible();
+        await expect(mentor.getByRole("heading", { name: "Budiriro sewer burst" })).toHaveCount(0);
+      } finally {
+        await mentorContext.close();
+        await clearMentorLinks();
+      }
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
+
+    test("T ask a person", async ({ page, browser, baseURL }) => {
+      const log = watch(page);
+      const shot = shooter(`t-ask-mentor-${viewport.name}`, viewport.height);
+      const seedPath = "/pastor/seed/hcc-2026-35-sewage";
+      const run = `${viewport.name}-${Date.now().toString(36)}`;
+      const plain = `How do we keep the council crew coming back to Budiriro? (${run}a)`;
+      const withVoices = `Should the street meet the councillor before the crew returns? (${run}b)`;
+      const token = `crewledger${Date.now().toString(36)}${viewport.name}`;
+      const answer = `${token}: write down each crew visit with the date and the street, and read the list back at the ward meeting.`;
+      const title = `Keep a crew visit ledger ${token}`;
+      await clearMentorLinks();
+      const mentorContext = await browser.newContext({ baseURL, viewport: { width: viewport.width, height: viewport.height } });
+      try {
+        await linkMentor(mentorContext.request);
+        await pastor(page);
+        await page.goto(seedPath);
+        await expect(page.getByRole("heading", { name: "Ask your mentor" })).toBeVisible();
+        const ask = async (question: string, includeVoices: boolean) => {
+          await page.getByPlaceholder("Your question").fill(question);
+          const include = page.getByLabel(/Include neighbours' words/);
+          if (includeVoices) await include.check();
+          await expect(include).toBeChecked({ checked: includeVoices });
+          await page.getByRole("button", { name: "Ask", exact: true }).click();
+          const nudge = page.getByRole("link", { name: "Let them know on WhatsApp" });
+          await expect(nudge).toBeVisible();
+          await expect(page.getByText(question)).toBeVisible();
+          const href = decodeURIComponent((await nudge.getAttribute("href")) ?? "");
+          expect(href).toContain("/mentor");
+          expect(href).not.toContain(run);
+          expect(href).not.toContain(question.slice(0, 20));
+        };
+        await ask(plain, false);
+        await shot(page, "asked");
+        await ask(withVoices, true);
+        await shot(page, "asked-with-words");
+
+        const mentor = await mentorContext.newPage();
+        const mentorLog = watch(mentor);
+        await mentor.goto("/mentor");
+        await expect(mentor.getByText("Questions waiting")).toBeVisible();
+        await shot(mentor, "waiting");
+        await mentor.getByRole("link", { name: new RegExp(`${run}b`) }).click();
+        await expect(mentor.getByRole("heading", { name: withVoices })).toBeVisible();
+        await expect(mentor.getByText("Neighbours' words, shared by the steward")).toBeVisible();
+        /* Open finding: on a phone the seed context pushes the question page's actions below the fold. */
+        await shot(mentor, "with-words", { longRead: true });
+        await mentor.goto("/mentor");
+        await mentor.getByRole("link", { name: new RegExp(`${run}a`) }).click();
+        await expect(mentor.getByRole("heading", { name: plain })).toBeVisible();
+        await expect(mentor.getByText("About the seed")).toBeVisible();
+        await expect(mentor.getByText("Neighbours' words, shared by the steward")).toHaveCount(0);
+        await mentor.getByLabel("Your answer").fill(answer);
+        await shot(mentor, "answer");
+        await mentor.getByRole("button", { name: "Send answer" }).click();
+        await expect(mentor.getByText(/^Your answer ·/)).toBeVisible();
+        await shot(mentor, "answered");
+
+        await page.reload();
+        await expect(page.getByText(answer)).toBeVisible();
+        await shot(page, "answer-on-seed");
+
+        await mentor.getByLabel("Worth keeping").click();
+        await expect(mentor.getByLabel("Worth keeping")).toBeChecked();
+        await mentor.getByRole("button", { name: "Add to the shared guide" }).click();
+        await expect(mentor.getByText("Every church's companion will be able to cite this answer.", { exact: false })).toBeVisible();
+        await mentor.getByLabel("Short title").fill(title);
+        await shot(mentor, "confirm-share", { longRead: true }); // same open finding
+        await mentor.getByRole("button", { name: "Add to the shared guide" }).click();
+        await expect(mentor.getByText("In the shared guide.", { exact: false })).toBeVisible();
+        await shot(mentor, "shared");
+        expect(mentorLog.errors, mentorLog.errors.join("\n")).toEqual([]);
+
+        await page.goto(`/pastor/search?q=${token}`);
+        await expect(page.getByRole("heading", { name: "Playbook · 1" })).toBeVisible();
+        await expect(page.getByText(title)).toBeVisible();
+        await shot(page, "search");
+
+        /* After removal the steward keeps the history, labelled as a former mentor. */
+        await clearMentorLinks();
+        await page.goto(seedPath);
+        await expect(page.getByText(answer)).toBeVisible();
+        await expect(page.getByText(withVoices)).toBeVisible();
+        await expect(page.getByText(/You asked a former mentor/).first()).toBeVisible();
+        await expect(page.getByText(/You asked your mentor/i)).toHaveCount(0);
+        await expect(page.getByText("No mentor yet.")).toBeVisible();
+        await expect(page.getByRole("link", { name: "Let them know on WhatsApp" })).toHaveCount(0);
+        await shot(page, "former-mentor");
+      } finally {
+        await mentorContext.close();
+        await clearMentorLinks();
+      }
+      expect(log.errors, log.errors.join("\n")).toEqual([]);
+    });
   });
 }
 
@@ -453,7 +688,7 @@ function watch(page: Page) {
 function shooter(journey: string, fold: number) {
   let n = 0;
   const trail: string[] = [];
-  return async (page: Page, step: string) => {
+  return async (page: Page, step: string, options: { longRead?: boolean } = {}) => {
     n += 1;
     const dir = path.join("ux-screens", journey);
     fs.mkdirSync(dir, { recursive: true });
@@ -461,7 +696,7 @@ function shooter(journey: string, fold: number) {
       for (const animation of document.getAnimations()) animation.finish();
     });
     await page.screenshot({ path: path.join(dir, `${String(n).padStart(2, "0")}-${step}.png`), fullPage: true });
-    if (fold <= 812) {
+    if (fold <= 812 && !options.longRead) {
       const primary = page.locator("main a.bg-leaf, main button.bg-leaf").first();
       if (await primary.count()) {
         const box = await primary.boundingBox();
@@ -493,4 +728,51 @@ async function postPhoto(page: Page) {
 async function voiceCount(request: APIRequestContext) {
   const body = (await (await request.get("/api/church/hills")).json()) as { voices: unknown[] };
   return body.voices.length;
+}
+
+/** Wait until the map has drawn what it was told to (after load or a filter change). */
+async function idle(page: Page) {
+  await page.locator("[data-map]").evaluate(
+    (element) =>
+      new Promise<void>((resolve) => {
+        const started = Date.now();
+        const check = () => {
+          const map = (element as HTMLDivElement & { map?: { isStyleLoaded(): boolean; loaded(): boolean; getLayer(id: string): unknown; once(event: string, fn: () => void): void } }).map;
+          if (map && map.isStyleLoaded() && map.getLayer("voice-dots")) {
+            if (map.loaded()) resolve();
+            else map.once("idle", () => resolve());
+            return;
+          }
+          if (Date.now() - started > 30_000) resolve();
+          else setTimeout(check, 100);
+        };
+        check();
+      }),
+  );
+}
+
+/** End every mentor link and invite for hills, so each journey starts unlinked. */
+async function clearMentorLinks() {
+  const { links } = (await (await steward.get("/api/steward/mentors")).json()) as { links: { id: string }[] };
+  for (const link of links) {
+    const response = await steward.post("/api/steward/mentors", { data: { op: "remove", linkId: link.id } });
+    expect(response.ok(), `remove ${link.id}: ${response.status()}`).toBeTruthy();
+  }
+}
+
+/** Invite through the steward API and redeem as the test mentor, signing that context in. */
+async function linkMentor(mentor: APIRequestContext) {
+  const invite = (await (await steward.post("/api/steward/mentors", { data: { op: "invite" } })).json()) as { code: string };
+  const login = await mentor.post("/api/mentor/login", { data: { mentorId: MENTOR_ID, passphrase: mentorPassphrase() } });
+  expect(login.ok(), `mentor login: ${login.status()}`).toBeTruthy();
+  const link = await mentor.post("/api/mentor/link", { data: { code: invite.code } });
+  expect(link.ok(), `mentor link: ${link.status()}`).toBeTruthy();
+}
+
+/** The mentor's page must carry no neighbour's words. */
+async function expectNoVoices(page: Page, voiceTexts: string[]) {
+  const text = await page.locator("body").innerText();
+  expect(text).not.toMatch(/SAMPLE SIMULATED/i);
+  const leaked = voiceTexts.filter((voice) => voice.length >= 12 && text.includes(voice));
+  expect(leaked, `voice text on a mentor page: ${leaked.join(" | ")}`).toEqual([]);
 }

@@ -19,7 +19,8 @@ export function MentorFrame({ children }: { children: (overview: MentorOverview,
   const reload = useCallback(async () => {
     try {
       const response = await fetch("/api/mentor", { cache: "no-store" });
-      setOverview(response.ok ? ((await response.json()) as MentorOverview) : null);
+      const data = response.ok ? ((await response.json()) as Partial<MentorOverview>) : null;
+      setOverview(data?.mentor ? (data as MentorOverview) : null);
     } catch {
       setOverview(null);
     }
