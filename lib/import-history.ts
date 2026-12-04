@@ -5,6 +5,7 @@
  */
 import vendored from "../demo/history/export.json";
 import { placeLabel, prettyWhen, stewardName, type Church, type Handover, type HistoryEntry, type HistoryKind, type Lesson, type Milestone, type MilestoneTask, type Outcome, type Seed, type Stage, type Voice } from "./domain";
+import { simulatedArea } from "./demo-areas";
 import { backfillGoal, goalFromLine } from "./harvest-goal";
 import { proposeNext, stageFromMilestones } from "./milestones";
 import { TOPICS, canonicalTopic, matchTopic } from "./topics";
@@ -36,7 +37,7 @@ function presentGarden(seeds: Seed[], voices: Voice[]): void {
 type Loose = Record<string, unknown>;
 
 /** Bump when export.json or the demo shape changes, so a stored demo church reseeds. */
-export const HISTORY_STAMP = "vendored:v11";
+export const HISTORY_STAMP = "vendored:v12";
 
 export function historyStamp(): string {
   return HISTORY_STAMP;
@@ -296,6 +297,8 @@ function brainVoice(row: unknown, index: number, now: number): Voice | null {
     topicId,
     seedId: pickString(item, ["matched_seed", "seedId"]) || undefined,
     photo: item.has_photo === true ? PHOTO[topicId] : undefined,
+    /* SIMULATED rough area for the steward map (lib/demo-areas.ts). The export has none. */
+    area: item.has_photo === true ? simulatedArea(pickString(item, ["id"], `import-voice-${index}`)) : undefined,
     where: placeLabel(pickString(item, ["area", "where"])) || undefined,
     when: prettyWhen(pickString(item, ["date"])) || undefined,
     createdAt: Math.min(at, HISTORY_CUTOFF),

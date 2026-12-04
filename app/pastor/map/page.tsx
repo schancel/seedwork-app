@@ -1,0 +1,230 @@
+"use client";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+import { PastorFrame } from "@/components/PastorFrame";
+import { topicColour, type MapData, type MapVoice } from "@/lib/map";
+import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+export default function MapPage() {
+  return <PastorFrame>{(id) => <ChurchMap churchId={id} />}</PastorFrame>;
+}
+
+type Pick = { lat: number; lng: number; seedId?: string };
+
+const OSM_STYLE = {
+  version: 8 as const,
+  sources: {
+    osm: {
+      type: "raster" as const,
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+    },
+  },
+  layers: [{ id: "osm", type: "raster" as const, source: "osm" }],
+};
+
+function voiceFeatures(voices: MapVoice[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: voices.map((voice) => ({
+      type: "Feature" as const,
+      geometry: { type: "Point" as const, coordinates: [voice.lng, voice.lat] },
+      properties: { id: voice.id, topicId: voice.topicId, colour: topicColour(voice.topicId) },
+    })),
+  };
+}
+
+function when(at: number): string {
+  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function ChurchMap({ churchId }: { churchId: string }) {
+  const [data, setData] = useState<MapData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [pick, setPick] = useState<Pick | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<MapLibreMap | null>(null);
+
+  useEffect(() => {
+    void fetch(`/api/steward/map?churchId=${encodeURIComponent(churchId)}`, { cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<MapData>) : Promise.reject(new Error("map"))))
+      .then(setData)
+      .catch(() => setFailed(true));
+  }, [churchId]);
+
+  const shown = useMemo(() => (data ? data.voices.filter((voice) => !hidden.has(voice.topicId)) : []), [data, hidden]);
+
+  /* Load MapLibre only on this page, after the data arrives. */
+  useEffect(() => {
+    if (!data || !box.current || map.current || !data.voices.length) return;
+    let cancelled = false;
+    void import("maplibre-gl").then((module) => {
+      if (cancelled || !box.current) return;
+      const maplibregl = module.default ?? module;
+      const points = data.voices;
+      const bounds = new maplibregl.LngLatBounds();
+      for (const voice of points) bounds.extend([voice.lng, voice.lat]);
+      const instance = new maplibregl.Map({ container: box.current, style: OSM_STYLE, bounds, fitBoundsOptions: { padding: 48, maxZoom: 14 }, attributionControl: { compact: false } });
+      instance.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      instance.on("load", () => {
+        instance.addSource("voices", { type: "geojson", data: voiceFeatures(points) });
+        instance.addSource("seeds", {
+          type: "geojson",
+          data: {
+            type: "FeatureCollection",
+            features: data.seeds.map((seed) => ({
+              type: "Feature",
+              geometry: { type: "Point", coordinates: [seed.lng, seed.lat] },
+              properties: { id: seed.id, topicId: seed.topicId, colour: topicColour(seed.topicId) },
+            })),
+          },
+        });
+        instance.addLayer({
+          id: "voice-dots",
+          type: "circle",
+          source: "voices",
+          paint: { "circle-radius": 7, "circle-color": ["get", "colour"], "circle-opacity": 0.8, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.5 },
+        });
+        instance.addLayer({
+          id: "seed-rings",
+          type: "circle",
+          source: "seeds",
+          paint: { "circle-radius": 14, "circle-color": "#FFFFFF", "circle-opacity": 0.9, "circle-stroke-color": ["get", "colour"], "circle-stroke-width": 4 },
+        });
+        instance.addLayer({ id: "seed-centres", type: "circle", source: "seeds", paint: { "circle-radius": 4, "circle-color": ["get", "colour"] } });
+        instance.on("click", (event) => {
+          const hits = instance.queryRenderedFeatures(event.point, { layers: ["seed-rings", "voice-dots"] });
+          const hit = hits[0];
+          if (!hit || hit.geometry.type !== "Point") {
+            setPick(null);
+            return;
+          }
+          const [lng, lat] = hit.geometry.coordinates;
+          const seedId = hit.layer.id === "seed-rings" ? String(hit.properties?.id ?? "") : undefined;
+          setPick({ lat, lng, seedId });
+        });
+        for (const layer of ["voice-dots", "seed-rings"]) {
+          instance.on("mouseenter", layer, () => (instance.getCanvas().style.cursor = "pointer"));
+          instance.on("mouseleave", layer, () => (instance.getCanvas().style.cursor = ""));
+        }
+      });
+      map.current = instance;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [data]);
+
+  useEffect(
+    () => () => {
+      map.current?.remove();
+      map.current = null;
+    },
+    [],
+  );
+
+  /* Topic chips filter both layers. */
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !instance.isStyleLoaded()) return;
+    const filter = ["!", ["in", ["get", "topicId"], ["literal", [...hidden]]]] as unknown as FilterSpecification;
+    for (const layer of ["voice-dots", "seed-rings", "seed-centres"]) if (instance.getLayer(layer)) instance.setFilter(layer, filter);
+  }, [hidden]);
+
+  if (failed) return <main className="mx-auto max-w-[45rem] px-6 py-16 text-xl">The map could not load. Try again.</main>;
+  if (!data) return <main className="min-h-[60vh]" />;
+
+  const seed = pick?.seedId ? data.seeds.find((item) => item.id === pick.seedId) : undefined;
+  const here = pick
+    ? seed
+      ? shown.filter((voice) => voice.seedId === seed.id)
+      : shown.filter((voice) => voice.lat === pick.lat && voice.lng === pick.lng)
+    : [];
+
+  function toggle(topicId: string) {
+    setPick(null);
+    setHidden((current) => {
+      const next = new Set(current);
+      if (next.has(topicId)) next.delete(topicId);
+      else next.add(topicId);
+      return next;
+    });
+  }
+
+  return (
+    <main className="mx-auto max-w-5xl px-5 pb-16 md:px-8">
+      <Link href="/pastor" className="text-sm font-semibold text-leaf">
+        Back
+      </Link>
+      <h1 className="mt-4 text-5xl font-semibold tracking-tight">Map</h1>
+      <p className="mt-3 text-xl text-ink/80">Where neighbours shared a rough area, about 1 km. Only you see this.</p>
+      {data.simulated ? <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-clay">Simulated areas</p> : null}
+      <div className="mt-6 flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${hidden.size === 0 ? "border-leaf bg-leaf text-white" : "border-line bg-white"}`}
+          onClick={() => {
+            setPick(null);
+            setHidden(new Set());
+          }}
+        >
+          All
+        </button>
+        {data.topics.map((topic) => (
+          <button
+            key={topic.id}
+            type="button"
+            aria-pressed={!hidden.has(topic.id)}
+            className={`flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${hidden.has(topic.id) ? "border-line bg-white text-ink/50" : "border-ink/20 bg-white"}`}
+            onClick={() => toggle(topic.id)}
+          >
+            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: hidden.has(topic.id) ? "#E4DCCE" : topic.colour }} />
+            {topic.title} {topic.count}
+          </button>
+        ))}
+      </div>
+      {data.voices.length ? (
+        <div ref={box} className="mt-4 h-[60vh] min-h-[22rem] w-full overflow-hidden rounded-3xl bg-sage shadow-card" />
+      ) : (
+        <p className="mt-6 rounded-3xl bg-white p-5 text-lg shadow-card">No neighbour has shared a rough area yet.</p>
+      )}
+      <p className="mt-2 text-sm text-ink/60">Small dots are voices. Rings are growing seeds, placed in the middle of their voices.</p>
+      {pick ? (
+        <section className="mt-4 rounded-3xl bg-white p-5 shadow-card">
+          {seed ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Growing seed</p>
+              <h2 className="mt-1 text-2xl font-semibold">{seed.name}</h2>
+              <Link href={`/pastor/seed/${seed.id}`} className="mt-2 inline-block text-sm font-semibold text-leaf">
+                Open seed →
+              </Link>
+            </>
+          ) : (
+            <p className="text-xs font-semibold uppercase tracking-widest text-leaf">
+              {here.length === 1 ? "1 voice" : `${here.length} voices`} near here
+            </p>
+          )}
+          <ul className="mt-3 space-y-3">
+            {here.slice(0, 20).map((voice) => (
+              <li key={voice.id} className="border-l-4 pl-3" style={{ borderColor: topicColour(voice.topicId) }}>
+                <p className="text-lg">{voice.text}</p>
+                <p className="text-sm text-ink/60">
+                  {data.topics.find((topic) => topic.id === voice.topicId)?.title ?? voice.topicId} · {when(voice.createdAt)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {here.length > 20 ? <p className="mt-2 text-sm text-ink/60">And {here.length - 20} more.</p> : null}
+          <button type="button" className="mt-3 text-sm font-semibold text-leaf" onClick={() => setPick(null)}>
+            Close
+          </button>
+        </section>
+      ) : null}
+    </main>
+  );
+}

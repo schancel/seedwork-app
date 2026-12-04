@@ -40,6 +40,7 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
         <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-leaf">
           <Link href="/pastor/voices">Listening</Link>
           <Link href="/pastor/seeds">Garden</Link>
+          <Link href="/pastor/map">Map</Link>
           <Link href="/pastor/search">Search</Link>
           <Link href="/pastor/story">Story</Link>
           <Link href="/pastor/brain">Brain</Link>
