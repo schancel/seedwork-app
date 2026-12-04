@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Church } from "@/lib/domain";
 import { buildDemoChurch } from "@/lib/import-history";
 import { mapData } from "@/lib/map";
-import { MAX_CONTEXT_VOICES, mentorNudge, mentorSeeds, mentorTotals, questionContext } from "@/lib/mentor";
+import { MAX_CONTEXT_VOICES, distinctTexts, mentorNudge, mentorSeeds, mentorTotals, questionContext } from "@/lib/mentor";
 
 const NOW = Date.UTC(2026, 11, 4);
 
@@ -86,6 +86,25 @@ describe("question context", () => {
     expect(json).not.toContain("Corner of 5th");
     expect(json).not.toContain("Rudo Private");
     expect(json).not.toMatch(/\/demo\/|\/api\/photo/);
+  });
+});
+
+describe("question summary repeats nothing", () => {
+  it("drops repeated notes and repeated neighbours' words", () => {
+    const source = church();
+    const seed = source.seeds[0];
+    const at = NOW - 3600000;
+    for (let i = 0; i < 4; i += 1) seed.history.push({ id: `dup-${i}`, at: at + i, kind: "step", text: "Marked done. Later milestones carry more names." });
+    for (let i = 0; i < 3; i += 1) source.voices.unshift({ id: `vd-${i}`, text: "The burst we reported is still there.", topicId: seed.topicId, seedId: seed.id, createdAt: NOW - i });
+    const context = questionContext(source, seed, true);
+    expect(context.notes.filter((note) => note.startsWith("Marked done."))).toHaveLength(1);
+    expect(context.voices!.filter((voice) => voice === "The burst we reported is still there.")).toHaveLength(1);
+    expect(new Set(context.voices).size).toBe(context.voices!.length);
+  });
+
+  it("treats case, spacing and a final full stop as the same text", () => {
+    expect(distinctTexts(["Water is off.", "water  is off", "Power is off."], 5)).toEqual(["Water is off.", "Power is off."]);
+    expect(distinctTexts(["a", "b", "c"], 2)).toEqual(["a", "b"]);
   });
 });
 

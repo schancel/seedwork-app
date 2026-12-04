@@ -91,22 +91,38 @@ export type QuestionContext = {
   seed: string;
   harvestGoal: string;
   milestone: string;
-  /** The last three "what happened" notes, newest first. */
+  /** The last three different "what happened" notes, newest first. */
   notes: string[];
-  /** Only when the steward ticked "Include neighbours' words": up to five texts, nothing else. */
+  /** Only when the steward ticked "Include neighbours' words": up to five different texts, nothing else. */
   voices?: string[];
 };
 
 export const MAX_CONTEXT_VOICES = 5;
 
+/** The first `limit` texts that differ once case, spacing and end punctuation are ignored. */
+export function distinctTexts(texts: string[], limit = Infinity): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const text of texts) {
+    const key = text.toLowerCase().replace(/\s+/g, " ").replace(/[\s.!?…]+$/, "").trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 /** The summary stored with a question. Neighbours' words only when `includeVoices`. */
 export function questionContext(church: Church, seed: Seed, includeVoices: boolean): QuestionContext {
   const milestone = currentMilestone(seed) ?? proposedMilestone(seed);
-  const notes = seed.history
-    .filter((entry) => entry.kind === "step")
-    .sort((a, b) => b.at - a.at)
-    .slice(0, 3)
-    .map((entry) => entry.text);
+  const notes = distinctTexts(
+    seed.history
+      .filter((entry) => entry.kind === "step")
+      .sort((a, b) => b.at - a.at)
+      .map((entry) => entry.text),
+    3,
+  );
   const context: QuestionContext = {
     seed: seed.name,
     harvestGoal: seed.goal?.line || seed.winLine,
@@ -114,11 +130,13 @@ export function questionContext(church: Church, seed: Seed, includeVoices: boole
     notes,
   };
   if (includeVoices) {
-    context.voices = church.voices
-      .filter((voice) => voice.seedId === seed.id || voice.topicId === seed.topicId)
-      .sort((a, b) => Number(b.seedId === seed.id) - Number(a.seedId === seed.id) || b.createdAt - a.createdAt)
-      .slice(0, MAX_CONTEXT_VOICES)
-      .map((voice) => spoken(voice.text));
+    context.voices = distinctTexts(
+      church.voices
+        .filter((voice) => voice.seedId === seed.id || voice.topicId === seed.topicId)
+        .sort((a, b) => Number(b.seedId === seed.id) - Number(a.seedId === seed.id) || b.createdAt - a.createdAt)
+        .map((voice) => spoken(voice.text)),
+      MAX_CONTEXT_VOICES,
+    );
   }
   return context;
 }
