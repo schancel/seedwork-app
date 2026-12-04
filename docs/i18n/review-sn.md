@@ -13,24 +13,26 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `voice.anonymous` | Your voice is anonymous, and the Steward listens. | Izwi rako harina zita rako, uye mufundisi anoteerera. | |
 | [ ] | `voice.areaOnlyPastor` | (only your pastor sees it) | (mufundisi wako chete ndiye anoiona) | |
 | [ ] | `voice.tagline` | Converting moral authority into people power | Kuvimbwa kunoshanduka kuva basa ratinoita pamwe chete | |
-| [ ] | `mentor.home.line` | Totals only. Neighbours' words stay with their church. | Manhamba chete. Mashoko evavakidzani anogara nechechi yavo. | |
-| [ ] | `mentor.link.line` | Enter the code the steward gave you. It works once. | Isa kodhi yawakapihwa nemufundisi. Inoshanda kamwe chete. | |
-| [ ] | `mentor.kept.who` | Only the steward and the mentor see this list. | Mufundisi nemupi wezano chete ndivo vanoona rondedzero iyi. | |
-| [ ] | `mentor.church.notShared` | The steward has not shared the seed list. | Mufundisi haasati agovera rondedzero yemabasa. | |
-| [ ] | `mentor.church.shared` | The steward shared the seed list. Neighbours' words and helpers stay private. | Mufundisi agovera rondedzero yemabasa. Mashoko evavakidzani nevabatsiri anoramba ari pakavanzika. | |
-| [ ] | `mentor.question.addedWords` | The steward added neighbours' words. | Mufundisi awedzera mashoko evavakidzani. | |
-| [ ] | `mentor.question.words` | Neighbours' words, shared by the steward | Mashoko evavakidzani, akagoverwa nemufundisi | |
-| [ ] | `mentor.question.factsOnly` | Facts, questions and options. The steward decides. | Chokwadi, mibvunzo nezvingasarudzwa. Mufundisi ndiye anosarudza. | |
-| [ ] | `mentor.question.inGuide` | In the shared guide. Every church's companion can cite it. | Iri mugwaro rinogovaniswa. Seedwork inogona kuiudza chechi dzese. | |
-| [ ] | `mentor.question.shareWarning` | Every church's companion will be able to cite this answer. The question and the church's name stay out. | Seedwork ichakwanisa kuudza chechi dzese mhinduro iyi. Mubvunzo nezita rechechi hazviendi. | |
+| [ ] | `receipt.mayShareCause` | {count, plural, one {Your report may share a cause with # other.} other {Your report may share a cause with # others.}} | {count, plural, one {Zvawataura zvingava nechikonzero chimwe chete nezvemumwe #.} other {Zvawataura zvingava nechikonzero chimwe chete nezvevamwe #.}} | |
+| [ ] | `mentor.home.causes` | {count, plural, one {# likely cause · may explain {percent}% of the last 30 days} other {# likely causes · may explain {percent}% of the last 30 days}} | {count, plural, one {Chikonzero # chingangoita · chingatsanangura {percent}% yemazuva 30 apfuura} other {Zvikonzero # zvingangoita · zvingatsanangura {percent}% yemazuva 30 apfuura}} | |
+| [ ] | `mentor.home.line` | Totals only, unless your pastor shares a seed or includes neighbours' words in a question. | Huwandu chete, kunze kwekunge mufundisi wenyu agovana basa kana kuisa manzwi evavakidzani mumubvunzo. | |
+| [ ] | `mentor.link.line` | Enter the code your pastor gave you. It works once. | Isai kodhi yamakapihwa nemufundisi wenyu. Inoshanda kamwe chete. | |
+| [ ] | `mentor.kept.who` | This list is yours and your pastor's. Answers marked “In the shared guide” can be cited by any church's companion, without names. | Runyorwa urwu ndherwenyu nemufundisi wenyu. Mhinduro dzakanzi “Mugwaro rinogovaniswa” dzinogona kushandiswa nechechi ipi neipi, pasina mazita. | |
+| [ ] | `mentor.church.notShared` | Your pastor has not shared the seed list. | Mufundisi wenyu haasati agovana runyorwa rwemabasa. | |
+| [ ] | `mentor.church.shared` | Your pastor shared the seed list. Neighbours' words and helpers stay private. | Mufundisi agovera rondedzero yemabasa. Mashoko evavakidzani nevabatsiri anoramba ari pakavanzika. | |
+| [ ] | `mentor.question.addedWords` | Your pastor added neighbours' words. | Mufundisi awedzera mashoko evavakidzani. | |
+| [ ] | `mentor.question.words` | Neighbours' words, shared by your pastor | Mashoko evavakidzani, akagoverwa nemufundisi | |
+| [ ] | `mentor.question.factsOnly` | Facts, questions and options. The pastor decides. | Chokwadi, mibvunzo nezvingasarudzwa. Mufundisi ndiye anosarudza. | |
+| [ ] | `mentor.question.inGuide` | In the shared guide. Any church's companion can cite it, without names. | Iri mugwaro rinogovaniswa. Seedwork inogona kuiudza chechi dzese. | |
+| [ ] | `mentor.question.shareWarning` | Any church's companion will be able to cite this answer. The question, the church's name and your name stay out. Take out any neighbour's words or place names first. | Seedwork ichakwanisa kuudza chechi ipi neipi mhinduro iyi. Mubvunzo, zita rechechi nezita renyu hazviendi. Bvisai manzwi emuvakidzani kana mazita enzvimbo kutanga. | |
 | [ ] | `errors.forbidden` | That belongs to another church. | Izvozvo ndezveimwe chechi. | |
 | [ ] | `pastor.more.map` | Rough areas where neighbours raised problems. Only you see it. | Nharaunda, kwete pachaipo, dzakataurirwa matambudziko nevavakidzani. Ndimi chete munozviona. | |
-| [ ] | `pastor.map.line` | Where neighbours shared a rough area, about 1 km. Only you see this. | Pakatumirwa nevavakidzani nharaunda yavo, kusvika 1 km. Ndimi chete munozviona. | |
+| [ ] | `pastor.map.line` | Where neighbours shared a rough area, about 1 km. Only you see the dots. | Pakatumirwa nevavakidzani nharaunda yavo, kusvika 1 km. Ndimi chete munozviona. | |
 | [ ] | `pastor.map.none` | No neighbour has shared a rough area yet. | Hapana muvakidzani atumira nharaunda yake parizvino. | |
 | [ ] | `pastor.voices.roughArea` | Rough area: | Nharaunda: | |
 | [ ] | `pastor.ask.sees` | They see the seed, the harvest goal, the milestone and your last three notes. | Anoona basa, chinangwa chekugadzirisa, danho, nezvinyorwa zvenyu zvitatu zvekupedzisira. | |
 | [ ] | `pastor.ask.include` | Include neighbours' words (up to 5, no places or photos) | Isai mashoko evavakidzani (kusvika 5, pasina nzvimbo kana mapikicha) | |
-| [ ] | `pastor.mentors.line` | A mentor sees your church's totals, never neighbours' words. You can ask them about a seed. | Mupi wezano anoona huwandu hwechechi yenyu chete, kwete mashoko evavakidzani. Munogona kumubvunza nezvebasa. | |
+| [ ] | `pastor.mentors.line` | Your mentor sees totals only, unless you share the seed list or include neighbours' words in a question. Never helpers' names or numbers, and never photos. | Mupi wenyu wezano anoona huwandu chete, kunze kwekunge mugovana runyorwa rwemabasa kana kuisa manzwi evavakidzani mumubvunzo. Kwete mazita kana nhamba dzevabatsiri, uye kwete mifananidzo. | |
 | [ ] | `pastor.mentors.share` | Share the seed list (names, goals, milestones, history) | Govera rondedzero yemabasa (mazita, zvinangwa, matanho, nhoroondo) | |
 | [ ] | `pastor.mentors.code` | Give this code to your mentor. They sign in at {url} and enter it. It works once, for 7 days, and is shown only now. | Ipai mupi wenyu wezano kodhi iyi. Anopinda pa{url} oiisa. Inoshanda kamwe chete, kwemazuva 7, uye inoratidzwa izvozvi chete. | |
 | [ ] | `pastor.mentors.removeQ` | Remove this mentor? Their questions close. | Bvisa mupi wezano uyu? Mibvunzo yake ichavharwa. | |
@@ -55,10 +57,10 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `common.signOut` | Sign out | Buda | |
 | [ ] | `common.passphrase` | Passphrase | Pasiwedhi | |
 | [ ] | `common.churchCode` | Church code | Kodhi yechechi | |
-| [ ] | `common.mentorName` | Mentor name | Zita remupi wezano | |
+| [ ] | `common.mentorName` | Mentor ID | ID yemupi wezano | |
 | [ ] | `common.tooManyTries` | Too many tries. Wait a minute. | Waedza kakawanda. Mira miniti imwe. | |
 | [ ] | `mentor.signIn.title` | Mentor sign in. | Pinda semupi wezano. | |
-| [ ] | `mentor.signIn.wrong` | That mentor name or passphrase is not right. | Zita remupi wezano kana pasiwedhi hazvina kunaka. | |
+| [ ] | `mentor.signIn.wrong` | That mentor ID, name or passphrase is not right. | ID, zita kana pasiwedhi yemupi wezano hazvina kunaka. | |
 | [ ] | `errors.wrongChurchLogin` | That church code or passphrase is not right. | Kodhi yechechi kana pasiwedhi hazvina kunaka. | |
 | [ ] | `errors.wrongMentorLogin` | That mentor name or passphrase is not right. | Zita remupi wezano kana pasiwedhi hazvina kunaka. | |
 | [ ] | `errors.tooManyTries` | Too many tries. Wait a minute and try again. | Mwaedza kakawandisa. Mira kweminiti, wozoedza zvakare. | |
@@ -70,14 +72,14 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `errors.badKeyWords` | Those are not 24 valid key words. | Aya haasi mashoko 24 ekiyi akarurama. | |
 | [ ] | `errors.badInviteCode` | That code is not right, has been used, or is more than 7 days old. | Kodhi iyoyo haina kunaka, yakatoshandiswa, kana kuti yapfuura mazuva 7. | |
 | [ ] | `errors.crossSite` | That request came from another site. | Chikumbiro ichi chabva pane imwe saiti. | |
-| [ ] | `pastor.signIn.title` | Steward sign in. | Kupinda kwemufundisi. | |
+| [ ] | `pastor.signIn.title` | Pastor sign in. | Kupinda kwemufundisi. | |
 | [ ] | `pastor.signIn.demoLine` | The Hills demo is one congregation in Harare. | Muedzo weHills iungano imwe muHarare. | |
 | [ ] | `pastor.signIn.wrong` | That church code or passphrase is not right. | Kodhi yechechi kana pasiwedhi hazvina kururama. | |
 | [ ] | `pastor.key.title` | Church key | Kiyi yechechi | |
-| [ ] | `pastor.key.line` | This key belongs to the community, and the steward can hand it on. | Kiyi iyi ndeyeungano, uye mufundisi anogona kuipa anotevera. | |
+| [ ] | `pastor.key.line` | The church key is the church's signature on its own record. It stays with the church when the pastor changes. | Kiyi yechechi ndiyo siginecha yechechi pazvinyorwa zvayo. Inoramba iri yechechi kana mufundisi achinja. | |
 | [ ] | `pastor.key.passLabel` | Your passphrase, to show or restore the key | Pasiwedhi yenyu, kuti muone kana kudzosera kiyi | |
 | [ ] | `pastor.key.show` | Show the church key | Ratidza kiyi yechechi | |
-| [ ] | `pastor.key.words` | Write these 24 words down and keep them somewhere safe. Anyone with them can sign as this church. | Nyorai mashoko 24 aya pasi muachengete panzvimbo yakachengeteka. Ani nani anenge ane mashoko aya anogona kusaina sechechi iyi. | |
+| [ ] | `pastor.key.words` | Write these 24 words down and keep them somewhere safe. Anyone with them can sign as this church until the next handover. | Nyorai mazwi 24 aya muachengete pakachengeteka. Ani naani anawo anogona kusaina sechechi ino kusvikira pakuchinjana mufundisi kunotevera. | |
 | [ ] | `pastor.key.download` | Download a backup | Dhawunirodha kopi yekuchengetedza | |
 | [ ] | `pastor.restore.title` | Restore a saved key | Dzosera kiyi yakachengetwa | |
 | [ ] | `pastor.restore.line` | Paste the 24 words to bring back a key this church used before. | Isai mashoko 24 kuti mudzosere kiyi yaimboshandiswa nechechi iyi. | |
@@ -86,11 +88,11 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `pastor.settings.keyNotShown` | The key could not be shown. | Kiyi haina kukwanisa kuratidzwa. | |
 | [ ] | `pastor.settings.restored` | Restored. This church now uses that key. | Yadzoserwa. Chechi iyi yave kushandisa kiyi iyoyo. | |
 | [ ] | `pastor.settings.notRestored` | That key could not be restored. | Kiyi iyoyo haina kukwanisa kudzoserwa. | |
-| [ ] | `pastor.handover.title` | Hand over to a new steward | Kupa mufundisi anotevera | |
-| [ ] | `pastor.handover.line` | Set a new passphrase and give it to the next steward. Every other device is signed out. | Isai pasiwedhi itsva moipa mufundisi anotevera. Mamwe mafoni nemakombiyuta ose anobudiswa. | |
-| [ ] | `pastor.handover.current` | Current passphrase | Pasiwedhi iripo | |
-| [ ] | `pastor.handover.new` | New passphrase | Pasiwedhi itsva | |
-| [ ] | `pastor.handover.change` | Change passphrase | Chinja pasiwedhi | |
+| [ ] | `pastor.handover.title` | Hand over to a new pastor | Chinjanai nemufundisi mutsva | |
+| [ ] | `pastor.handover.line` | Do this together with the new pastor. | Itai izvi pamwe chete nemufundisi mutsva. | |
+| [ ] | `pastor.handover.current` | Your passphrase | Pasiwedhi yenyu | |
+| [ ] | `pastor.handover.new` | The new pastor's passphrase | Pasiwedhi yemufundisi mutsva | |
+| [ ] | `pastor.handover.change` | Hand over | Chinjanai | |
 | [ ] | `pastor.settings.passChanged` | Changed. Every other device is now signed out. | Yachinjwa. Mamwe mafoni nemakombiyuta ose abudiswa. | |
 | [ ] | `pastor.settings.passNotChanged` | The passphrase was not changed. | Pasiwedhi haina kuchinjwa. | |
 | [ ] | `pastor.settings.signOutLine` | This signs you out on every phone and computer. | Izvi zvinokubudisai pamafoni nemakombiyuta ose. | |
@@ -101,8 +103,8 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 
 | OK | Key | English | Draft | Reviewer note |
 | --- | --- | --- | --- | --- |
-| [ ] | `pastor.nostr.title` | Publish to Nostr | Buritsa paNostr | |
-| [ ] | `pastor.nostr.line` | Public relays keep what they receive for good, and anyone can read it. | Marelay eruzhinji anochengeta zvaanogamuchira zvachose, uye ani nani anogona kuzviverenga. | |
+| [ ] | `pastor.nostr.title` | Public record | Zvinyorwa zvinoonekwa nevese | |
+| [ ] | `pastor.nostr.line` | On: your plant, step and harvest notes are posted to public servers (Nostr). Anyone can read them, and they stay for good. Neighbours' words are never posted. | Zvakabatidzwa: zvinyorwa zvenyu zvekutanga, zvenhanho nezvekugadziriswa zvinoiswa pamaseva anoonekwa nevese (Nostr). Ani naani anogona kuzviverenga, uye zvinogara zvachose. Manzwi evavakidzani haaiswi. | |
 | [ ] | `pastor.nostr.on` | On | Yakabatidzwa | |
 | [ ] | `pastor.nostr.off` | Off | Yakadzimwa | |
 
@@ -115,3 +117,19 @@ Placeholders in `{braces}` must stay as they are; `#` is the number.
 | [ ] | `demo.use` | Use the demo | Shandisa muedzo | |
 | [ ] | `pastor.map.simulated` | Simulated areas | Nharaunda dzemuedzo (hadzisi dzechokwadi) | |
 | [ ] | `pastor.story.simulated` | Simulated demo history, {from} to {to}. | Nhoroondo yemuedzo (hazvisi zvechokwadi), {from} kusvika {to}. | |
+| [ ] | `pastor.causes.simulatedTag` | Simulated | Zvemuedzo (hazvisi zvechokwadi) | |
+| [ ] | `pastor.causes.simulated` | Simulated: built from the demo history, not real reports. | Zvemuedzo (hazvisi zvechokwadi): zvakavakwa kubva panhoroondo yemuedzo. | |
+
+## 6. The word for cause (chikonzero / imbangela): NEEDS NATIVE-SPEAKER CHECK
+
+| OK | Key | English | Draft | Reviewer note |
+| --- | --- | --- | --- | --- |
+| [ ] | `receipt.mayShareCause` | {count, plural, one {Your report may share a cause with # other.} other {Your report may share a cause with # others.}} | {count, plural, one {Zvawataura zvingava nechikonzero chimwe chete nezvemumwe #.} other {Zvawataura zvingava nechikonzero chimwe chete nezvevamwe #.}} | |
+| [ ] | `mentor.home.causes` | {count, plural, one {# likely cause · may explain {percent}% of the last 30 days} other {# likely causes · may explain {percent}% of the last 30 days}} | {count, plural, one {Chikonzero # chingangoita · chingatsanangura {percent}% yemazuva 30 apfuura} other {Zvikonzero # zvingangoita · zvingatsanangura {percent}% yemazuva 30 apfuura}} | |
+| [ ] | `pastor.causes.headline` | {count, plural, one {This # likely cause explains {percent}% of what neighbours raised in the last 30 days.} other {These # likely causes explain {percent}% of what neighbours raised in the last 30 days.}} | {count, plural, one {Chikonzero ichi # chingangoita chinotsanangura {percent}% yezvakataurwa nevavakidzani mumazuva 30 apfuura.} other {Zvikonzero izvi # zvingangoita zvinotsanangura {percent}% yezvakataurwa nevavakidzani mumazuva 30 apfuura.}} | |
+| [ ] | `pastor.causes.empty` | No likely causes yet. When you confirm one, it shows here. | Hapana chikonzero chingangoita parizvino. Kana mabvuma chimwe, chinoratidzwa pano. | |
+| [ ] | `pastor.causes.possibleTitle` | Possible shared causes to check | Zvikonzero zvingave zvakafanana zvekuongorora | |
+| [ ] | `pastor.causes.yes` | Yes, likely the same cause | Hongu, chingangova chikonzero chimwe chete | |
+| [ ] | `pastor.causes.warn` | Neighbours may see this name. Naming the broken thing is safer. | Vavakidzani vangaona zita iri. Kudoma chinhu chakaputsika kwakachengeteka. | |
+| [ ] | `pastor.causes.none` | No clear physical cause found. | Hapana chikonzero chinooneka chawanikwa. | |
+| [ ] | `pastor.seed.likelyCause` | Likely cause: {name} | Chikonzero chingangoita: {name} | |

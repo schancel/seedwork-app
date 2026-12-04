@@ -21,11 +21,15 @@ export const SAFETY = {
   "3. Sign-in and handover": ["common.signIn", "common.signOut", "common.passphrase", "common.churchCode", "common.mentorName", "common.tooManyTries"],
   "4. Nostr warning": [],
   "5. Simulated / demo labels": ["demo.title", "demo.line", "demo.use"],
+  /* Root causes. The drafts use chikonzero (sn) and imbangela (nd) for "cause": check that neither leans towards "who is to blame". */
+  "6. The word for cause (chikonzero / imbangela): NEEDS NATIVE-SPEAKER CHECK": ["receipt.mayShareCause"],
 };
 
 /** Keys from the steward and mentor sides, merged in by section. */
 export const MORE = {
   "1. Who sees what": [
+    "receipt.mayShareCause",
+    "mentor.home.causes",
     "mentor.home.line",
     "mentor.link.line",
     "mentor.kept.who",
@@ -93,7 +97,17 @@ export const MORE = {
     "pastor.settings.resetDone",
   ],
   "4. Nostr warning": ["pastor.nostr.title", "pastor.nostr.line", "pastor.nostr.on", "pastor.nostr.off"],
-  "5. Simulated / demo labels": ["pastor.map.simulated", "pastor.story.simulated"],
+  "5. Simulated / demo labels": ["pastor.map.simulated", "pastor.story.simulated", "pastor.causes.simulatedTag", "pastor.causes.simulated"],
+  "6. The word for cause (chikonzero / imbangela): NEEDS NATIVE-SPEAKER CHECK": [
+    "mentor.home.causes",
+    "pastor.causes.headline",
+    "pastor.causes.empty",
+    "pastor.causes.possibleTitle",
+    "pastor.causes.yes",
+    "pastor.causes.warn",
+    "pastor.causes.none",
+    "pastor.seed.likelyCause",
+  ],
 };
 
 function load(code) {
