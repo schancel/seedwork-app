@@ -100,13 +100,15 @@ function ChurchMap({ churchId }: { churchId: string }) {
         instance.on("click", (event) => {
           const hits = instance.queryRenderedFeatures(event.point, { layers: ["seed-rings", "voice-dots"] });
           const hit = hits[0];
-          if (!hit || hit.geometry.type !== "Point") {
-            setPick(null);
+          const id = String(hit?.properties?.id ?? "");
+          if (hit?.layer.id === "seed-rings") {
+            const seed = data.seeds.find((item) => item.id === id);
+            setPick(seed ? { lat: seed.lat, lng: seed.lng, seedId: seed.id } : null);
             return;
           }
-          const [lng, lat] = hit.geometry.coordinates;
-          const seedId = hit.layer.id === "seed-rings" ? String(hit.properties?.id ?? "") : undefined;
-          setPick({ lat, lng, seedId });
+          /* Rendered coordinates are tile-quantised; use the voice's own rounded area. */
+          const voice = data.voices.find((item) => item.id === id);
+          setPick(voice ? { lat: voice.lat, lng: voice.lng } : null);
         });
         for (const layer of ["voice-dots", "seed-rings"]) {
           instance.on("mouseenter", layer, () => (instance.getCanvas().style.cursor = "pointer"));

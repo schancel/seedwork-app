@@ -76,7 +76,7 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
             <p className="mt-1 text-sm text-ink/60">Last activity {shortDate(church.lastActivity)}</p>
             <h3 className="mt-5 text-sm font-semibold uppercase tracking-widest text-leaf">Voices, last 90 days</h3>
             {church.voicesByTopic.length ? (
-              <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-lg sm:grid-cols-3">
+              <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-lg sm:grid-cols-2">
                 {church.voicesByTopic.map((topic) => (
                   <li key={topic.topicId} className="flex justify-between gap-3">
                     <span>{topic.title}</span>
