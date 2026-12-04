@@ -46,6 +46,10 @@ function receipt(church: Church, topicId: string, duplicate: boolean) {
   return new Response(body as Uint8Array<ArrayBuffer>, { headers: { "Content-Type": PROTOBUF, "Cache-Control": "no-store" } });
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  return error instanceof Error && /UNIQUE constraint failed/i.test(`${error.message} ${String(error.cause ?? "")}`);
+}
+
 async function classify(church: Church, text: string): Promise<string> {
   const live = await completeJson(
     "classify",
@@ -127,9 +131,16 @@ export async function POST(request: Request) {
   };
 
   if (stored) {
-    await env.DB.prepare("INSERT INTO photos (key, church_id, voice_id, sha256, created_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(stored.keys[0], church.id, voice.id, stored.sha256, voice.createdAt)
-      .run();
+    try {
+      await env.DB.prepare("INSERT INTO photos (key, church_id, voice_id, sha256, created_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(stored.keys[0], church.id, voice.id, stored.sha256, voice.createdAt)
+        .run();
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      /* The same photo landed in a concurrent request (unique on church_id, sha256). */
+      await Promise.allSettled([env.PHOTOS.delete(stored.keys)]);
+      return receipt(church, topicId, true);
+    }
   }
 
   const forget = async () => {
