@@ -1,6 +1,8 @@
-import fs from "node:fs";
-import path from "node:path";
+import bundle from "./generated/brain.json";
 import type { Tactic } from "./types";
+
+/** Markdown bundled at build time by scripts/pull-brain.mjs. Keys are paths under /brain. */
+const FILES: Record<string, string> = (bundle as { files: Record<string, string> }).files;
 
 export type BrainFile = {
   folder: string;
@@ -26,26 +28,30 @@ function parseFrontmatter(raw: string): { data: Record<string, string>; body: st
   return { data, body: text.slice(end + 4).trim() };
 }
 
+/** Markdown files directly inside one brain folder (not its subfolders), like a readdir. */
 function readDir(folder: string): BrainFile[] {
-  const dir = path.join(process.cwd(), "brain", folder);
-  if (!fs.existsSync(dir)) return [];
   const files: BrainFile[] = [];
-  let names: string[] = [];
-  try {
-    names = fs.readdirSync(dir);
-  } catch {
-    return files;
+  for (const [key, raw] of Object.entries(FILES)) {
+    const slash = key.lastIndexOf("/");
+    if (key.slice(0, slash) !== folder) continue;
+    const name = key.slice(slash + 1);
+    const parsed = parseFrontmatter(raw);
+    const id = parsed.data.id || name.replace(/\.md$/, "");
+    files.push({ folder, id, raw, data: parsed.data, body: parsed.body });
   }
-  for (const name of names) {
-    if (!name.endsWith(".md")) continue;
-    try {
-      const raw = fs.readFileSync(path.join(dir, name), "utf8");
-      const parsed = parseFrontmatter(raw);
-      const id = parsed.data.id || name.replace(/\.md$/, "");
-      files.push({ folder, id, raw, data: parsed.data, body: parsed.body });
-    } catch {
-      /* unreadable markdown is skipped; the request still returns */
-    }
+  return files;
+}
+
+/** Worked cases under playbook/examples, read raw with a title line. */
+export function loadCases(): BrainFile[] {
+  const files: BrainFile[] = [];
+  for (const [key, raw] of Object.entries(FILES)) {
+    if (!key.startsWith("playbook/examples/") || key.endsWith("/README.md")) continue;
+    const id = key.slice("playbook/examples/".length).replace(/\.md$/, "");
+    if (id.includes("/")) continue;
+    const titleLine = raw.split("\n").find((line) => line.startsWith("title:")) || raw.split("\n").find((line) => line.startsWith("# "));
+    const title = titleLine ? titleLine.replace(/^title:\s*/, "").replace(/^#\s+/, "").replace(/^["']|["']$/g, "") : id;
+    files.push({ folder: "playbook/examples", id, raw, data: { title }, body: raw });
   }
   return files;
 }
