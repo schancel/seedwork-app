@@ -11,4 +11,6 @@ interface CloudflareEnv {
   TFF_API_KEY?: string;
   LLM_MODEL?: string;
   LLM_BASE_URL?: string;
+  /** Public local-news search used as evidence for reasoned causes (lib/news.ts). */
+  NEWS_SEARCH_URL?: string;
 }
