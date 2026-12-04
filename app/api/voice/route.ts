@@ -7,13 +7,14 @@ import { completeJson } from "@/lib/llm";
 import { allow, clientIp, refuse, tooMany } from "@/lib/rate-limit";
 import { BadImageError, MAX_PHOTO_BYTES, photoKey, photoUrl, preparePhoto, UnsupportedPhotoError } from "@/lib/photo-store";
 import { capVoices, ConflictError, loadChurch, mutateChurch } from "@/lib/store";
-import { matchTopic } from "@/lib/topics";
-import { liveSeed, receiptFields } from "@/lib/voice-receipt";
+import { guessTopic } from "@/lib/topics";
+import { attachSeed, receiptFields } from "@/lib/voice-receipt";
 import { decodeVoiceRequest, encodeVoiceResponse, PROTOBUF } from "@/lib/voice-wire";
 
 export const dynamic = "force-dynamic";
 
 const MAX_TEXT = 2000;
+const PHOTO_ONLY = "A photo from the neighbourhood.";
 const MAX_FIELD = 200;
 /** Photo plus text and a little protobuf framing. */
 const MAX_BODY = MAX_PHOTO_BYTES + 64 * 1024;
@@ -23,8 +24,8 @@ function fail(request: Request, status: number, code: string, options?: Paramete
   return refuse(request, status, code, options);
 }
 
-function receipt(church: Church, topicId: string) {
-  const body = encodeVoiceResponse(receiptFields(church, topicId));
+function receipt(church: Church, topicId: string, seedId?: string) {
+  const body = encodeVoiceResponse(receiptFields(church, topicId, seedId));
   return new Response(body as Uint8Array<ArrayBuffer>, { headers: { "Content-Type": PROTOBUF, "Cache-Control": "no-store" } });
 }
 
@@ -43,14 +44,18 @@ function isUniqueViolation(error: unknown): boolean {
   return error instanceof Error && /UNIQUE constraint failed/i.test(`${error.message} ${String(error.cause ?? "")}`);
 }
 
-async function classify(church: Church, text: string): Promise<string> {
+/** The topic, and whether it is sure enough to attach the voice to a seed (lib/voice-receipt attachSeed). */
+async function classify(church: Church, said: string): Promise<{ topicId: string; confident: boolean }> {
+  if (!said) return guessTopic("");
   const live = await completeJson(
     "classify",
-    JSON.stringify({ text, topics: church.topics.map((topic) => ({ id: topic.id, title: topic.title })) }),
+    JSON.stringify({ text: said, topics: church.topics.map((topic) => ({ id: topic.id, title: topic.title })) }),
   );
-  if (typeof live?.nodeId === "string" && church.topics.some((topic) => topic.id === live.nodeId)) return live.nodeId;
-  if (typeof live?.issueId === "string" && church.topics.some((topic) => topic.id === live.issueId)) return live.issueId;
-  return matchTopic(text);
+  const known = (value: unknown): value is string => typeof value === "string" && church.topics.some((topic) => topic.id === value);
+  /* The model's pick counts only when it chose an existing problem, not a new one. */
+  if (known(live?.nodeId)) return { topicId: live.nodeId, confident: live.isNew !== true };
+  if (known(live?.issueId)) return { topicId: live.issueId, confident: false };
+  return guessTopic(said);
 }
 
 export async function POST(request: Request) {
@@ -67,7 +72,8 @@ export async function POST(request: Request) {
   } catch {
     return fail(request, 400, "unreadable");
   }
-  const text = body.text.trim();
+  /* A photo sent with no words is stored with this line; it is never shown back as the neighbour's words. */
+  const text = body.text.trim() || (body.photo && body.photo.byteLength > 0 ? PHOTO_ONLY : "");
   if (!body.churchId || !text) return fail(request, 400, "missing", { error: "missing" });
   if (!(await allow("VOICE_CHURCH_LIMIT", body.churchId))) return tooMany(request);
   if (text.length > MAX_TEXT) return fail(request, 413, "textTooLong", { vars: { max: MAX_TEXT } });
@@ -81,7 +87,9 @@ export async function POST(request: Request) {
     if (!kind) return fail(request, 415, "photoType");
   }
 
-  const topicId = await classify(church, text);
+  const where = body.where.trim().slice(0, MAX_FIELD);
+  const said = `${text === PHOTO_ONLY ? "" : text} ${where}`.trim();
+  const { topicId, confident } = await classify(church, said);
   const { env } = cf();
 
   let photoFields: Pick<Voice, "photo" | "photoThumb"> = {};
@@ -118,7 +126,7 @@ export async function POST(request: Request) {
     topicId,
     ...photoFields,
     area: area ? areaString(area) : undefined,
-    where: body.where.trim().slice(0, MAX_FIELD) || undefined,
+    where: where || undefined,
     when: body.when.trim().slice(0, MAX_FIELD) || undefined,
     createdAt: Date.now(),
   };
@@ -152,7 +160,7 @@ export async function POST(request: Request) {
   let saved;
   try {
     saved = await mutateChurch(church.id, async (fresh) => {
-      voice.seedId = liveSeed(fresh, topicId)?.id;
+      voice.seedId = attachSeed(fresh, topicId, confident, said)?.id;
       fresh.voices.unshift(voice);
       await capVoices(fresh);
     });
@@ -167,5 +175,5 @@ export async function POST(request: Request) {
   }
 
   // Nothing about a voice goes to a relay: not its text, photo, area or time.
-  return receipt(saved.church, topicId);
+  return receipt(saved.church, topicId, voice.seedId);
 }

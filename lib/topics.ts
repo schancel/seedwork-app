@@ -31,15 +31,15 @@ export function canonicalTopic(id: string, text = ""): string {
 }
 
 const WORDS: Record<string, string[]> = {
-  water: ["water", "tap", "boil", "chlorine", "mud", "brown", "potable", "drink"],
+  water: ["water", "tap", "boil", "chlorine", "mud", "brown", "potable", "drink", "mvura", "amanzi"],
   sewage: ["sewage", "sewer", "smell", "drain", "mukuvisi", "waste", "manhole"],
   ambulance: ["ambulance", "hospital", "emergency", "labour", "lift"],
   medicine: ["medicine", "clinic", "tablet", "pharmacy", "antibiotic", "nurse", "natpharm"],
   wetlands: ["wetland", "vlei", "monavale", "ramsar", "frog", "developer"],
-  power: ["power", "electric", "outage", "zesa", "dark"],
-  refuse: ["refuse", "rubbish", "garbage", "dump", "trash"],
-  roads: ["pothole", "road", "kombi", "wheel"],
-  "school-fees": ["school", "fee", "fees", "learner", "beam", "levy"],
+  power: ["power", "electric", "outage", "zesa", "dark", "streetlight", "street light", "magetsi", "ugesi"],
+  refuse: ["refuse", "rubbish", "garbage", "dump", "trash", "marara", "udoti"],
+  roads: ["pothole", "road", "kombi", "wheel", "mugwagwa", "umgwaqo"],
+  "school-fees": ["school", "fee", "fees", "learner", "beam", "levy", "chikoro", "isikolo"],
 };
 
 export function matchTopic(text: string): string {
@@ -54,6 +54,19 @@ export function matchTopic(text: string): string {
     }
   }
   return best;
+}
+
+/**
+ * The keyword guess and whether it can be trusted: at least one word matched, and no other
+ * topic matched as many. A guess that is not confident still files the voice under a topic
+ * for the pastor, but never attaches it to a seed.
+ */
+export function guessTopic(text: string): { topicId: string; confident: boolean } {
+  const scores = Object.keys(WORDS)
+    .map((id) => ({ id, score: topicScore(id, text) }))
+    .sort((a, b) => b.score - a.score);
+  const [best, next] = scores;
+  return { topicId: best.score > 0 ? best.id : matchTopic(text), confident: best.score > 0 && best.score > (next?.score ?? 0) };
 }
 
 export function topicById(id: string): Topic {
