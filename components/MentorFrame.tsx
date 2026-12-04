@@ -42,11 +42,11 @@ export function MentorFrame({ children }: { children: (overview: MentorOverview,
   return (
     <div className="min-h-dvh bg-sand text-ink">
       <header className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 md:px-8">
-        <Link href="/mentor" className="flex items-center gap-3">
+        <Link href="/mentor" className="flex min-h-11 items-center gap-3">
           <Logo size={36} />
           <span className="text-sm font-semibold">Mentor · {overview.mentor.name}</span>
         </Link>
-        <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-leaf">
+        <nav className="-mx-1 -my-2 flex flex-wrap gap-x-2 text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:items-center [&>*]:justify-center [&>*]:px-1">
           <Link href="/mentor">Churches</Link>
           <Link href="/mentor/lessons">Kept</Link>
           <button type="button" className="font-semibold" onClick={() => void signOut()}>

@@ -58,7 +58,7 @@ function Rest({ churchId }: { churchId: string }) {
         >
           Wake now
         </button>
-        <Link href={`/pastor/seed/${seed.id}`} className="mt-4 text-sm font-semibold text-leaf">
+        <Link href={`/pastor/seed/${seed.id}`} className="tap mt-4 text-sm font-semibold text-leaf">
           Back to seed
         </Link>
       </main>
@@ -67,7 +67,7 @@ function Rest({ churchId }: { churchId: string }) {
 
   return (
     <main className="mx-auto max-w-xl px-6 py-8">
-      <Link href={`/pastor/seed/${seed.id}`} className="text-sm font-semibold text-leaf">
+      <Link href={`/pastor/seed/${seed.id}`} className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       <h1 className="mt-6 text-5xl font-semibold">Rest this seed</h1>

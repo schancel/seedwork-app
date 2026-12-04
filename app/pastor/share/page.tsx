@@ -38,7 +38,7 @@ function Share({ id }: { id: string }) {
     : `${church.name} is listening. Say what needs fixing, without your name: ${link}`;
   return (
     <main className="mx-auto flex min-h-[78vh] max-w-xl flex-col items-center px-6 text-center">
-      <Link href={seedId ? `/pastor/seed/${seedId}` : "/pastor"} className="self-start text-sm font-semibold text-leaf">
+      <Link href={seedId ? `/pastor/seed/${seedId}` : "/pastor"} className="tap self-start text-sm font-semibold text-leaf">
         Back
       </Link>
       <h1 className="mt-6 text-5xl font-semibold tracking-tight">{seedId ? "Share this seed" : "Share your church link"}</h1>

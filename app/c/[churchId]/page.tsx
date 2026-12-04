@@ -72,7 +72,7 @@ export default function MyVoicePage() {
     return (
       <main className="mx-auto max-w-md px-5 py-16">
         <h1 className="text-3xl font-semibold">That church link is not open.</h1>
-        <Link href="/" className="mt-6 inline-block font-semibold text-leaf">
+        <Link href="/" className="tap mt-6 inline-block font-semibold text-leaf">
           Try another code
         </Link>
       </main>
@@ -210,7 +210,7 @@ export default function MyVoicePage() {
         <div className="mt-8 flex flex-col items-center">
           <span className="drop-voice h-4 w-4 rounded-full bg-leaf" />
           <p className="mt-4 text-lg">Your voice is joining the garden.</p>
-          <button type="button" className="mt-4 text-sm font-semibold text-leaf" onClick={() => setDropping(false)}>
+          <button type="button" className="tap mt-4 text-sm font-semibold text-leaf" onClick={() => setDropping(false)}>
             Skip
           </button>
         </div>
@@ -269,7 +269,7 @@ export default function MyVoicePage() {
           {photo && photoUrl ? (
             <div className="relative mt-4 h-24 w-24">
               <img src={photoUrl} alt="" className="h-24 w-24 rounded-2xl object-cover" />
-              <button type="button" aria-label="Remove photo" className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-lg shadow-card" onClick={clearPhoto}>
+              <button type="button" aria-label="Remove photo" className="tap absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-lg shadow-card" onClick={clearPhoto}>
                 ×
               </button>
             </div>
@@ -319,7 +319,7 @@ export default function MyVoicePage() {
           <p className="mt-3 text-lg">
             {result.seedName ? `You and ${result.others} others raised this.` : `${result.others} neighbours raised this too.`}
           </p>
-          <blockquote className="mt-4 max-h-24 overflow-hidden border-l-2 border-sage pl-3 text-lg">{result.text}</blockquote>
+          <blockquote className="mt-4 line-clamp-3 break-words border-l-2 border-sage pl-3 text-lg">{result.text}</blockquote>
           {result.seedId ? (
             <Link href={`/c/${churchId}/seed/${result.seedId}`} className="mt-6 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-leaf font-semibold text-white">
               Open seed

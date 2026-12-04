@@ -29,7 +29,7 @@ function Seeds() {
     return (
       <main className="mx-auto max-w-3xl px-5 py-10 md:px-8">
         <p className="text-xl">The steward has not shared the seed list.</p>
-        <Link href="/mentor" className="mt-4 inline-block text-sm font-semibold text-leaf">
+        <Link href="/mentor" className="tap mt-4 inline-block text-sm font-semibold text-leaf">
           Back
         </Link>
       </main>
@@ -39,7 +39,7 @@ function Seeds() {
 
   return (
     <main className="mx-auto max-w-3xl px-5 pb-16 md:px-8">
-      <Link href="/mentor" className="text-sm font-semibold text-leaf">
+      <Link href="/mentor" className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight">{data.name}</h1>
@@ -53,7 +53,7 @@ function Seeds() {
             <h2 className="mt-1 text-2xl font-semibold">{seed.name}</h2>
             <p className="mt-1 text-lg">Harvest when {seed.goal.line}.</p>
             {seed.goal.who ? <p className="text-sm text-ink/70">Who delivers: {seed.goal.who}</p> : null}
-            <button type="button" className="mt-3 text-sm font-semibold text-leaf" onClick={() => setOpen(open === seed.id ? null : seed.id)}>
+            <button type="button" className="tap mt-3 text-sm font-semibold text-leaf" onClick={() => setOpen(open === seed.id ? null : seed.id)}>
               {open === seed.id ? "Less" : "Milestones and history"}
             </button>
             {open === seed.id ? (

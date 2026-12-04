@@ -22,6 +22,32 @@ select {
   outline-offset: 2px;
 }
 
+/*
+ * Small text links and buttons keep their look but get a 44px hit area.
+ * The ::after box is centred on the element and does not change layout.
+ */
+@layer components {
+  .tap {
+    position: relative;
+  }
+
+  .tap::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100% + 8px, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* MapLibre zoom buttons: 44px on touch screens. */
+.maplibregl-ctrl.maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+
 .rise {
   animation: rise 0.45s ease both;
 }

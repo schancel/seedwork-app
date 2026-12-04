@@ -79,7 +79,7 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
     return (
       <main className="mx-auto max-w-2xl px-5 py-10 md:px-8">
         <p className="text-xl">This question is not here. The church may have ended the link.</p>
-        <Link href="/mentor" className="mt-4 inline-block text-sm font-semibold text-leaf">
+        <Link href="/mentor" className="tap mt-4 inline-block text-sm font-semibold text-leaf">
           Back
         </Link>
       </main>
@@ -90,7 +90,7 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
 
   return (
     <main className="mx-auto max-w-2xl px-5 pb-16 md:px-8">
-      <Link href="/mentor" className="text-sm font-semibold text-leaf">
+      <Link href="/mentor" className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       <p className="mt-4 text-sm text-ink/60">
@@ -155,11 +155,11 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
         <section className="mt-6 rounded-3xl bg-sage p-5">
           <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Your answer · {shortDate(view.answeredAt ?? 0)}</p>
           <p className="mt-2 whitespace-pre-wrap text-lg">{view.answer}</p>
-          <button type="button" className="mt-3 text-sm font-semibold text-leaf" onClick={() => setEditing(true)}>
+          <button type="button" className="tap mt-3 text-sm font-semibold text-leaf" onClick={() => setEditing(true)}>
             Change
           </button>
-          <label className="mt-4 flex items-center gap-3 text-lg font-semibold">
-            <input type="checkbox" className="h-6 w-6" checked={view.keep} disabled={busy} onChange={(event) => void send({ op: "keep", keep: event.target.checked })} />
+          <label className="mt-4 flex min-h-11 items-center gap-3 text-lg font-semibold">
+            <input type="checkbox" className="h-6 w-6 shrink-0 accent-leaf" checked={view.keep} disabled={busy} onChange={(event) => void send({ op: "keep", keep: event.target.checked })} />
             Worth keeping
           </label>
           {view.keep ? (
@@ -170,24 +170,24 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
                 <p className="text-base">Every church's companion will be able to cite this answer. The question and the church's name stay out.</p>
                 <label className="mt-3 block text-sm font-semibold">
                   Short title
-                  <input className="mt-2 w-full rounded-2xl border border-line px-3 py-2 text-base" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} />
+                  <input className="mt-2 w-full rounded-2xl border border-line px-3 py-3 text-base" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} />
                 </label>
-                <div className="mt-3 flex gap-4">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
                   <button
                     type="button"
                     disabled={busy || !title.trim()}
-                    className="min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40"
+                    className="min-h-12 whitespace-nowrap rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40"
                     onClick={() => void send({ op: "share", title }).then((ok) => ok && setConfirming(false))}
                   >
                     Add to the shared guide
                   </button>
-                  <button type="button" className="text-sm font-semibold text-leaf" onClick={() => setConfirming(false)}>
+                  <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setConfirming(false)}>
                     Not now
                   </button>
                 </div>
               </div>
             ) : (
-              <button type="button" className="mt-3 text-sm font-semibold text-leaf" onClick={() => setConfirming(true)}>
+              <button type="button" className="tap mt-3 text-sm font-semibold text-leaf" onClick={() => setConfirming(true)}>
                 Add to the shared guide
               </button>
             )

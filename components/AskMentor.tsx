@@ -90,8 +90,8 @@ export function AskMentor({ seedId }: { seedId: string }) {
             value={body}
             onChange={(event) => setBody(event.target.value)}
           />
-          <label className="mt-2 flex items-center gap-3 text-base">
-            <input type="checkbox" className="h-5 w-5" checked={include} onChange={(event) => setInclude(event.target.checked)} />
+          <label className="mt-2 flex min-h-11 items-start gap-3 py-2 text-base">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-leaf" checked={include} onChange={(event) => setInclude(event.target.checked)} />
             Include neighbours' words (up to 5, no places or photos)
           </label>
           <button type="button" disabled={busy || !body.trim()} className="mt-3 min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40" onClick={() => void ask()}>

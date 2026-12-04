@@ -32,12 +32,12 @@ export function PastorFrame({ children }: { children: (churchId: string) => Reac
   return (
     <div className="min-h-dvh bg-sand text-ink">
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 md:px-8">
-        <Link href="/pastor" className="flex items-center gap-3">
+        <Link href="/pastor" className="flex min-h-11 items-center gap-3">
           <Logo size={36} />
           <span className="text-sm font-semibold">Hills Community Church</span>
         </Link>
         <Strip churchId={id} />
-        <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-leaf">
+        <nav className="-mx-1 -my-2 flex flex-wrap gap-x-2 text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:items-center [&>*]:justify-center [&>*]:px-1">
           <Link href="/pastor/voices">Listening</Link>
           <Link href="/pastor/seeds">Garden</Link>
           <Link href="/pastor/map">Map</Link>

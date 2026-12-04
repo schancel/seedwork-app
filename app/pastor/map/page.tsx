@@ -162,7 +162,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
 
   return (
     <main className="mx-auto max-w-5xl px-5 pb-16 md:px-8">
-      <Link href="/pastor" className="text-sm font-semibold text-leaf">
+      <Link href="/pastor" className="tap text-sm font-semibold text-leaf">
         Back
       </Link>
       <h1 className="mt-4 text-5xl font-semibold tracking-tight">Map</h1>
@@ -171,7 +171,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
       <div className="mt-6 flex flex-wrap gap-2">
         <button
           type="button"
-          className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${hidden.size === 0 ? "border-leaf bg-leaf text-white" : "border-line bg-white"}`}
+          className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${hidden.size === 0 ? "border-leaf bg-leaf text-white" : "border-line bg-white"}`}
           onClick={() => {
             setPick(null);
             setHidden(new Set());
@@ -184,7 +184,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
             key={topic.id}
             type="button"
             aria-pressed={!hidden.has(topic.id)}
-            className={`flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${hidden.has(topic.id) ? "border-line bg-white text-ink/50" : "border-ink/20 bg-white"}`}
+            className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${hidden.has(topic.id) ? "border-line bg-white text-ink/50" : "border-ink/20 bg-white"}`}
             onClick={() => toggle(topic.id)}
           >
             <span className="h-3 w-3 rounded-full" style={{ backgroundColor: hidden.has(topic.id) ? "#E4DCCE" : topic.colour }} />
@@ -204,7 +204,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
             <>
               <p className="text-xs font-semibold uppercase tracking-widest text-leaf">Growing seed</p>
               <h2 className="mt-1 text-2xl font-semibold">{seed.name}</h2>
-              <Link href={`/pastor/seed/${seed.id}`} className="mt-2 inline-block text-sm font-semibold text-leaf">
+              <Link href={`/pastor/seed/${seed.id}`} className="tap mt-2 inline-block text-sm font-semibold text-leaf">
                 Open seed →
               </Link>
             </>
@@ -224,7 +224,7 @@ function ChurchMap({ churchId }: { churchId: string }) {
             ))}
           </ul>
           {here.length > 20 ? <p className="mt-2 text-sm text-ink/60">And {here.length - 20} more.</p> : null}
-          <button type="button" className="mt-3 text-sm font-semibold text-leaf" onClick={() => setPick(null)}>
+          <button type="button" className="tap mt-3 text-sm font-semibold text-leaf" onClick={() => setPick(null)}>
             Close
           </button>
         </section>
