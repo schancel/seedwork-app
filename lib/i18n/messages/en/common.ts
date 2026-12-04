@@ -116,8 +116,6 @@ export const common = {
   "brain.hub.health": "Health",
   "brain.hub.schools": "Schools",
   "brain.hub.wetlands": "Wetlands",
-  "brain.issue.ambulances": "Ambulances",
-  "brain.issue.clinics": "Clinics",
   "brain.voices": "{count, plural, one {# voice} other {# voices}}",
   "brain.noSeed": "No open seed",
 

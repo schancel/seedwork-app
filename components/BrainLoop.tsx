@@ -1,19 +1,21 @@
 "use client";
 
 import type { BrainData } from "@/lib/neighbour";
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useRef, useState } from "react";
 
 type HubId = "water" | "sewage" | "power" | "roads" | "refuse" | "health" | "schools" | "wetlands";
 
-const HUBS: { id: HubId; label: string; topics: string[] }[] = [
-  { id: "water", label: "Water", topics: ["water"] },
-  { id: "sewage", label: "Sewage", topics: ["sewage"] },
-  { id: "power", label: "Power", topics: ["power"] },
-  { id: "roads", label: "Roads", topics: ["roads"] },
-  { id: "refuse", label: "Refuse", topics: ["refuse"] },
-  { id: "health", label: "Health", topics: ["medicine", "ambulance"] },
-  { id: "schools", label: "Schools", topics: ["school-fees"] },
-  { id: "wetlands", label: "Wetlands", topics: ["wetlands"] },
+/** Hub labels are t(`brain.hub.${id}`). */
+const HUBS: { id: HubId; topics: string[] }[] = [
+  { id: "water", topics: ["water"] },
+  { id: "sewage", topics: ["sewage"] },
+  { id: "power", topics: ["power"] },
+  { id: "roads", topics: ["roads"] },
+  { id: "refuse", topics: ["refuse"] },
+  { id: "health", topics: ["medicine", "ambulance"] },
+  { id: "schools", topics: ["school-fees"] },
+  { id: "wetlands", topics: ["wetlands"] },
 ];
 
 const CROSS: [HubId, HubId][] = [
@@ -72,7 +74,7 @@ function buildGraph(data: BrainData, width: number, height: number): { nodes: GN
       id: hub.id,
       hub: hub.id,
       kind: "hub",
-      label: hub.label,
+      label: "",
       r: 28 + Math.round((count / maxVoices) * 22),
       x: homeX,
       y: homeY,
@@ -93,7 +95,7 @@ function buildGraph(data: BrainData, width: number, height: number): { nodes: GN
           id: issueId,
           hub: hub.id,
           kind: "issue",
-          label: topic === "ambulance" ? "Ambulances" : "Clinics",
+          label: "",
           r: 8,
           x: homeX + Math.cos(angle + spread) * 70,
           y: homeY + Math.sin(angle + spread) * 54,
@@ -196,7 +198,8 @@ function stepPhysics(nodes: GNode[], links: GLink[], settle: number) {
   }
 }
 
-export function BrainLoop({ data }: { data: BrainData }) {
+export function BrainLoop({ data, church = "Hills" }: { data: BrainData; church?: string }) {
+  const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const graph = useRef<{ nodes: GNode[]; links: GLink[] } | null>(null);
@@ -294,8 +297,8 @@ export function BrainLoop({ data }: { data: BrainData }) {
   }, [data]);
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10" aria-label="Community brain">
-      <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">What Hills is carrying</h1>
+    <section className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10" aria-label={t("brain.aria")}>
+      <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{t("brain.title", { church })}</h1>
       <div ref={wrapRef} className="relative mt-4 h-[70vh] min-h-[520px] w-full overflow-hidden md:h-[78vh]">
         <canvas ref={canvasRef} className="h-full w-full" />
         {hubs.map((hub) => (
@@ -303,7 +306,7 @@ export function BrainLoop({ data }: { data: BrainData }) {
             key={hub.id}
             type="button"
             data-hub={hub.id}
-            className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full px-2 text-center text-[13px] font-semibold leading-tight text-white shadow-card"
+            className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full px-1 text-center text-[12px] font-semibold leading-tight text-white shadow-card [overflow-wrap:anywhere]"
             style={{
               width: hub.r * 2,
               height: hub.r * 2,
@@ -313,14 +316,14 @@ export function BrainLoop({ data }: { data: BrainData }) {
             onMouseLeave={() => setCard((current) => (current?.id === hub.id ? null : current))}
             onClick={() => setCard(hub)}
           >
-            {hub.label}
+            {t(`brain.hub.${hub.hub}`)}
           </button>
         ))}
         {card ? (
           <div className="pointer-events-none absolute bottom-4 left-4 max-w-xs rounded-2xl bg-white px-4 py-3 shadow-card">
-            <p className="text-sm font-semibold">{card.label}</p>
-            <p className="mt-1 text-sm text-ink/70">{card.voices ?? 0} voices</p>
-            <p className="mt-1 text-sm">{card.seedName || "No open seed"}</p>
+            <p className="text-sm font-semibold">{t(`brain.hub.${card.hub}`)}</p>
+            <p className="mt-1 text-sm text-ink/70">{t("brain.voices", { count: card.voices ?? 0 })}</p>
+            <p className="mt-1 text-sm">{card.seedName || t("brain.noSeed")}</p>
             {card.milestone ? <p className="mt-1 text-sm text-ink/70">{card.milestone}</p> : null}
           </div>
         ) : null}

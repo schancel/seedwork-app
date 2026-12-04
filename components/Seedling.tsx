@@ -1,4 +1,5 @@
 import type { Stage } from "@/lib/domain";
+import { tEn, type T } from "@/lib/i18n";
 
 export function Seedling({ stage, pulse = false, size = 180, marks = 0 }: { stage: Stage; pulse?: boolean; size?: number; marks?: number }) {
   return (
@@ -51,9 +52,6 @@ export function Seedling({ stage, pulse = false, size = 180, marks = 0 }: { stag
   );
 }
 
-export function stageLabel(stage: Stage): string {
-  if (stage === "seed") return "Seed";
-  if (stage === "sprout") return "Sprout";
-  if (stage === "plant") return "Plant";
-  return "Harvest";
+export function stageLabel(stage: Stage, t: T = tEn): string {
+  return t(`stage.${stage}`);
 }

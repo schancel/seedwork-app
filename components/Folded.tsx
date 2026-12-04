@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useId, useRef, useState, type ElementType } from "react";
 
 /**
@@ -11,6 +12,7 @@ export function Folded({ text, as: Tag = "p", className = "" }: { text: string; 
   const id = useId();
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     const element = ref.current;
@@ -29,7 +31,7 @@ export function Folded({ text, as: Tag = "p", className = "" }: { text: string; 
       </Tag>
       {cut || open ? (
         <button type="button" aria-expanded={open} aria-controls={id} className="tap mt-1 text-sm font-semibold text-leaf" onClick={() => setOpen(!open)}>
-          {open ? "Show less" : "Show all"}
+          {open ? t("common.showLess") : t("common.showAll")}
         </button>
       ) : null}
     </>

@@ -9,20 +9,22 @@ import { neighbourWins } from "@/lib/neighbour";
 import { useNeighbourView } from "@/lib/use-church";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useI18n } from "@/lib/i18n/client";
 
 export default function GardenPage() {
   const params = useParams<{ churchId: string }>();
   const churchId = decodeURIComponent(params.churchId);
   const { church, ready } = useNeighbourView(churchId);
+  const { t, date } = useI18n();
   if (!ready || !church) return <main className="min-h-dvh bg-sand" />;
   const year = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
   const growing = church.seeds.filter((seed) => seed.stage !== "harvest" && !seed.closed);
   const wins = neighbourWins(church);
   return (
     <main className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-6">
-      <h1 className="text-3xl font-semibold">Garden</h1>
-      <p className="mt-1 text-sm font-semibold tracking-[0.14em] text-leaf">WE ARE DOING IT</p>
-      <p className="mt-2 text-lg font-semibold text-leaf">{wins.length} wins since {year}</p>
+      <h1 className="text-3xl font-semibold">{t("garden.title")}</h1>
+      <p className="mt-1 text-sm font-semibold tracking-[0.14em] text-leaf">{t("garden.doingIt")}</p>
+      <p className="mt-2 text-lg font-semibold text-leaf">{t("garden.winsSince", { count: wins.length, year })}</p>
       <div className="mt-2">
         <Contribution church={church} />
       </div>
@@ -32,25 +34,29 @@ export default function GardenPage() {
             <span className="flex w-24 shrink-0 justify-center">
               <Seedling stage={seed.stage} size={84} />
             </span>
-            <span>
-              <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{stageLabel(seed.stage)}</span>
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold uppercase tracking-widest text-leaf">{stageLabel(seed.stage, t)}</span>
               <span className="block font-semibold">{seed.name}</span>
               <span className="mt-1 block text-sm text-leaf">
-                {seed.resting ? `Resting until ${new Date(seed.restingUntil || 0).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : jumpTask(seed) ? `Jump in · ${jumpTask(seed)?.title}` : progressLine(seed)}
+                {seed.resting
+                  ? t("garden.restingUntil", { date: date(seed.restingUntil || 0, "dayMonth") })
+                  : jumpTask(seed)
+                    ? t("garden.jumpIn", { task: jumpTask(seed)?.title ?? "" })
+                    : progressLine(seed, t)}
               </span>
               <span className="block text-sm text-ink/70">
-                {seed.voices} voices · {seed.hands} {seed.hands === 1 ? "hand" : "hands"}
+                {t("garden.voicesHands", { voices: seed.voices, hands: seed.hands })}
               </span>
             </span>
           </Link>
         ))}
       </div>
-      {wins.length ? <h2 className="mt-8 text-sm font-semibold uppercase tracking-widest text-leaf">Wins</h2> : null}
+      {wins.length ? <h2 className="mt-8 text-sm font-semibold uppercase tracking-widest text-leaf">{t("garden.wins")}</h2> : null}
       <div className="mt-3 grid gap-3">
         {wins.map((seed) => (
           <Link key={seed.id} href={`/c/${churchId}/seed/${seed.id}`} className="rounded-3xl bg-white p-4 shadow-card">
             <span className="text-xs font-semibold text-leaf">
-              {new Date(harvestAt(seed)).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}
+              {date(harvestAt(seed), "monthYear")}
             </span>
             <span className="mt-1 block font-semibold">{seed.name}</span>
             {seed.story ? <span className="mt-1 block text-sm text-ink/70">{seed.story}</span> : null}
