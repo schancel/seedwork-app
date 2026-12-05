@@ -317,6 +317,8 @@ export const pastor = {
   "pastor.causes.nameOwn": "Name a cause yourself",
   "pastor.causes.nameLabel": "What is broken",
   "pastor.causes.placeLabel": "Suburb",
+  "pastor.causes.topicLabel": "What neighbours report about it",
+  "pastor.causes.topicPick": "Choose one",
   "pastor.causes.save": "Save",
   "pastor.causes.warn": "If you start the work from it, neighbours may see this name. Naming the broken thing is safer.",
   "pastor.causes.linkedLikely": "Likely cause: {name}",

@@ -57,6 +57,7 @@ export const errors = {
   "errors.cause": "That cause is not here any more. Reload the page.",
   "errors.causeName": "Write what is broken.",
   "errors.causePlace": "Write the suburb as one to three words, each starting with a capital letter.",
+  "errors.causeTopic": "Choose what neighbours report about it.",
   "errors.titleQuotes": "Write the title in your own words. It must not repeat the pastor's question.",
   "errors.titlePlace": "Leave place names out of the title. The shared guide never says where a church is.",
   "errors.causeBlame": "Name the broken thing and where it is, not a person or a wrong. For example: “Water pump without power in Budiriro”.",

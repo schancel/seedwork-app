@@ -1,6 +1,6 @@
 "use client";
 
-import { causeText, healthRisk, knownPlaces, LOOK_MESSAGES, pareto, percent, placeCluster, type CauseRow, type LookOutcome } from "@/lib/cause-core";
+import { causeText, healthRisk, knownPlaces, LOOK_MESSAGES, pareto, percent, placeCluster, causeTopicDefault, placeShapeOk, suburbOf, type CauseRow, type LookOutcome } from "@/lib/cause-core";
 import { groupedQuotes, spoken, type Cause, type Church, type Voice } from "@/lib/domain";
 import { topicTitle } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
@@ -54,6 +54,8 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [place, setPlace] = useState("");
+  /* The topic is required; until the pastor picks one it follows the place's most-raised topic (round 4, H3). */
+  const [topicPick, setTopicPick] = useState("");
   const [nameError, setNameError] = useState("");
   const [focusTick, setFocusTick] = useState(0);
   const card = useRef<HTMLElement>(null);
@@ -127,20 +129,25 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
 
   async function create() {
     setNameError("");
-    const result = await causeOp(church.id, "create", { name, place });
+    const result = await causeOp(church.id, "create", { name, place, topicId: topic });
     if (result.data?.church) {
       setChurch(result.data.church);
       setName("");
       setPlace("");
+      setTopicPick("");
       setNaming(false);
       const id = result.data.causeId ?? "";
+      const made = result.data.church.causes?.find((item) => item.id === id);
       setMarked(id);
-      say({ text: t("pastor.causes.confirmed", { name: result.data.church.causes?.find((item) => item.id === id)?.name ?? name }), focus: `cause-${id}`, undo: { op: "undo", extra: { causeId: id } } });
+      say({ text: t("pastor.causes.confirmed", { name: made ? text(made).name : name }), focus: `cause-${id}`, undo: { op: "undo", extra: { causeId: id } } });
       return;
     }
     /* The server says why, in the reader's language (errors.causeBlame, errors.causePlace…). */
     setNameError(result.status === 400 && result.data?.error ? result.data.error : t("pastor.causes.failed"));
   }
+
+  const placeDefault = placeShapeOk(place) ? causeTopicDefault(church, name, suburbOf(place)) : undefined;
+  const topic = topicPick || placeDefault || "";
 
   /* Places with at least two reports in the last 30 days: the brain can look across their topics. */
   const places = knownPlaces(church)
@@ -263,9 +270,22 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
               {t("pastor.causes.placeLabel")}
               <input className="mt-1 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg font-normal" value={place} onChange={(event) => setPlace(event.target.value)} />
             </label>
+            <label className="mt-3 block text-sm font-semibold">
+              {t("pastor.causes.topicLabel")}
+              <select className="mt-1 min-h-12 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg font-normal" value={topic} onChange={(event) => setTopicPick(event.target.value)}>
+                <option value="" disabled>
+                  {t("pastor.causes.topicPick")}
+                </option>
+                {church.topics.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {topicTitle(item, t)}
+                  </option>
+                ))}
+              </select>
+            </label>
             {nameError ? <p className="mt-2 text-base" role="alert">{nameError}</p> : null}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button type="button" disabled={!name.trim() || !place.trim()} className="min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40" onClick={() => void create()}>
+              <button type="button" disabled={!name.trim() || !place.trim() || !topic} className="min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40" onClick={() => void create()}>
                 {t("pastor.causes.save")}
               </button>
               <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setNaming(false)}>

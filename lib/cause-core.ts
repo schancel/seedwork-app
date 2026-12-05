@@ -1,5 +1,6 @@
 import { placeLabel, type Cause, type Church, type Voice } from "./domain";
-import { raisedBy } from "./seed-facts";
+import { raisedBy, voicesByTopic } from "./seed-facts";
+import { guessTopic } from "./topics";
 import { namesPlace, seedPlace } from "./voice-receipt";
 
 /**
@@ -105,7 +106,9 @@ export function healthRisk(cause: Pick<Cause, "typeId">): boolean {
 /** The cause in the reader's language: catalogue text (DRAFT) when there is one, otherwise the stored name. */
 export function causeText(cause: Pick<Cause, "name" | "place" | "howToCheck" | "local">, locale: string, nameFor: (vars: { thing: string; state: string; place: string }) => string): { name: string; howToCheck?: string } {
   const local = locale === "sn" || locale === "nd" ? cause.local?.[locale] : undefined;
-  if (!local?.thing || !local.state) return { name: cause.name, howToCheck: cause.howToCheck };
+  /* A name the pastor wrote is shown with its suburb when it does not say it (round 4, L2), so the same name in two places reads apart. */
+  const named = namesPlace(cause.name, cause.place) ? cause.name : `${cause.name} · ${cause.place}`;
+  if (!local?.thing || !local.state) return { name: named, howToCheck: cause.howToCheck };
   return { name: nameFor({ thing: local.thing, state: local.state, place: cause.place }), howToCheck: local.howToCheck || cause.howToCheck };
 }
 
@@ -248,6 +251,22 @@ export function namedPlace(said: string, places: string[]): string | null {
 /** What the voice route's words look like: the text and Where together. */
 export function voiceSaid(voice: Pick<Voice, "text" | "where">): string {
   return `${voice.text} ${voice.where ?? ""}`.trim();
+}
+
+/** The topic most people raised about this place, in the whole record. Undefined when no voice names the place. */
+export function placeTopic(church: Pick<Church, "voices">, place: string): string | undefined {
+  const counts = voicesByTopic(church.voices.filter((voice) => namesPlace(voiceSaid(voice), place)));
+  return Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+}
+
+/**
+ * The topic the card offers when the pastor names a cause (round 4, H3): the name read by the same
+ * classifier a neighbour's voice goes through, when it is sure; otherwise the place's most-raised topic.
+ * The pastor can change it; the create op requires one.
+ */
+export function causeTopicDefault(church: Pick<Church, "voices">, name: string, place: string): string | undefined {
+  const guess = guessTopic(name);
+  return guess.confident ? guess.topicId : placeTopic(church, place);
 }
 
 /** Voices in the last `days` that name this place in their words or Where. */

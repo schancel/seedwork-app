@@ -138,7 +138,7 @@ describe("places", () => {
     expect(suburbOf("Glen View 1")).toBe("Glen View");
     for (const place of ["kuwadzana", "near the market", "Budiriro 5 pedyo ne market", "2"]) expect(placeShapeOk(place), place).toBe(false);
     const church = buildDemoChurch(NOW);
-    CAUSE_OPS.create(church, { churchId: "hills", op: "create", name: "Sewer blocked in Kuwadzana", place: "Kuwadzana 2" }, NOW);
+    CAUSE_OPS.create(church, { churchId: "hills", op: "create", name: "Sewer blocked in Kuwadzana", place: "Kuwadzana 2", topicId: "sewage" }, NOW);
     expect(church.causes!.at(-1)!.place).toBe("Kuwadzana");
   });
 

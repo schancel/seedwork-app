@@ -303,6 +303,8 @@ export const pastor = {
   "pastor.causes.nameOwn": "Yetha imbangela wena ngokwakho",
   "pastor.causes.nameLabel": "Okuphukileyo",
   "pastor.causes.placeLabel": "Indawo",
+  "pastor.causes.topicLabel": "Okukhulunywa ngomakhelwane ngakho",
+  "pastor.causes.topicPick": "Khetha okukodwa",
   "pastor.causes.save": "Gcina",
   "pastor.causes.warn": "Nxa uqala umsebenzi ngayo, omakhelwane bangalibona leli bizo. Ukwetha into ephukileyo kuphephile.",
   "pastor.causes.linkedLikely": "Imbangela engaba khona: {name}",

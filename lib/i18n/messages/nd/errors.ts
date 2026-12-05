@@ -55,6 +55,7 @@ export const errors = {
   "errors.cause": "Imbangela leyo ayisekho. Vula ikhasi futhi.",
   "errors.causeName": "Bhala okuphukileyo.",
   "errors.causePlace": "Bhala indawo ngamabala amalutshwana kuze kube mathathu, ngalinye liqala ngofeleba omkhulu.",
+  "errors.causeTopic": "Khetha okukhulunywa ngomakhelwane ngakho.",
   "errors.titleQuotes": "Bhala isihloko ngamazwi akho. Kasifanele siphinde umbuzo womfundisi.",
   "errors.titlePlace": "Ungafaki amabizo ezindawo esihlokweni. Umbhalo owabelwanayo kawuveli usho ukuthi ibandla likuphi.",
   "errors.causeBlame": "Bala into ephukileyo lalapho ekhona, hatshi umuntu kumbe icala. Isibonelo: “Impompi yamanzi engelagesi eBudiriro”.",

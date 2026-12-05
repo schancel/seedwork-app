@@ -303,6 +303,8 @@ export const pastor = {
   "pastor.causes.nameOwn": "Ipai chikonzero zita imi pachenyu",
   "pastor.causes.nameLabel": "Chakaputsika",
   "pastor.causes.placeLabel": "Nzvimbo",
+  "pastor.causes.topicLabel": "Zvinotaurwa nevavakidzani nezvazvo",
+  "pastor.causes.topicPick": "Sarudzai chimwe",
   "pastor.causes.save": "Chengetai",
   "pastor.causes.warn": "Kana mukatanga basa nacho, vavakidzani vangaona zita iri. Kudoma chinhu chakaputsika kwakachengeteka.",
   "pastor.causes.linkedLikely": "Chikonzero chingangoita: {name}",

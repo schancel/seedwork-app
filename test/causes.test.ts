@@ -104,7 +104,7 @@ describe("places", () => {
     for (const name of ["Vandalised cable", "Council officials stole the pump money", "ZANU-PF councillor neglect"]) {
       expect(() => CAUSE_OPS.create(target, { name, place: "Mbare" }, NOW), name).toThrow();
     }
-    expect(CAUSE_OPS.create(target, { name: "Cable cut", place: "Mbare" }, NOW).warn).toBeUndefined();
+    expect(CAUSE_OPS.create(target, { name: "Cable cut", place: "Mbare", topicId: "power" }, NOW).warn).toBeUndefined();
     expect(target.causes?.map((cause) => cause.status)).toEqual(["confirmed"]);
   });
 });
@@ -154,7 +154,7 @@ describe("proposing causes (C5)", () => {
     expect(target.voices[0].causeId).toBeUndefined();
     expect(arrive(target, voice("Pump is off again", "water", "Kambuzuma"))).toBeUndefined();
     expect(target.causes).toHaveLength(1);
-    const pastor = CAUSE_OPS.create(target, { name: "Pump house fuse", place: "Kambuzuma" }, NOW);
+    const pastor = CAUSE_OPS.create(target, { name: "Pump house fuse", place: "Kambuzuma", topicId: "water" }, NOW);
     CAUSE_OPS.link(target, { voiceId: target.voices[0].id, causeId: pastor.causeId }, NOW);
     expect(target.voices[0].causeId).toBe(pastor.causeId);
   });

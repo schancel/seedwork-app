@@ -15,6 +15,8 @@ export type CauseBody = {
   voiceId?: string;
   name?: string;
   place?: string;
+  /** create: what the neighbours' reports about it are on (required; the card defaults it to the place's most-raised topic). */
+  topicId?: string;
 };
 
 export type CauseResult = { warn?: boolean; causeId?: string };
@@ -87,14 +89,19 @@ const link: Handler = (church, body) => {
 /**
  * The pastor names a cause. The place must fit the suburb shape (G4, blocking); a section number
  * ("Kuwadzana 2") is accepted and the suburb kept. A name with blame in it never gets here (round 3, H1).
+ * The topic is required (round 4, H3): with a place and a topic, "which seed is this?" (seedFor) has
+ * an answer, so a cause whose work is already growing opens it instead of starting a second seed.
+ * Without one the cause would stay proposed, but the op refuses instead: every cause has a topic.
  */
 const create: Handler = (church, body, now) => {
   const name = (body.name ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
   const place = (body.place ?? "").replace(/\s+/g, " ").trim();
   if (!name) throw new OpError(400, "name", "causeName");
   if (!placeShapeOk(place)) throw new OpError(400, "place", "causePlace");
+  const topicId = body.topicId;
+  if (!topicId || !church.topics.some((topic) => topic.id === topicId)) throw new OpError(400, "topic", "causeTopic");
   /* The name already passed the public-text gate (causeName: no blame, actors, parties or officials). */
-  const cause: Cause = { id: newId("cause"), typeId: null, place: suburbOf(place), name, status: "confirmed", origin: "pastor", createdAt: now };
+  const cause: Cause = { id: newId("cause"), typeId: null, place: suburbOf(place), name, status: "confirmed", origin: "pastor", topics: [topicId], createdAt: now };
   church.causes = [...(church.causes ?? []), cause];
   return { causeId: cause.id };
 };
