@@ -61,4 +61,5 @@ export const errors = {
   "errors.causeBlame": "Bala into ephukileyo lalapho ekhona, hatshi umuntu kumbe icala. Isibonelo: “Impompi yamanzi engelagesi eBudiriro”.",
   "errors.publicBlame": "Tshiya amazwi abeka umuntu icala, lamabizo amaqembu. Omakhelwane labantu bonke bangakubala lokhu.",
   "errors.seedExists": "Lumsebenzi selukhula. Luvule kulokuthi uluqale kutsha.",
+  "errors.notSaved": "Akugcinwanga. Hlola ukuxhumana uphinde uzame.",
 } satisfies Partial<Record<keyof typeof en, string>>;

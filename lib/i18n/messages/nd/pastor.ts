@@ -328,5 +328,5 @@ export const pastor = {
   "pastor.harvest.evidenceOnly": "Imibiko yibufakazi kuphela. Ukuncipha kwemibiko akutsho ukuthi kulungisiwe. Hlola endaweni.",
   "pastor.plant.fromCause": "Umsebenzi uqalwa ku: {name}",
   "pastor.ask.edited": "iguqulwe",
-  "pastor.settings.resetLine": "Okwe-demo kuphela: kubuyisela i-demo eyabelwanayo emnyakeni wayo wokuqala, kubo bonke abayisebenzisayo.",
+  "pastor.settings.resetLine": "Okwe-demo kuphela: kubuyisela i-demo emnyakeni wayo wokuqala, kuwe lakubavakatshi abangangenanga. Abanye abase-demo bagcina okwabo.",
 } satisfies Partial<Record<keyof typeof en, string>>;

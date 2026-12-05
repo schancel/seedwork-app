@@ -22,6 +22,7 @@ import { looksLikeActivity } from "@/lib/harvest-goal";
 import type { Church } from "@/lib/domain";
 import { useI18n } from "@/lib/i18n/client";
 import { causeText } from "@/lib/cause-core";
+import { ApiStatus, useApi, type Api } from "@/lib/client";
 
 export default function SeedPage() {
   return <PastorFrame>{(id) => <SeedView churchId={id} />}</PastorFrame>;
@@ -44,6 +45,13 @@ function SeedView({ churchId }: { churchId: string }) {
   const [goalChecking, setGoalChecking] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
   const { t, date } = useI18n();
+  /* One request and one refusal line per control (lib/client useApi): the server's reason is shown beside it. */
+  const renameApi = useApi();
+  const approveApi = useApi();
+  const goalApi = useApi();
+  const seedApi = useApi();
+  const stepApi = useApi();
+  const draftApi = useApi();
 
   if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -76,29 +84,24 @@ function SeedView({ churchId }: { churchId: string }) {
   const joinedVoices = church.voices.filter((voice) => voice.seedId === seed.id).sort((a, b) => b.createdAt - a.createdAt);
   const joined = [...new Set(joinedVoices.map((voice) => voice.topicId))].map((topicId) => ({ topicId, voices: joinedVoices.filter((voice) => voice.topicId === topicId) }));
 
-  /** Run a seed op; the steward gets the saved church back, so nothing is downloaded twice. */
-  async function op(name: string, extra: Record<string, unknown> = {}): Promise<boolean> {
-    const response = await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: name, seedId: seed!.id, ...extra }),
-    }).catch(() => null);
-    const data = response?.ok ? ((await response.json().catch(() => null)) as { church?: Church } | null) : null;
-    if (data?.church) setChurch(data.church);
+  /** Run a seed op; the steward gets the saved church back, so nothing is downloaded twice. A refusal shows beside the control that sent it. */
+  async function op(api: Api, name: string, extra: Record<string, unknown> = {}): Promise<boolean> {
+    const reply = await api.send<{ church?: Church }>("/api/seed", { churchId, op: name, seedId: seed!.id, ...extra });
+    if (reply.ok && reply.data?.church) setChurch(reply.data.church);
     touchChurch();
-    return Boolean(data?.church);
+    return Boolean(reply.ok && reply.data?.church);
   }
 
   async function replant() {
-    await op("replant");
+    await op(seedApi, "replant");
   }
 
   async function wake() {
-    if (await op("wake")) setAwake(true);
+    if (await op(seedApi, "wake")) setAwake(true);
   }
 
   async function approve() {
-    await op("approve", { text: proposalTitle });
+    await op(approveApi, "approve", { text: proposalTitle });
   }
 
   async function saveGoal(line: string) {
@@ -106,7 +109,7 @@ function SeedView({ churchId }: { churchId: string }) {
       setGoalChecking(true);
       return;
     }
-    if (await op("goal", { winLine: line })) {
+    if (await op(goalApi, "goal", { winLine: line })) {
       setGoalEdit(null);
       setGoalChecking(false);
     }
@@ -119,19 +122,13 @@ function SeedView({ churchId }: { churchId: string }) {
     setEditing(true);
     setDrafting(true);
     setText("");
-    const response = await fetch("/api/draft", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, seedId: seed!.id, tacticId: offer.tacticId, step: offer.text }),
-    });
-    const data = (await response.json()) as { draft?: string };
-    setText(data.draft || offer.text);
+    const reply = await draftApi.send<{ draft?: string }>("/api/draft", { churchId, seedId: seed!.id, tacticId: offer.tacticId, step: offer.text });
+    setText(reply.data?.draft || offer.text);
     setDrafting(false);
   }
 
   async function save(step: string, draft: string, nextTactic: string) {
-    await op("action", { text: step, draft, tacticId: nextTactic, taskId });
-    setEditing(false);
+    if (await op(stepApi, "action", { text: step, draft, tacticId: nextTactic, taskId })) setEditing(false);
   }
 
   async function copyDraft() {
@@ -168,7 +165,7 @@ function SeedView({ churchId }: { churchId: string }) {
                   type="button"
                   disabled={!renaming.trim()}
                   className="min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40"
-                  onClick={() => void op("rename", { text: renaming }).then((ok) => ok && setRenaming(null))}
+                  onClick={() => void op(renameApi, "rename", { text: renaming }).then((ok) => ok && setRenaming(null))}
                 >
                   {t("pastor.goal.save")}
                 </button>
@@ -176,6 +173,7 @@ function SeedView({ churchId }: { churchId: string }) {
                   {t("pastor.goal.cancel")}
                 </button>
               </div>
+              <ApiStatus api={renameApi} />
             </div>
           )
         ) : null}
@@ -184,8 +182,9 @@ function SeedView({ churchId }: { churchId: string }) {
             <p className="text-lg">{proposed.origin === "steward_edited" ? t("pastor.seed.waitingApproval") : t("pastor.seed.brainSuggests")}</p>
             <input className="mt-3 w-full rounded-2xl border border-line px-4 py-3 text-lg" value={proposalTitle} onChange={(event) => setEdit({ id: proposed.id, title: event.target.value })} />
             <button type="button" disabled={!proposalTitle.trim()} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => void approve()}>
-            {t("pastor.seed.approve")}
-          </button>
+              {t("pastor.seed.approve")}
+            </button>
+            <ApiStatus api={approveApi} />
           </div>
         ) : null}
         <Seedling stage={seed.stage} marks={doneCount(seed)} size={84} />
@@ -219,7 +218,7 @@ function SeedView({ churchId }: { churchId: string }) {
                   className="tap text-sm font-semibold text-leaf"
                   onClick={() => {
                     setGoalKept(goalEdit);
-                    void op("goal", { winLine: goalEdit }).then((ok) => {
+                    void op(goalApi, "goal", { winLine: goalEdit }).then((ok) => {
                       if (ok) {
                         setGoalEdit(null);
                         setGoalChecking(false);
@@ -239,6 +238,7 @@ function SeedView({ churchId }: { churchId: string }) {
                 {t("pastor.goal.cancel")}
               </button>
             </div>
+            <ApiStatus api={goalApi} />
           </div>
         )}
         {seed.goalChanges?.length ? (
@@ -281,6 +281,7 @@ function SeedView({ churchId }: { churchId: string }) {
             {t("pastor.seed.harvest")}
           </Link>
         ) : null}
+        <ApiStatus api={seedApi} />
       </div>
       <SeedStory seed={seed} voices={church.voices} next={(current ?? proposed) ? milestoneLabel((current ?? proposed)!.title, t.locale) : t("pastor.seed.chooseNextMilestone")} />
       {joined.length ? (
@@ -357,9 +358,11 @@ function SeedView({ churchId }: { churchId: string }) {
           <div className="mt-4">
             <p className="text-sm font-semibold text-ink/70">{stepTitle}</p>
             <textarea className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={text} placeholder={drafting ? t("pastor.seed.writingDraft") : ""} onChange={(event) => setText(event.target.value)} />
+            <ApiStatus api={draftApi} />
             <button type="button" disabled={drafting || !text.trim()} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => void save(stepTitle, text, tacticId || "written-request")}>
               {t("pastor.seed.useStep")}
             </button>
+            <ApiStatus api={stepApi} />
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
               <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => void copyDraft()}>
                 {t("pastor.seed.copy")}

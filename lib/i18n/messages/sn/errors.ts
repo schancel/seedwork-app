@@ -61,4 +61,5 @@ export const errors = {
   "errors.causeBlame": "Taura chinhu chakaputsika uye pachiri, kwete munhu kana mhosva. Semuenzaniso: “Pombi yemvura isina magetsi muBudiriro”.",
   "errors.publicBlame": "Siyai mashoko anopomera kana kupa munhu mhosva, nemazita emapato. Vavakidzani nevanhu vose vanogona kuverenga izvi.",
   "errors.seedExists": "Basa iri riri kutokura. Rivhurei pane kuritanga zvakare.",
+  "errors.notSaved": "Hazvina kuchengetwa. Tarisai kubatana kweinternet modzokorora.",
 } satisfies Partial<Record<keyof typeof en, string>>;

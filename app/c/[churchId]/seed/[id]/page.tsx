@@ -13,14 +13,9 @@ import { useArrivalFocus } from "@/lib/focus";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { apiErrorText, useI18n } from "@/lib/i18n/client";
-import type { T } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/client";
 import { Scripture } from "@/components/Scripture";
-
-/** The server's message (full, too many tries) in the reader's language, or a general one. */
-function refused(t: T, data: unknown): string {
-  return apiErrorText(t, data, "common.didntGoThrough");
-}
+import { ApiStatus, useApi } from "@/lib/client";
 
 export default function ParishSeedPage() {
   const params = useParams<{ churchId: string; id: string }>();
@@ -30,7 +25,9 @@ export default function ParishSeedPage() {
   const ids = useId();
   const [nickname, setNickname] = useState("");
   const [lending, setLending] = useState(false);
-  const [lendError, setLendError] = useState("");
+  /* The server's message (full, too many tries) in the reader's language, or a general one, beside the button. */
+  const lendApi = useApi("common.didntGoThrough");
+  const taskApi = useApi("common.didntGoThrough");
   /* What this phone did here, read back on every load: the helper id the server stored, and the follow kept on this phone. */
   const [lent, setLent] = useState<string | null>(null);
   const [lentHandsNow, setLentHandsNow] = useState<number | null>(null);
@@ -65,27 +62,17 @@ export default function ParishSeedPage() {
   const open = !fixed && !seed.closed;
 
   async function jump(taskId: string) {
-    const response = await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "task", seedId: seed!.id, taskId, nickname }),
-    });
-    const data = (await response.json().catch(() => ({}))) as { done?: number; error?: string; code?: string };
-    if (!response.ok) setJoined(refused(t, data));
-    else setJoined(typeof data.done === "number" ? t("seed.signedUpIn", { count: data.done }) : t("seed.youreIn"));
+    const reply = await taskApi.send<{ done?: number }>("/api/seed", { churchId, op: "task", seedId: seed!.id, taskId, nickname });
+    if (reply.ok) setJoined(typeof reply.data?.done === "number" ? t("seed.signedUpIn", { count: reply.data.done }) : t("seed.youreIn"));
+    else setJoined("");
     setJoining(null);
   }
 
   async function lend() {
-    setLendError("");
-    const response = await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "join", seedId: seed!.id, nickname, kind: "help" }),
-    }).catch(() => null);
-    const data = (await response?.json().catch(() => ({}))) as { helperId?: string; hands?: number; error?: string; code?: string } | undefined;
-    if (!response?.ok || typeof data?.helperId !== "string") {
-      setLendError(refused(t, data ?? {}));
+    const reply = await lendApi.send<{ helperId?: string; hands?: number }>("/api/seed", { churchId, op: "join", seedId: seed!.id, nickname, kind: "help" });
+    const data = reply.data;
+    if (!reply.ok || typeof data?.helperId !== "string") {
+      if (reply.ok) lendApi.setError(t("common.didntGoThrough"));
       return;
     }
     /* The confirmation counts what the server stored, and the page reads it back after a reload. */
@@ -178,6 +165,7 @@ export default function ParishSeedPage() {
                 {joined}
               </p>
             ) : null}
+            <ApiStatus api={taskApi} className="text-center text-lg" />
           </div>
         );
       })()}
@@ -189,11 +177,7 @@ export default function ParishSeedPage() {
           {lending ? (
             <div className="mt-2 grid gap-2">
               {nicknameField}
-              {lendError ? (
-                <p className="rounded-2xl bg-sand px-3 py-2 text-sm" role="alert">
-                  {lendError}
-                </p>
-              ) : null}
+              <ApiStatus api={lendApi} role="alert" className="rounded-2xl bg-sand px-3 py-2 text-sm" />
               <button type="button" className="min-h-12 rounded-full bg-leaf font-semibold text-white disabled:opacity-40" onClick={() => void lend()} disabled={!nickname.trim()} aria-describedby={nickname.trim() ? undefined : `${ids}-needed`}>
                 {t("common.confirm")}
               </button>

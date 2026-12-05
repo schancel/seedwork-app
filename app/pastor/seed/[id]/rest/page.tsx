@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { useArrivalFocus } from "@/lib/focus";
 import type { MessageKey } from "@/lib/i18n";
+import { ApiStatus, useApi } from "@/lib/client";
 
 const CHOICES: { label: MessageKey; days: number }[] = [
   { label: "pastor.rest.twoWeeks", days: 14 },
@@ -31,20 +32,17 @@ function Rest({ churchId }: { churchId: string }) {
   const [until, setUntil] = useState<number | null>(null);
   const { t, date } = useI18n();
   const restedHeading = useArrivalFocus(until);
+  const restApi = useApi();
+  const wakeApi = useApi();
 
   if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
   if (!seed) return <main className="px-8 py-10 text-3xl">{t("pastor.happened.missing")}</main>;
 
   async function rest(when: number) {
-    const response = await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "fallow", seedId: seed!.id, until: when, note }),
-    }).catch(() => null);
+    const reply = await restApi.send<{ until?: number }>("/api/seed", { churchId, op: "fallow", seedId: seed!.id, until: when, note });
     /* "Resting until" names the date the server stored, and only once it is stored. */
-    const data = response?.ok ? ((await response.json().catch(() => null)) as { until?: number } | null) : null;
-    if (typeof data?.until === "number") setUntil(data.until);
+    if (reply.ok && typeof reply.data?.until === "number") setUntil(reply.data.until);
   }
 
   if (until) {
@@ -58,11 +56,8 @@ function Rest({ churchId }: { churchId: string }) {
           type="button"
           className="mt-8 min-h-16 rounded-full bg-leaf px-8 text-lg font-semibold text-white"
           onClick={() => {
-            void fetch("/api/seed", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ churchId, op: "wake", seedId: seed.id }),
-            }).then(() => {
+            void wakeApi.send("/api/seed", { churchId, op: "wake", seedId: seed.id }).then((reply) => {
+              if (!reply.ok) return;
               touchChurch();
               router.push(`/pastor/seed/${seed.id}`);
             });
@@ -70,6 +65,7 @@ function Rest({ churchId }: { churchId: string }) {
         >
           {t("pastor.seed.wakeNow")}
         </button>
+        <ApiStatus api={wakeApi} />
         <Link href={`/pastor/seed/${seed.id}`} className="tap mt-4 text-sm font-semibold text-leaf">
           {t("pastor.rest.backToSeed")}
         </Link>
@@ -103,6 +99,7 @@ function Rest({ churchId }: { churchId: string }) {
         </button>
       </div>
       <textarea className="mt-4 w-full rounded-3xl border border-line bg-white px-4 py-3" placeholder={t("pastor.rest.note")} value={note} onChange={(event) => setNote(event.target.value)} />
+      <ApiStatus api={restApi} />
       <Scripture id="rest" />
     </main>
   );

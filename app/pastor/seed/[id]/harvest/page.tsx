@@ -11,6 +11,7 @@ import { useState } from "react";
 import { goalClause } from "@/lib/format";
 import { harvestVoice } from "@/lib/voice-receipt";
 import { useI18n } from "@/lib/i18n/client";
+import { ApiStatus, useApi } from "@/lib/client";
 
 /** A keyword guess, so it only decides which voices to show first, never the harvest. */
 function toneOf(text: string): "done" | "notYet" | "other" {
@@ -34,6 +35,7 @@ function Harvest({ churchId }: { churchId: string }) {
   const [done, setDone] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const { t, date } = useI18n();
+  const api = useApi();
 
   if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -48,12 +50,8 @@ function Harvest({ churchId }: { churchId: string }) {
   const lastJoined = seed.causeId ? church.voices.filter((voice) => voice.seedId === seed.id).reduce((max, voice) => Math.max(max, voice.createdAt), 0) : 0;
 
   async function confirm() {
-    const response = await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "harvest", seedId: seed!.id, story: story || seed!.winLine }),
-    }).catch(() => null);
-    if (!response?.ok) return;
+    const reply = await api.send("/api/seed", { churchId, op: "harvest", seedId: seed!.id, story: story || seed!.winLine });
+    if (!reply.ok) return;
     setDone(true);
     touchChurch(t("pastor.harvest.flash"));
   }
@@ -107,6 +105,7 @@ function Harvest({ churchId }: { churchId: string }) {
               {t("pastor.harvest.notYet")}
             </button>
           </div>
+          <ApiStatus api={api} />
         </div>
       ) : notFinished ? (
         <div className="mt-4 flex flex-col items-start gap-3">

@@ -63,4 +63,5 @@ export const errors = {
   "errors.causeBlame": "Name the broken thing and where it is, not a person or a wrong. For example: “Water pump without power in Budiriro”.",
   "errors.publicBlame": "Leave out words that blame or accuse anyone, and party names. Neighbours and the public can read this.",
   "errors.seedExists": "This work is already growing. Open it instead of starting it again.",
+  "errors.notSaved": "That did not save. Check the connection and try again.",
 };

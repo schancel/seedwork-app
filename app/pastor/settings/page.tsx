@@ -6,27 +6,17 @@ import { PastorFrame } from "@/components/PastorFrame";
 import { useChurch } from "@/lib/use-church";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiErrorText, useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client";
+import { ApiStatus, useApi } from "@/lib/client";
 
 export default function SettingsPage() {
   return <PastorFrame>{(id) => <Settings id={id} />}</PastorFrame>;
-}
-
-async function post(url: string, body: unknown): Promise<{ ok: boolean; data: Record<string, unknown> }> {
-  try {
-    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-    return { ok: response.ok, data };
-  } catch {
-    return { ok: false, data: { offline: true } };
-  }
 }
 
 function Settings({ id }: { id: string }) {
   const { church, ready, reload } = useChurch(id);
   const [mnemonic, setMnemonic] = useState("");
   const [keyPass, setKeyPass] = useState("");
-  const [keyNote, setKeyNote] = useState("");
   const [phrase, setPhrase] = useState("");
   const [restoreNote, setRestoreNote] = useState("");
   const [nostr, setNostr] = useState<boolean | null>(null);
@@ -37,8 +27,13 @@ function Settings({ id }: { id: string }) {
   const [publicOpen, setPublicOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const t = useT();
-  const errorText = (data: Record<string, unknown>, fallback: Parameters<typeof t>[0]) =>
-    data.offline ? t("common.cantReach") : apiErrorText(t, data, fallback);
+  /* Each control's refusal, in the reader's language, beside it (lib/client useApi). */
+  const keyApi = useApi("pastor.settings.keyNotShown");
+  const restoreApi = useApi("pastor.settings.notRestored");
+  const nostrApi = useApi();
+  const passApi = useApi("pastor.settings.passNotChanged");
+  const outApi = useApi();
+  const resetApi = useApi("pastor.settings.resetFailed");
 
   useEffect(() => {
     void fetch("/api/steward/key", { cache: "no-store" })
@@ -50,13 +45,8 @@ function Settings({ id }: { id: string }) {
   if (!ready || !church) return <Loading />;
 
   async function reveal() {
-    const { ok, data } = await post("/api/steward/key", { op: "reveal", passphrase: keyPass });
-    if (ok && typeof data.mnemonic === "string") {
-      setMnemonic(data.mnemonic);
-      setKeyNote("");
-    } else {
-      setKeyNote(errorText(data, "pastor.settings.keyNotShown"));
-    }
+    const reply = await keyApi.send<{ mnemonic?: string }>("/api/steward/key", { op: "reveal", passphrase: keyPass });
+    if (reply.ok && typeof reply.data?.mnemonic === "string") setMnemonic(reply.data.mnemonic);
   }
 
   function download() {
@@ -70,38 +60,35 @@ function Settings({ id }: { id: string }) {
   }
 
   async function restore() {
-    const { ok, data } = await post("/api/steward/key", { op: "restore", mnemonic: phrase, passphrase: keyPass });
-    if (ok) {
+    setRestoreNote("");
+    const reply = await restoreApi.send("/api/steward/key", { op: "restore", mnemonic: phrase, passphrase: keyPass });
+    if (reply.ok) {
       setPhrase("");
       setMnemonic("");
       setRestoreNote(t("pastor.settings.restored"));
       void reload();
-    } else {
-      setRestoreNote(errorText(data, "pastor.settings.notRestored"));
     }
   }
 
   async function toggleNostr(enabled: boolean) {
-    const { ok } = await post("/api/steward/key", { op: "nostr", enabled });
-    if (ok) setNostr(enabled);
+    const reply = await nostrApi.send("/api/steward/key", { op: "nostr", enabled });
+    if (reply.ok) setNostr(enabled);
   }
 
   async function changePassphrase() {
-    const { ok, data } = await post("/api/steward/passphrase", { current, next, handover: true });
-    if (ok) {
+    setPassNote("");
+    const reply = await passApi.send("/api/steward/passphrase", { current, next, handover: true });
+    if (reply.ok) {
       setCurrent("");
       setNext("");
       setMnemonic("");
       setPassNote(t("pastor.handover.done"));
       void reload();
-    } else {
-      setPassNote(errorText(data, "pastor.settings.passNotChanged"));
     }
   }
 
   async function signOut() {
-    await post("/api/auth/logout", {});
-    window.location.href = "/pastor";
+    if ((await outApi.send("/api/auth/logout", {})).ok) window.location.href = "/pastor";
   }
 
   return (
@@ -120,7 +107,7 @@ function Settings({ id }: { id: string }) {
       <button type="button" disabled={!keyPass} className="tap mt-4 text-sm font-semibold text-leaf disabled:opacity-60" onClick={() => void reveal()}>
         {t("pastor.key.show")}
       </button>
-      {keyNote ? <p className="mt-2 text-base text-ink/80">{keyNote}</p> : null}
+      <ApiStatus api={keyApi} className="mt-2 text-base text-ink/80" />
       {mnemonic ? (
         <>
           <p className="mt-4 rounded-3xl bg-white p-5 text-2xl leading-snug shadow-card">{mnemonic}</p>
@@ -144,6 +131,7 @@ function Settings({ id }: { id: string }) {
             {t("pastor.restore.button")}
           </button>
           {restoreNote ? <p className="mt-2 text-base text-ink/80">{restoreNote}</p> : null}
+          <ApiStatus api={restoreApi} className="mt-2 text-base text-ink/80" />
         </div>
       ) : null}
 
@@ -168,6 +156,7 @@ function Settings({ id }: { id: string }) {
         {t("pastor.handover.change")}
       </button>
       {passNote ? <p className="mt-2 text-base text-ink/80" role="status">{passNote}</p> : null}
+      <ApiStatus api={passApi} className="mt-2 text-base text-ink/80" />
 
       <h2 className="mt-10 text-2xl font-semibold">{t("pastor.nostr.title")}</h2>
       {nostr || publicOpen ? (
@@ -185,6 +174,7 @@ function Settings({ id }: { id: string }) {
             <input type="checkbox" className="h-6 w-6 shrink-0 accent-leaf" disabled={nostr === null} checked={nostr === true} onChange={(event) => void toggleNostr(event.target.checked)} />
             {nostr ? t("pastor.nostr.on") : t("pastor.nostr.off")}
           </label>
+          <ApiStatus api={nostrApi} />
         </>
       ) : (
         <>
@@ -200,6 +190,7 @@ function Settings({ id }: { id: string }) {
           {t("common.signOut")}
         </button>
       </div>
+      <ApiStatus api={outApi} />
       <p className="mt-2 text-base text-ink/80">{t("pastor.settings.signOutLine")}</p>
       {church.demo ? (
         /* Apart from Sign out, and quieter: resetting the shared demo is not part of signing out. */
@@ -209,8 +200,9 @@ function Settings({ id }: { id: string }) {
             type="button"
             className="tap mt-2 text-sm font-semibold text-ink/60 underline"
             onClick={() => {
-              void post(`/api/church/${church.id}`, { reset: true }).then(({ ok }) => {
-                setResetNote(ok ? t("pastor.settings.resetDone") : t("pastor.settings.resetFailed"));
+              setResetNote("");
+              void resetApi.send(`/api/church/${church.id}`, { reset: true }).then(({ ok }) => {
+                if (ok) setResetNote(t("pastor.settings.resetDone"));
                 void reload();
               });
             }}
@@ -222,6 +214,7 @@ function Settings({ id }: { id: string }) {
               {resetNote}
             </p>
           ) : null}
+          <ApiStatus api={resetApi} className="mt-2 text-base text-ink/80" />
         </section>
       ) : null}
     </main>

@@ -14,6 +14,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n";
+import { ApiStatus, useApi } from "@/lib/client";
 
 const CHOICES: { id: Outcome; label: MessageKey }[] = [
   { id: "worked", label: "pastor.happened.choice.worked" },
@@ -34,6 +35,7 @@ function Happened({ churchId }: { churchId: string }) {
   const [grown, setGrown] = useState<{ stage: Stage; done: boolean } | null>(null);
   const t = useT();
   const savedHeading = useArrivalFocus(grown);
+  const api = useApi();
 
   if (!ready || !church) return <Loading />;
   const seed = church.seeds.find((item) => item.id === params.id);
@@ -51,13 +53,9 @@ function Happened({ churchId }: { churchId: string }) {
   }
 
   async function save(written: string) {
-    const response = await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId, op: "happened", seedId: seed!.id, outcome, note: written }),
-    });
-    const data = (await response.json().catch(() => ({}))) as { stage?: Stage; done?: boolean; church?: Church };
-    if (!response.ok || !data.stage) return;
+    const reply = await api.send<{ stage?: Stage; done?: boolean; church?: Church }>("/api/seed", { churchId, op: "happened", seedId: seed!.id, outcome, note: written });
+    const data = reply.data;
+    if (!reply.ok || !data?.stage) return;
     if (data.church) setChurch(data.church);
     setGrown({ stage: data.stage, done: data.done === true });
   }
@@ -125,9 +123,10 @@ function Happened({ churchId }: { churchId: string }) {
               onChange={(event) => setNote(event.target.value)}
             />
           </label>
-          <button type="button" className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white" onClick={() => void save(note.trim())}>
+          <button type="button" disabled={api.busy} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-50" onClick={() => void save(note.trim())}>
             {t("pastor.happened.save")}
           </button>
+          <ApiStatus api={api} />
           <button type="button" className="tap mt-3 block text-sm font-semibold text-ink/50" onClick={() => void save("")}>
             {t("pastor.happened.skip")}
           </button>

@@ -222,3 +222,51 @@ describe("H2: every field the shared guide publishes passes the public-text gate
     expect(publicLesson({ title: "Night transfers without a car", body: "Agree two drivers in the congregation and a phone tree." }, context).body).toContain("phone tree");
   });
 });
+
+describe("D: every write a page makes goes through lib/client useApi, and its refusal is shown beside the control", () => {
+  /* Code that runs in the browser: pages and components, and the lib modules marked "use client". */
+  const CLIENT = FILES.filter(
+    (file) =>
+      file.path !== "lib/client.tsx" &&
+      !file.path.startsWith("app/api/") &&
+      (file.path.startsWith("app/") || file.path.startsWith("components/") || file.text.startsWith('"use client"')),
+  );
+
+  it("finds the screens it is guarding", () => {
+    expect(CLIENT.length).toBeGreaterThan(30);
+    expect(CLIENT.some((file) => file.path === "app/pastor/seed/[id]/page.tsx")).toBe(true);
+  });
+
+  it("no browser code calls fetch with a method (POST, PUT, DELETE) or sendBeacon, except lib/client", () => {
+    const hits: string[] = [];
+    for (const file of CLIENT) {
+      file.text
+        .split(/\bfetch\(/)
+        .slice(1)
+        .forEach((after, index) => {
+          /* The call's own arguments: up to its first ")" followed by ";", "." or a line end. */
+          const end = after.search(/\)\s*(;|\.|\n)/);
+          const call = after.slice(0, end < 0 ? 400 : end + 1);
+          if (/\bmethod\b/.test(call)) hits.push(`${file.path}: fetch #${index + 1}`);
+        });
+      if (/sendBeacon\(/.test(file.text)) hits.push(`${file.path}: sendBeacon`);
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("every useApi in a screen is named and has an <ApiStatus api={…}> for it", () => {
+    const missing: string[] = [];
+    let apis = 0;
+    for (const file of CLIENT) {
+      const calls = file.text.split("\n").filter((line) => /\buseApi\(/.test(line) && !/^\s*import\b/.test(line)).length;
+      const named = [...file.text.matchAll(/const\s+(\w+)\s*=\s*useApi\(/g)];
+      if (calls !== named.length) missing.push(`${file.path}: a useApi whose result is not named`);
+      for (const match of named) {
+        apis += 1;
+        if (!new RegExp(`<ApiStatus\\s+api=\\{${match[1]}\\}`).test(file.text)) missing.push(`${file.path}: ${match[1]}`);
+      }
+    }
+    expect(apis).toBeGreaterThan(20);
+    expect(missing).toEqual([]);
+  });
+});

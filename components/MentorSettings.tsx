@@ -4,24 +4,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { waLink } from "@/lib/use-church";
+import { ApiStatus, useApi } from "@/lib/client";
 
 type MentorLink = { id: string; status: "invited" | "active"; mentorName: string | null; shareDetail: boolean; createdAt: number };
-
-async function post(body: unknown): Promise<{ ok: boolean; data: { links?: MentorLink[]; code?: string; error?: string } }> {
-  try {
-    const response = await fetch("/api/steward/mentors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    return { ok: response.ok, data: (await response.json().catch(() => ({}))) as { links?: MentorLink[]; code?: string } };
-  } catch {
-    return { ok: false, data: {} };
-  }
-}
 
 /** Steward settings: invite a mentor with a one-time code, share detail, or remove them. */
 export function MentorSettings() {
   const [links, setLinks] = useState<MentorLink[] | null>(null);
   const [code, setCode] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  /* The server's reason when a change is refused (the shared demo, a cap), in the reader's language. */
+  const api = useApi("common.didntSave");
   const [copied, setCopied] = useState(false);
   const t = useT();
 
@@ -33,14 +26,10 @@ export function MentorSettings() {
   }, []);
 
   async function run(body: unknown, after?: (data: { code?: string }) => void) {
-    setNote("");
-    const { ok, data } = await post(body);
-    if (!ok) {
-      setNote(t("common.didntSave"));
-      return;
-    }
-    if (data.links) setLinks(data.links);
-    after?.(data);
+    const reply = await api.send<{ links?: MentorLink[]; code?: string }>("/api/steward/mentors", body);
+    if (!reply.ok || !reply.data) return;
+    if (reply.data.links) setLinks(reply.data.links);
+    after?.(reply.data);
   }
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -115,7 +104,7 @@ export function MentorSettings() {
           </div>
         </div>
       ) : null}
-      {note ? <p className="mt-2 text-base text-ink/80">{note}</p> : null}
+      <ApiStatus api={api} className="mt-2 text-base text-ink/80" />
       <Link href="/mentor/lessons" className="tap mt-4 block text-sm font-semibold text-leaf">
         {t("pastor.mentors.kept")}
       </Link>

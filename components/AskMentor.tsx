@@ -3,7 +3,8 @@
 import { Folded } from "./Folded";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { apiErrorText, useI18n } from "@/lib/i18n/client";
+import { useI18n } from "@/lib/i18n/client";
+import { ApiStatus, useApi } from "@/lib/client";
 
 type Asked = { id: string; body: string; status: "open" | "answered"; answer: string | null; mentorName: string; former: boolean; includedVoices: boolean; createdAt: number; answeredAt: number | null; editedAt?: number | null };
 type Data = { mentors: { id: string; name: string }[]; questions: Asked[] };
@@ -15,8 +16,8 @@ export function AskMentor({ seedId }: { seedId: string }) {
   const [include, setInclude] = useState(false);
   const [mentorId, setMentorId] = useState("");
   const [nudge, setNudge] = useState<{ href: string; mentorId: string } | null>(null);
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
+  const api = useApi("pastor.ask.notSent");
+  const busy = api.busy;
   const { t, date } = useI18n();
   const when = (at: number) => date(at, "dayMonthYear");
 
@@ -38,29 +39,13 @@ export function AskMentor({ seedId }: { seedId: string }) {
 
   async function ask() {
     if (busy) return;
-    setBusy(true);
-    setNote("");
     const to = mentorId || data?.mentors[0]?.id || "";
-    try {
-      const response = await fetch("/api/steward/questions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ seedId, body, includeVoices: include, mentorId: to }),
-      });
-      const result = (await response.json().catch(() => ({}))) as { nudge?: string; error?: string };
-      if (!response.ok) {
-        setNote(apiErrorText(t, result, "pastor.ask.notSent"));
-        return;
-      }
-      setBody("");
-      setInclude(false);
-      setNudge(result.nudge ? { href: result.nudge, mentorId: to } : null);
-      await load();
-    } catch {
-      setNote(t("common.cantReach"));
-    } finally {
-      setBusy(false);
-    }
+    const reply = await api.send<{ nudge?: string }>("/api/steward/questions", { seedId, body, includeVoices: include, mentorId: to });
+    if (!reply.ok) return;
+    setBody("");
+    setInclude(false);
+    setNudge(reply.data?.nudge ? { href: reply.data.nudge, mentorId: to } : null);
+    await load();
   }
 
   return (
@@ -111,7 +96,7 @@ export function AskMentor({ seedId }: { seedId: string }) {
               </a>
             </p>
           ) : null}
-          {note ? <p className="mt-2 text-base text-ink/80">{note}</p> : null}
+          <ApiStatus api={api} className="mt-2 text-base text-ink/80" />
         </>
       )}
       {data.questions.length ? (

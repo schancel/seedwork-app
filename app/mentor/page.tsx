@@ -2,7 +2,8 @@
 
 import { MentorFrame, useShortDate, type MentorOverview } from "@/components/MentorFrame";
 import { QUIET_DAYS } from "@/lib/mentor";
-import { apiErrorText, useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client";
+import { ApiStatus, useApi } from "@/lib/client";
 import type { MessageKey } from "@/lib/i18n";
 import Link from "next/link";
 import { percent } from "@/lib/cause-core";
@@ -24,7 +25,8 @@ const STAGES: { key: keyof MentorOverview["churches"][number]["seedsByStage"]; l
 function Home({ overview, reload }: { overview: MentorOverview; reload: () => Promise<void> }) {
   const [code, setCode] = useState("");
   const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
+  const api = useApi("mentor.link.failed");
+  const busy = api.busy;
   const t = useT();
   const shortDate = useShortDate();
   const open = overview.questions.filter((question) => question.status === "open");
@@ -32,23 +34,12 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
 
   async function link() {
     if (busy) return;
-    setBusy(true);
     setNote("");
-    try {
-      const response = await fetch("/api/mentor/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
-      const data = (await response.json().catch(() => ({}))) as { churchName?: string; error?: string; code?: string };
-      if (response.ok) {
-        setCode("");
-        setNote(t("mentor.link.done", { church: data.churchName || t("mentor.link.theChurch") }));
-        await reload();
-      } else {
-        setNote(apiErrorText(t, data, "mentor.link.failed"));
-      }
-    } catch {
-      setNote(t("common.cantReach"));
-    } finally {
-      setBusy(false);
-    }
+    const reply = await api.send<{ churchName?: string }>("/api/mentor/link", { code });
+    if (!reply.ok) return;
+    setCode("");
+    setNote(t("mentor.link.done", { church: reply.data?.churchName || t("mentor.link.theChurch") }));
+    await reload();
   }
 
   return (
@@ -169,6 +160,7 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
           {t("mentor.link.button")}
         </button>
         {note ? <p className="mt-2 text-base text-ink/80">{note}</p> : null}
+        <ApiStatus api={api} className="mt-2 text-base text-ink/80" />
       </section>
 
     </main>
