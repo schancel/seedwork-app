@@ -226,3 +226,21 @@ Before any further round:
 2. Fix B: route self-named causes through `seedFor`, and use one distinct-phone count everywhere.
 3. Fix D: one `apiOp` with a visible refusal.
 4. Fix C: a copy-on-write demo overlay.
+
+## After the round: fixes for B to F (branch r4-fix)
+
+Cause A (the public-text policy) waits on an owner decision; `lib/public-text.ts` behaviour is unchanged. Each fix comes with a guard that makes the wrong path fail a test, because rounds 2 to 4 showed that a correct shared function alone is not adopted by new code.
+
+| Cause | Fix | Guard that forces every caller |
+| --- | --- | --- |
+| B count | One people count (`raisedBy`, `othersAmong`, `voiceCount`, `voicesBySeed`, `voicesByTopic` in `lib/seed-facts.ts`); demo voices without a phone count as separate people | `test/r4-guards.test.ts` greps app/, components/ and lib/ for `.voices.length` and voice filters counted outside `lib/seed-facts.ts`; a repeat-sends test runs every screen's count |
+| B cause (H3) | Naming a cause requires a topic (form defaults to the name's topic, else the place's most-raised); the op refuses without one, so `causeWork` always finds the growing seed | Enumerates every `CAUSE_OPS` key and the keyword and reasoned paths and asserts each cause has a topic; "Sewer pipe burst" in Budiriro opens Budiriro sewer burst |
+| B (M4) | Demo seeds with work done take up to 3 nearby voices; the receipt says "first" only with no other phone | Invariant over the built demo |
+| B (L5) | Harvest voices never fall back past the seed's place | Unit test |
+| H2 | The guide answer is screened as well as the title: `publicLesson` brands every field; `shareLesson` takes only a `PublicLesson` | Enumerates the shared_lessons columns and `GUIDE_FIELDS`; checks every caller |
+| C | A demo steward session writes to its own copy (row `hills#<session>`), made on first write, idle copies dropped after 7 days, Reset demo drops it; no migration | Unit: a session never writes the base row; route enumeration: every route passes `churchScope(request)`; e2e: session A's rename unseen by visitors and session B |
+| D | `useApi` + `<ApiStatus>` in `lib/client.tsx` is the only write path; the refusal shows beside the control (role=status, aria-live polite). The plant flow checks the name and goal when their step is left (L10) | Static: no POST, PUT or DELETE fetch in browser code outside `lib/client.tsx`, and every `useApi` has its `<ApiStatus>`; e2e: a refused rename shows the reason |
+| E | L3 empty search said; L4 a Where-only photo joins the one growing seed at that place; L6 a suggested step reads "Suggested next, not yet approved"; L9 question previews cut at 200 characters | Unit tests |
+| F | `lib/stored-text.ts`: sn and nd lines (DRAFT) for demo seed names, goals, notes and the brain's facts, applied in `lib/use-church` | Every demo text and facts line must have a line; every screen reads the church through `lib/use-church` |
+
+Left: A; L1 (part of A); L7 (Listening weight, not touched); L11 is replaced by C (a visitor's plant is seen only in its own session). A demo session's copy does not take neighbours' voices sent after its first write.
