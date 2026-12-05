@@ -15,6 +15,8 @@ import { SEED_OPS } from "@/lib/seed-ops";
 import { guessTopic } from "@/lib/topics";
 import { progressLine } from "@/lib/milestones";
 import { preview } from "@/lib/format";
+import { TOOLBOX, toolboxFor } from "@/lib/facts";
+import { hasStoredText, storedText } from "@/lib/stored-text";
 import { attachSeed, causeWork, harvestVoice, receiptFields } from "@/lib/voice-receipt";
 
 const NOW = Date.UTC(2026, 11, 4, 12);
@@ -256,6 +258,38 @@ describe("E: the one-line lows", () => {
     expect(preview("Short one.")).toBe("Short one.");
     const mentorHome = readFileSync(join(ROOT, "app/mentor/page.tsx"), "utf8");
     expect(mentorHome).not.toMatch(/\{question\.body\}/);
+  });
+});
+
+describe("F (L8): stored demo text and the brain's facts read in chiShona and isiNdebele", () => {
+  it("every demo seed name, goal, story, rest note and step note has an sn and nd line", () => {
+    const church = demo();
+    const texts = church.seeds.flatMap((seed) => [seed.name, seed.winLine, seed.goal?.line, seed.story, seed.fallowNote, ...(seed.milestones ?? []).map((item) => item.note)]);
+    const missing = [...new Set(texts.filter((text): text is string => Boolean(text && text.trim())))].filter((text) => !hasStoredText(text));
+    expect(missing).toEqual([]);
+  });
+
+  it("every facts line has an sn and nd line", () => {
+    const lines = [...Object.keys(TOOLBOX), "no-such-topic"].flatMap((id) => {
+      const box = toolboxFor(id);
+      return [...box.law, ...box.who, ...box.numbers.map((item) => item.text)];
+    });
+    expect(lines.filter((line) => !hasStoredText(line))).toEqual([]);
+    expect(toolboxFor("sewage", "sn").law[0]).not.toBe(toolboxFor("sewage").law[0]);
+  });
+
+  it("names a place as written and leaves a pastor's own words alone", () => {
+    expect(storedText("Budiriro sewer burst", "sn")).toBe("Pombi yetsvina yakaputika kuBudiriro");
+    expect(storedText("Hatfield refuse day · 2nd round", "nd")).toBe("Usuku lokuthathwa kwezibi eHatfield · okwesibili");
+    expect(storedText("Sewer pipe burst", "sn")).toBe("Sewer pipe burst");
+    expect(storedText("Budiriro sewer burst", "en")).toBe("Budiriro sewer burst");
+  });
+
+  it("every screen reads the church through lib/use-church, which shows the stored text in the reader's language", () => {
+    const readers = FILES.filter((file) => !file.path.startsWith("app/api/") && file.path !== "lib/use-church.ts" && /fetch(Shared)?\(\s*[`"]\/api\/church\//.test(file.text));
+    expect(readers.map((file) => file.path)).toEqual([]);
+    const hooks = readFileSync(join(ROOT, "lib/use-church.ts"), "utf8");
+    expect(hooks.match(/localSeeds\(doc, locale\)/g)?.length).toBe(2);
   });
 });
 

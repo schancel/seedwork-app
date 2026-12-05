@@ -67,7 +67,7 @@ function SeedView({ churchId }: { churchId: string }) {
     );
   }
   const topic = topicById(seed.topicId);
-  const box = toolboxFor(topic.issueId);
+  const box = toolboxFor(topic.issueId, t.locale);
   const proposed = proposedMilestone(seed);
   const current = currentMilestone(seed);
   const tasks = tasksByEase((current ?? proposed)?.tasks ?? []);

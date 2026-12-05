@@ -1,3 +1,5 @@
+import { storedText } from "./stored-text";
+
 export type Toolbox = {
   law: string[];
   who: string[];
@@ -57,12 +59,17 @@ export const TOOLBOX: Record<string, Toolbox> = {
   },
 };
 
-export function toolboxFor(issueOrTopic: string): Toolbox {
-  return (
-    TOOLBOX[issueOrTopic] ?? {
-      law: ["Ask the office in charge what they are meant to provide."],
-      who: ["Start with the local office that runs the service."],
-      numbers: [],
-    }
-  );
+/** The facts for a topic; with `locale`, in the reader's language (lib/stored-text, round 4 L8). */
+export function toolboxFor(issueOrTopic: string, locale = "en"): Toolbox {
+  const box = TOOLBOX[issueOrTopic] ?? {
+    law: ["Ask the office in charge what they are meant to provide."],
+    who: ["Start with the local office that runs the service."],
+    numbers: [],
+  };
+  if (locale === "en") return box;
+  return {
+    law: box.law.map((line) => storedText(line, locale)),
+    who: box.who.map((line) => storedText(line, locale)),
+    numbers: box.numbers.map((item) => ({ ...item, text: storedText(item.text, locale) })),
+  };
 }

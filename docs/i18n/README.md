@@ -23,12 +23,16 @@ The sn and nd files are drafts. Do not put them in front of real congregations u
 - **API messages.** Routes return `{ error, code }`. The client shows `t("errors.<code>")`; `error` is already in the reader's language (from the cookie) for anything that shows it verbatim.
 - **Dates.** English uses `Intl` with `en-GB` ("4 Dec 2026"). For sn and nd the month names come from the dictionaries (`date.month.1`…`12`) as "4 Zvita 2026" / "4 Mpalakazi 2026": many browsers ship no sn/nd date data, and Node's ICU orders them differently ("2026 Zvi 4"), so the dictionary form keeps one spelling on every engine. A language with no month names falls back to `Intl` `en-ZW`.
 
+## Stored English shown in sn and nd (DRAFT)
+
+`lib/stored-text.ts` holds sn and nd lines, keyed by the English, for text stored in English that every reader sees: the demo's seed names ("Budiriro sewer burst" becomes "Pombi yetsvina yakaputika kuBudiriro"), harvest goals, stories, rest notes and step notes, and the brain's facts (`lib/facts.ts`, the "From the brain" line and the toolbox). A line with a suburb in it is a pattern; the suburb is kept as written. The stored record stays English. `lib/use-church` applies it to every screen's church, the mentor church page applies it to its seeds, and `toolboxFor(topic, locale)` to the facts. `test/r4-guards.test.ts` fails when a demo name, goal or note, or a facts line, has no sn and nd line (round 4, L8). All of it is **DRAFT, machine-drafted, needs native-speaker review**.
+
 ## Not translated (on purpose)
 
-- Neighbours' voices, the pastor's notes, seed names, harvest goals and milestone titles as stored on the church record (whatever the pastor typed or approved, in the language they typed it).
-- The brain / playbook markdown (`brain/`), and anything the companion drafts from it (suggested harvest goals, step drafts, letters, "From the brain" facts). The knowledge base stays English for now.
+- Neighbours' voices, the pastor's notes, and seed names, harvest goals and milestone titles the pastor typed (in the language they typed it). Demo text with a line in `lib/stored-text.ts` is the exception above.
+- The brain / playbook markdown (`brain/`), and anything the companion drafts from it (suggested harvest goals, step drafts, letters). The knowledge base stays English for now; the "From the brain" facts are the exception above.
 - Milestone and task titles proposed from the built-in path (`lib/milestones.ts`) are written into the church record when proposed, so they are data, not UI, and stay in English. Translating them needs a keyed template id on the record: a later change.
-- The simulated Hills history (`demo/history/export.json`): seed names, voices, notes, the demo "since you spoke" seed name.
+- The simulated Hills history (`demo/history/export.json`): voices, and any name or note not in `lib/stored-text.ts`.
 - Product and service names: Seedwork, Nostr, WhatsApp, Harare Water, ZESA, church names.
 - The text sent as a photo-only voice ("A photo from the neighbourhood.") is stored as the voice itself, so it stays English for the pastor and the topic matcher.
 
