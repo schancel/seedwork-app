@@ -7,6 +7,7 @@ import { suggestGoals, type GoalSuggestion } from "@/lib/harvest-goal";
 import { completeJson } from "@/lib/llm";
 import { topicById } from "@/lib/topics";
 import { json } from "@/lib/http";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   if (!validChurchId(body?.churchId)) return refuse(request, 400, "missing", { error: "missing" });
   const denied = await requireSteward(request, body.churchId);
   if (denied) return denied;
-  const church = await loadChurch(body.churchId);
+  const church = await loadChurch(body.churchId, await churchScope(request));
   const topicId = body?.topicId || "";
   if (!church || !topicId) return refuse(request, 400, "missing", { error: "missing" });
   const fallback = suggestGoals(church, topicId);

@@ -14,7 +14,7 @@ export const neighbour = {
   "voice.together": "Pamwe chete tinogadzirisa zvinotinetsa.",
   "voice.raise": "Taura chakaipa, uone basa richikura, ubatsire kuchigadzirisa.",
   "voice.anonymous": "Izwi rako harina zita rako, uye mufundisi anoteerera.",
-  "voice.spoken": "{count, plural, one {Vavakidzani vataura kamwe chete.} other {Vavakidzani vataura kanokwana #.}}",
+  "voice.spoken": "{count, plural, one {Muvakidzani mumwe ataura.} other {Vavakidzani # vataura.}}",
   "voice.ask": "Chii chinoda kugadziriswa?",
   "voice.sinceYouSpoke": "Kubva pawakataura",
   "voice.grew": "Basa rawakataura rakura.",
@@ -61,7 +61,7 @@ export const neighbour = {
   "garden.wins": "Zvakabudirira",
 
   "seed.missing": "Basa iri harisi pano.",
-  "seed.visitorPlant": "Rakatangwa mumuedzo unogovaniswa nemushanyi. Vanopinda semufundisi mumuedzo chete ndivo vanoriona.",
+  "seed.visitorPlant": "Rakatangwa mumuedzo wenyu. Hapana mumwe anoriona.",
   "seed.renamed": "Pamwe rapihwa rimwe zita.",
   "seed.toGarden": "Enda kuMunda",
   "seed.signedUpIn": "Vanhu {count} vanyoresa. Uri mukati.",

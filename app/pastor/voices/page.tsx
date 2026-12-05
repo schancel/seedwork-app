@@ -2,7 +2,8 @@
 
 import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
-import { groupedQuotes, meterLabel, monthlySeries, placeLabel, prettyWhen, readiness, recordStart, spoken, voiceCount } from "@/lib/domain";
+import { groupedQuotes, meterLabel, monthlySeries, placeLabel, prettyWhen, recordStart, spoken } from "@/lib/domain";
+import { readiness, voiceCount, voicesByTopic } from "@/lib/seed-facts";
 import { Spark } from "@/components/Progress";
 import { topicScore } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
@@ -10,7 +11,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { topicTitle } from "@/lib/format";
-import { CauseCard, causeOp, useCauseText } from "@/components/CauseCard";
+import { CauseCard, useCauseText, type CauseResponse } from "@/components/CauseCard";
+import { ApiStatus, useApi } from "@/lib/client";
 import { useArrivalFocus } from "@/lib/focus";
 import { liveCauses, voiceSaid } from "@/lib/cause-core";
 import { namesPlace } from "@/lib/voice-receipt";
@@ -34,10 +36,7 @@ function Voices({ id }: { id: string }) {
   const sparkLabel = t("pastor.voices.spark", { from: monthName(start), to: monthName(now) });
   /* What was raised most lately comes first: the last 30 days, then all time. */
   const since = now - RECENT_DAYS * 86400000;
-  const recent = new Map<string, number>();
-  for (const voice of church.voices) {
-    if (voice.createdAt >= since && voice.createdAt <= now) recent.set(voice.topicId, (recent.get(voice.topicId) ?? 0) + 1);
-  }
+  const recent = new Map(Object.entries(voicesByTopic(church.voices.filter((voice) => voice.createdAt >= since && voice.createdAt <= now))));
   /* Ready to plant comes first (the next action stays above the fold), then most raised in the last 30 days. */
   const actionable = (topicId: string) =>
     readiness(church, topicId).ready && !church.seeds.some((seed) => seed.topicId === topicId && seed.stage !== "harvest" && !seed.closed) ? 1 : 0;
@@ -129,23 +128,28 @@ function QuoteCause({ church, voice, open, setOpen, setChurch }: { church: Churc
   const text = useCauseText();
   const [done, setDone] = useState<{ text: string; undo?: { op: "unlink" | "link"; causeId?: string } } | null>(null);
   const line = useArrivalFocus<HTMLSpanElement>(done);
+  const api = useApi("pastor.causes.failed");
   const said = voiceSaid(voice);
   /* Causes at the place this neighbour named come first. */
   const causes = liveCauses(church).sort((a, b) => Number(namesPlace(said, b.place)) - Number(namesPlace(said, a.place)));
   const linked = voice.causeId ? causes.find((cause) => cause.id === voice.causeId) : undefined;
   async function act(op: "unlink" | "link", causeId?: string, undoing = false) {
     const before = linked;
-    const result = await causeOp(church.id, op, { voiceId: voice.id, causeId });
-    if (result.data?.church) setChurch(result.data.church);
+    setDone(null);
+    const result = await api.send<CauseResponse>("/api/cause", { churchId: church.id, op, voiceId: voice.id, causeId });
+    if (result.ok && result.data?.church) setChurch(result.data.church);
     setOpen(false);
-    if (!result.data?.church) return;
+    if (!result.ok || !result.data?.church) return;
     const cause = op === "link" ? result.data.church.causes?.find((item) => item.id === causeId) : before;
     if (!cause) return;
     const name = text(cause).name;
     if (undoing) setDone({ text: t(op === "link" ? "pastor.causes.relinked" : "pastor.causes.takenOut", { name }) });
     else setDone(op === "unlink" ? { text: t("pastor.causes.takenOut", { name }), undo: { op: "link", causeId: cause.id } } : { text: t("pastor.causes.linked", { name }), undo: { op: "unlink" } });
   }
-  const status = done ? (
+  const refusal = <ApiStatus api={api} inline className="mt-1 text-sm" />;
+  const status = !done ? (
+    refusal
+  ) : (
     <span ref={line} tabIndex={-1} role="status" className="mt-1 block scroll-mt-24 rounded-xl bg-sage/40 px-2 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-leaf">
       <span className="break-words">{done.text}</span>
       {done.undo ? (
@@ -154,7 +158,7 @@ function QuoteCause({ church, voice, open, setOpen, setChurch }: { church: Churc
         </button>
       ) : null}
     </span>
-  ) : null;
+  );
   if (linked) {
     return (
       <>

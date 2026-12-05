@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { DemoCodes } from "./DemoCodes";
 import { useI18n, useT } from "@/lib/i18n/client";
+import { ApiStatus, useApi } from "@/lib/client";
 
 export type MentorOverview = {
   mentor: { id: string; name: string };
@@ -18,6 +19,7 @@ export function MentorFrame({ children }: { children: (overview: MentorOverview,
   const [overview, setOverview] = useState<MentorOverview | null>(null);
   const [ready, setReady] = useState(false);
   const t = useT();
+  const outApi = useApi();
 
   const reload = useCallback(async () => {
     try {
@@ -38,8 +40,7 @@ export function MentorFrame({ children }: { children: (overview: MentorOverview,
   if (!overview) return <MentorSignIn onSignedIn={() => void reload()} />;
 
   async function signOut() {
-    await fetch("/api/mentor/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
-    setOverview(null);
+    if ((await outApi.send("/api/mentor/logout", {})).ok) setOverview(null);
   }
 
   return (
@@ -56,6 +57,7 @@ export function MentorFrame({ children }: { children: (overview: MentorOverview,
             {t("common.signOut")}
           </button>
         </nav>
+        <ApiStatus api={outApi} className="w-full text-base" />
       </header>
       {children(overview, reload)}
     </div>
@@ -65,31 +67,16 @@ export function MentorFrame({ children }: { children: (overview: MentorOverview,
 export function MentorSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [id, setId] = useState("");
   const [passphrase, setPassphrase] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const api = useApi();
+  const busy = api.busy;
   const t = useT();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/mentor/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mentorId: id.trim().toLowerCase(), passphrase }),
-      });
-      if (!response.ok) {
-        setError(response.status === 429 ? t("common.tooManyTries") : t("mentor.signIn.wrong"));
-        return;
-      }
-      onSignedIn();
-    } catch {
-      setError(t("common.cantReach"));
-    } finally {
-      setBusy(false);
-    }
+    const reply = await api.send("/api/mentor/login", { mentorId: id.trim().toLowerCase(), passphrase });
+    if (reply.ok) return onSignedIn();
+    if (reply.status !== 0) api.setError(reply.status === 429 ? t("common.tooManyTries") : t("mentor.signIn.wrong"));
   }
 
   return (
@@ -111,11 +98,7 @@ export function MentorSignIn({ onSignedIn }: { onSignedIn: () => void }) {
             onChange={(event) => setPassphrase(event.target.value)}
           />
         </label>
-        {error ? (
-          <p className="text-base text-ink/80" role="alert">
-            {error}
-          </p>
-        ) : null}
+        <ApiStatus api={api} role="alert" className="text-base text-ink/80" />
         <button type="submit" disabled={busy || !id.trim() || !passphrase} className="mt-2 min-h-16 w-full rounded-full bg-leaf text-lg font-semibold text-white disabled:opacity-60">
           {busy ? t("common.signingIn") : t("common.signIn")}
         </button>

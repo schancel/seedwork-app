@@ -8,6 +8,7 @@ import { json } from "@/lib/http";
 import { allow, refuse, tooMany } from "@/lib/rate-limit";
 import { OpError } from "@/lib/op-error";
 import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -33,19 +34,20 @@ export async function POST(request: Request) {
   const denied = await requireSteward(request, churchId);
   if (denied) return denied;
   if (!(await allow(op === "reason" ? "MODEL_LIMIT" : "SEED_CHURCH_LIMIT", churchId))) return tooMany(request);
+  const scope = await churchScope(request);
 
   if (op === "reason") {
     const raw = (body.place ?? "").trim();
     if (!placeShapeOk(raw)) return refuse(request, 400, "causePlace");
     const place = suburbOf(raw);
-    const church = await loadChurch(churchId);
+    const church = await loadChurch(churchId, scope);
     if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
     /* The model and the news run outside mutateChurch (it may retry); only the result is saved. */
     const reasoned = await reasonCause(church, place);
     if (!reasoned) return json({ church, outcome: lookOutcome(null) });
     let saved: { church: Church; result: ApplyOutcome } | null;
     try {
-      saved = await mutateChurch(churchId, (fresh) => applyReasoned(fresh, reasoned));
+      saved = await mutateChurch(churchId, scope, (fresh) => applyReasoned(fresh, reasoned));
     } catch (error) {
       if (error instanceof ConflictError) return refuse(request, 409, "busy", { error: "busy" });
       throw error;
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
   let saved: { church: Church; result: CauseResult } | null;
   try {
     const now = Date.now();
-    saved = await mutateChurch(churchId, (church) => CAUSE_OPS[op](church, body, now));
+    saved = await mutateChurch(churchId, scope, (church) => CAUSE_OPS[op](church, body, now));
   } catch (error) {
     if (error instanceof OpError) return refuse(request, error.status, error.key ?? error.code, error.key ? {} : { error: error.code });
     if (error instanceof ConflictError) return refuse(request, 409, "busy", { error: "busy" });

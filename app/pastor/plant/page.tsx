@@ -4,7 +4,7 @@ import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { Seedling } from "@/components/Seedling";
 import type { Church, HarvestGoal } from "@/lib/domain";
-import { voiceCount } from "@/lib/domain";
+import { voiceCount } from "@/lib/seed-facts";
 import type { GoalSuggestion } from "@/lib/harvest-goal";
 import { useChurch, waLink } from "@/lib/use-church";
 import { looksLikeActivity } from "@/lib/harvest-goal";
@@ -16,6 +16,7 @@ import { topicTitle } from "@/lib/format";
 import { useArrivalFocus } from "@/lib/focus";
 import { causeTopic, causeWork } from "@/lib/voice-receipt";
 import { useCauseText } from "@/components/CauseCard";
+import { ApiStatus, useApi } from "@/lib/client";
 
 const HARVEST_LINE: Record<string, string> = {
   water: "The taps will run clear for a month",
@@ -51,8 +52,13 @@ function Plant({ id }: { id: string }) {
   const [causeId, setCauseId] = useState<string | null>(null);
   /* Start the work on a cause whose place and problem already have a growing seed: open that one (round 3, H2). */
   const [existing, setExisting] = useState<{ id: string; name: string } | null>(null);
-  const [plantError, setPlantError] = useState("");
   const { t, locale } = useI18n();
+  /* Each step's server answer is shown beside its button (lib/client useApi). The name and goal are checked when their step is left (round 4, L10). */
+  const nameApi = useApi();
+  const goalApi = useApi();
+  const goalsApi = useApi();
+  const helpApi = useApi();
+  const plantApi = useApi("pastor.causes.failed");
   const causeName = useCauseText();
   const plantedHeading = useArrivalFocus(seedId);
 
@@ -95,16 +101,9 @@ function Plant({ id }: { id: string }) {
 
   useEffect(() => {
     if (!church || !topicId || !named || topicId === OTHER_TOPIC.id) return;
-    void fetch("/api/goals", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId: church.id, topicId }),
-    })
-      .then((response) => response.json() as Promise<{ goals?: GoalSuggestion[] }>)
-      .then((data: { goals?: GoalSuggestion[] }) => {
-        if (data.goals?.length) setGoals(data.goals);
-      })
-      .catch(() => setGoals([]));
+    void goalsApi.send<{ goals?: GoalSuggestion[] }>("/api/goals", { churchId: church.id, topicId }).then((reply) => {
+      setGoals(reply.data?.goals?.length ? reply.data.goals : []);
+    });
   }, [church, topicId, named]);
 
   if (!ready || !church) return <Loading />;
@@ -112,22 +111,28 @@ function Plant({ id }: { id: string }) {
   const harvestHint = HARVEST_LINE[topicId ?? ""] ?? t("pastor.plant.otherHint");
   const activity = looksLikeActivity(winLine) && keptLine !== winLine;
 
-  function continueGoal() {
+  /** The same gate the final Plant uses, asked when a step is left, so a refusal is said on the step that caused it. */
+  async function checked(api: typeof nameApi, kind: "seedName" | "goalLine", text: string): Promise<boolean> {
+    return (await api.send("/api/public-text", { kind, text })).ok;
+  }
+
+  async function continueName() {
+    if (await checked(nameApi, "seedName", name)) setNamed(true);
+  }
+
+  async function continueGoal() {
     if (activity) {
       setChecking(true);
       return;
     }
     setChecking(false);
-    setGoaled(true);
+    if (await checked(goalApi, "goalLine", winLine)) setGoaled(true);
   }
 
   async function help() {
-    const response = await fetch("/api/choose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ churchId: church!.id }),
-    });
-    const data = (await response.json()) as { topicId: string; sentence: string };
+    const reply = await helpApi.send<{ topicId: string; sentence: string }>("/api/choose", { churchId: church!.id });
+    const data = reply.data;
+    if (!reply.ok || !data?.topicId) return;
     setTopicId(data.topicId);
     /* The server's sentence quotes the English topic summary; other languages get the count. */
     setWhy(locale === "en" ? data.sentence : t("pastor.plant.voicesHere", { count: voiceCount(church!, data.topicId) }));
@@ -137,28 +142,22 @@ function Plant({ id }: { id: string }) {
 
   async function plant() {
     if (!topicId || !need) return;
-    const response = await fetch("/api/seed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        churchId: church!.id,
-        op: "plant",
-        topicId,
-        causeId: causeId ?? undefined,
-        name,
-        need,
-        winLine,
-        goal:
-          goal && goal.line === winLine
-            ? goal
-            : { who: goal?.who, what: goal?.what, byWhen: goal?.byWhen, measure: winLine, line: winLine },
-      }),
+    const reply = await plantApi.send<{ seedId?: string; church?: Church }>("/api/seed", {
+      churchId: church!.id,
+      op: "plant",
+      topicId,
+      causeId: causeId ?? undefined,
+      name,
+      need,
+      winLine,
+      goal:
+        goal && goal.line === winLine
+          ? goal
+          : { who: goal?.who, what: goal?.what, byWhen: goal?.byWhen, measure: winLine, line: winLine },
     });
-    const data = (await response.json().catch(() => ({}))) as { seedId?: string; church?: Church; error?: string };
-    if (data.church) setChurch(data.church);
-    if (data.seedId) setSeedId(data.seedId);
-    /* A refusal (a name that blames someone, work already growing) is said in the reader's language. */
-    else setPlantError(data.error || t("pastor.causes.failed"));
+    /* A refusal (a name that blames someone, work already growing) is said in the reader's language, beside Plant. */
+    if (reply.data?.church) setChurch(reply.data.church);
+    if (reply.ok && reply.data?.seedId) setSeedId(reply.data.seedId);
   }
 
   if (existing) {
@@ -247,6 +246,7 @@ function Plant({ id }: { id: string }) {
           <button type="button" className="tap mt-2 text-sm font-semibold text-leaf" onClick={() => void help()}>
             {t("pastor.plant.helpChoose")}
           </button>
+          <ApiStatus api={helpApi} />
         </div>
       ) : !named ? (
         <div className="mt-8">
@@ -255,9 +255,10 @@ function Plant({ id }: { id: string }) {
             {t("pastor.plant.nameIt")}
             <input className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
-          <button type="button" disabled={!name.trim()} className="mt-6 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => setNamed(true)}>
+          <button type="button" disabled={!name.trim() || nameApi.busy} className="mt-6 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => void continueName()}>
             {t("pastor.continue")}
           </button>
+          <ApiStatus api={nameApi} />
         </div>
       ) : !goaled ? (
         <div>
@@ -292,9 +293,11 @@ function Plant({ id }: { id: string }) {
               }}
             />
           </label>
-          <button type="button" disabled={!winLine.trim()} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={continueGoal}>
+          <ApiStatus api={goalsApi} />
+          <button type="button" disabled={!winLine.trim() || goalApi.busy} className="mt-3 min-h-14 rounded-full bg-leaf px-6 font-semibold text-white disabled:opacity-40" onClick={() => void continueGoal()}>
             {t("pastor.continue")}
           </button>
+          <ApiStatus api={goalApi} />
           {goals.length || topicId !== OTHER_TOPIC.id ? (
             <button type="button" className="tap mt-2 block text-sm font-semibold text-leaf" onClick={() => setWinLine(goals[0]?.line || harvestHint)}>
               {t("pastor.plant.helpWrite")}
@@ -310,7 +313,7 @@ function Plant({ id }: { id: string }) {
                 onClick={() => {
                   setKeptLine(winLine);
                   setChecking(false);
-                  setGoaled(true);
+                  void checked(goalApi, "goalLine", winLine).then((ok) => ok && setGoaled(true));
                 }}
               >
                 {t("pastor.goal.keep")}
@@ -336,14 +339,14 @@ function Plant({ id }: { id: string }) {
           <button type="button" className="mt-8 min-h-16 rounded-full bg-leaf px-8 text-lg font-semibold text-white" onClick={() => void plant()}>
             {t("pastor.plant.plant")}
           </button>
-          {plantError ? (
-            <div className="mt-4" role="alert">
-              <p className="break-words text-base">{plantError}</p>
+          <ApiStatus api={plantApi} role="alert" className="mt-4 text-base" />
+          {plantApi.error ? (
+            <div className="mt-1">
               <button
                 type="button"
-                className="tap mt-1 text-sm font-semibold text-leaf"
+                className="tap text-sm font-semibold text-leaf"
                 onClick={() => {
-                  setPlantError("");
+                  plantApi.setError("");
                   setNeed(null);
                   setGoaled(false);
                   setNamed(false);

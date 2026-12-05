@@ -81,7 +81,7 @@ export const pastor = {
   "pastor.closed.abandoned": "Set aside",
 
   "pastor.voices.line": "A topic becomes a seed only when you plant it.",
-  "pastor.voices.count": "{count, plural, one {# voice} other {# voices}}",
+  "pastor.voices.count": "{count, plural, one {# neighbour} other {# neighbours}}",
   "pastor.voices.spark": "Voices each month, {from} to {to}",
   "pastor.voices.planted": "Planted",
   "pastor.voices.fewer": "Fewer",
@@ -317,6 +317,8 @@ export const pastor = {
   "pastor.causes.nameOwn": "Name a cause yourself",
   "pastor.causes.nameLabel": "What is broken",
   "pastor.causes.placeLabel": "Suburb",
+  "pastor.causes.topicLabel": "What neighbours report about it",
+  "pastor.causes.topicPick": "Choose one",
   "pastor.causes.save": "Save",
   "pastor.causes.warn": "If you start the work from it, neighbours may see this name. Naming the broken thing is safer.",
   "pastor.causes.linkedLikely": "Likely cause: {name}",
@@ -340,5 +342,5 @@ export const pastor = {
   "pastor.harvest.evidenceOnly": "Reports are evidence only. Fewer reports do not mean it is fixed. Check the fix on the ground.",
   "pastor.plant.fromCause": "Starting the work from: {name}",
   "pastor.ask.edited": "edited",
-  "pastor.settings.resetLine": "Demo only: puts the shared demo back to its starting year, for everyone using it.",
+  "pastor.settings.resetLine": "Demo only: puts the demo back to its starting year, for you and for visitors who are not signed in. Other demo sessions keep their own changes.",
 };

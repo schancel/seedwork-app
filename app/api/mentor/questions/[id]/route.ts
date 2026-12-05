@@ -2,18 +2,20 @@ import { refuse } from "@/lib/rate-limit";
 import { mentorOf } from "@/lib/auth";
 import { answerQuestion, keepAnswer, mentorQuestion, shareLesson, withdrawLesson } from "@/lib/mentor-store";
 import { guidePlaces } from "@/lib/mentor";
-import { publicTextProblem } from "@/lib/public-text";
+import { publicLesson } from "@/lib/public-text";
+import { OpError } from "@/lib/op-error";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
 const MAX_ANSWER = 4000;
 
-async function view(mentorId: string, id: string) {
+async function view(request: Request, mentorId: string, id: string) {
   const question = await mentorQuestion(mentorId, id);
   if (!question) return null;
-  const church = await loadChurch(question.churchId);
+  const church = await loadChurch(question.churchId, await churchScope(request));
   return {
     id: question.id,
     churchName: church?.name ?? "",
@@ -34,7 +36,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const { id } = await context.params;
   const mentor = await mentorOf(request);
   if (!mentor) return refuse(request, 401, "signIn", { error: "sign in" });
-  const question = await view(mentor.id, id);
+  const question = await view(request, mentor.id, id);
   if (!question) return refuse(request, 404, "unknown", { error: "unknown" });
   return json(question);
 }
@@ -66,14 +68,19 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!question.keep || !question.answer) return refuse(request, 400, "keepFirst");
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
     if (!title) return refuse(request, 400, "lessonTitle");
-    /* The one public-text gate (lib/public-text): no blame, no quote of the question, no place. */
-    const problem = publicTextProblem("guideTitle", title, { question: question.body, places: guidePlaces(await loadChurch(question.churchId)) });
-    if (problem) return refuse(request, 400, problem);
-    await shareLesson(id, title, question.answer);
+    /* The one public-text gate (lib/public-text) on every field the guide publishes: the title (no blame, no quote of the question, no place) and the answer (round 4, H2). */
+    let lesson;
+    try {
+      lesson = publicLesson({ title, body: question.answer }, { question: question.body, places: guidePlaces(await loadChurch(question.churchId, await churchScope(request))) });
+    } catch (error) {
+      if (error instanceof OpError && error.key) return refuse(request, 400, error.key);
+      throw error;
+    }
+    await shareLesson(id, lesson);
   } else if (body?.op === "withdraw") {
     await withdrawLesson(mentor.id, id);
   } else {
     return refuse(request, 400, "op", { error: "op" });
   }
-  return json(await view(mentor.id, id));
+  return json(await view(request, mentor.id, id));
 }

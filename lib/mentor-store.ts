@@ -2,6 +2,7 @@ import { cf } from "./cf";
 import { randomBytes, sha256Hex } from "./crypto";
 import { newId } from "./ids";
 import type { QuestionContext } from "./mentor";
+import type { PublicLesson } from "./public-text";
 
 /** D1 access for mentor links, questions and shared lessons (migrations/0003_mentors.sql). */
 
@@ -235,10 +236,11 @@ export async function keepAnswer(mentorId: string, questionId: string, keep: boo
   await db().prepare("UPDATE questions SET keep = ? WHERE id = ? AND mentor_id = ? AND status = 'answered'").bind(keep ? 1 : 0, questionId, mentorId).run();
 }
 
-export async function shareLesson(questionId: string, title: string, body: string): Promise<void> {
+/** Publish a lesson to the shared guide. It takes only a screened lesson (lib/public-text publicLesson). */
+export async function shareLesson(questionId: string, lesson: PublicLesson): Promise<void> {
   await db()
     .prepare("INSERT INTO shared_lessons (id, question_id, title, body, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(question_id) DO UPDATE SET title = excluded.title, body = excluded.body")
-    .bind(newId("lesson"), questionId, title, body, Date.now())
+    .bind(newId("lesson"), questionId, lesson.title, lesson.body, Date.now())
     .run();
 }
 

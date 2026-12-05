@@ -3,6 +3,7 @@ import { mentorOf, stewardOf } from "@/lib/auth";
 import { keptLessons } from "@/lib/mentor-store";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   const rows = await keptLessons(mentor ? { mentorId: mentor.id } : { churchId: churchId! });
   const names = new Map<string, string>();
   for (const row of rows) {
-    if (!names.has(row.churchId)) names.set(row.churchId, (await loadChurch(row.churchId))?.name ?? "");
+    if (!names.has(row.churchId)) names.set(row.churchId, (await loadChurch(row.churchId, await churchScope(request)))?.name ?? "");
   }
   return json(
     {

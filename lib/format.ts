@@ -20,6 +20,14 @@ export function whatsAppLink(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
+/** A preview of free text: at most `max` characters, cut at a word, with "…" (round 4, L9: the clamp alone left a 2159 px page). */
+export function preview(text: string, max = 200): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > max * 0.6 ? cut.lastIndexOf(" ") : max).trimEnd()}…`;
+}
+
 export function shortChurchId(churchId: string): string {
   if (churchId.length < 16) return churchId;
   return `${churchId.slice(0, 10)}…${churchId.slice(-6)}`;

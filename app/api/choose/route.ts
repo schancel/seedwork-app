@@ -4,6 +4,8 @@ import { loadChurch } from "@/lib/store";
 import { chooseTopic } from "@/lib/guidance";
 import { completeJson } from "@/lib/llm";
 import { json } from "@/lib/http";
+import { voiceCount } from "@/lib/seed-facts";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,7 @@ export async function POST(request: Request) {
   if (!validChurchId(body?.churchId)) return refuse(request, 400, "missing", { error: "missing" });
   const denied = await requireSteward(request, body.churchId);
   if (denied) return denied;
-  const church = await loadChurch(body.churchId);
+  const church = await loadChurch(body.churchId, await churchScope(request));
   if (!church) return refuse(request, 400, "missing", { error: "missing" });
   const cached = chooseTopic(church);
   const live = await completeJson(
@@ -21,7 +23,7 @@ export async function POST(request: Request) {
       task: "Name the strongest topic that does not already have a growing seed. One sentence why. JSON: { topicId, sentence }",
       topics: church.topics.map((topic) => ({
         id: topic.id,
-        voices: church.voices.filter((voice) => voice.topicId === topic.id).length,
+        voices: voiceCount(church, topic.id),
       })),
       growing: church.seeds.filter((seed) => seed.stage !== "harvest").map((seed) => seed.topicId),
     }),

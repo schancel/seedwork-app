@@ -3,6 +3,7 @@ import { normaliseCode, redeemInvite } from "@/lib/mentor-store";
 import { allow, clientIp, tooMany, refuse } from "@/lib/rate-limit";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,6 @@ export async function POST(request: Request) {
   if (code.length !== 12) return refuse(request, 400, "badInviteCode");
   const churchId = await redeemInvite(mentor.id, code);
   if (!churchId) return refuse(request, 400, "badInviteCode");
-  const church = await loadChurch(churchId);
+  const church = await loadChurch(churchId, await churchScope(request));
   return json({ churchName: church?.name ?? "" });
 }

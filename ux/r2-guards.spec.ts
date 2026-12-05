@@ -276,7 +276,7 @@ test.describe("round 3: one gate, one seed, one demo per visitor", () => {
     expect(create.status()).toBe(400);
     expect(((await create.json()) as { code: string }).code).toBe("causeBlame");
     /* A numbered suburb is a place. */
-    const fair = await steward.post("/api/cause", { data: { churchId: "hills", op: "create", name: "Pump house silent in Kuwadzana", place: "Kuwadzana 2" } });
+    const fair = await steward.post("/api/cause", { data: { churchId: "hills", op: "create", name: "Pump house silent in Kuwadzana", place: "Kuwadzana 2", topicId: "water" } });
     expect(fair.ok(), `numbered suburb: ${fair.status()}`).toBeTruthy();
     const plant = await steward.post("/api/seed", { data: { churchId: "hills", op: "plant", topicId: "water", name: "ZANU-PF councillor neglect", winLine: "Taps run" } });
     expect(plant.status()).toBe(400);

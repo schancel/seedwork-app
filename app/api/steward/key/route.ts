@@ -1,7 +1,7 @@
 import { stewardOf, stewardPassphraseOk } from "@/lib/auth";
 import { exportMnemonic, importKey, keyFromMnemonic, nostrEnabled, setNostrEnabled } from "@/lib/nostr";
 import { allow, tooMany, refuse } from "@/lib/rate-limit";
-import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
+import { ConflictError, loadChurch, mutateChurch, BASE_SCOPE } from "@/lib/store";
 import { json } from "@/lib/http";
 import { DEMO_LOCKED, isSharedDemoChurch } from "@/lib/demo";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const churchId = await stewardOf(request);
   if (!churchId) return refuse(request, 401, "signIn", { error: "sign in" });
-  const church = await loadChurch(churchId);
+  const church = await loadChurch(churchId, BASE_SCOPE);
   return json({ pubkey: church?.pubkey ?? "", nostrEnabled: await nostrEnabled(churchId) });
 }
 
@@ -48,11 +48,11 @@ export async function POST(request: Request) {
     const restored = typeof body.mnemonic === "string" ? keyFromMnemonic(body.mnemonic) : null;
     if (!restored) return refuse(request, 400, "badKeyWords");
     /* Words retired at a handover never come back: that is what makes a handover real. */
-    const current = await loadChurch(churchId);
+    const current = await loadChurch(churchId, BASE_SCOPE);
     if (current?.retiredKeys?.includes(restored.pubkey)) return refuse(request, 403, "retiredKey");
     await importKey(churchId, restored.key);
     try {
-      await mutateChurch(churchId, (church) => {
+      await mutateChurch(churchId, BASE_SCOPE, (church) => {
         church.pubkey = restored.pubkey;
       });
     } catch (error) {

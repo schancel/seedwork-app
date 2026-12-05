@@ -3,6 +3,7 @@ import { loadCases, loadFolder, loadLessons } from "@/lib/brain";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
 import { tokenMatch, tokenScore } from "@/lib/tokens";
+import { churchScope } from "@/lib/demo";
 
 /** Items whose text holds the query's words (lib/tokens), best first. */
 function byWords<T>(items: T[], text: (item: T) => string, q: string): T[] {
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   if (!q) return json({ voices: [], seeds: [], playbook: [] });
   const signedIn = await stewardOf(request);
   const churchId = url.searchParams.get("churchId") || "";
-  const church = signedIn && signedIn === churchId && validChurchId(churchId) ? await loadChurch(churchId) : null;
+  const church = signedIn && signedIn === churchId && validChurchId(churchId) ? await loadChurch(churchId, await churchScope(request)) : null;
 
   const voices = byWords(church?.voices ?? [], (voice) => voice.text, q)
     .slice(0, 6)

@@ -1,30 +1,22 @@
 "use client";
 
-import { causeText, healthRisk, knownPlaces, LOOK_MESSAGES, pareto, percent, placeCluster, type CauseRow, type LookOutcome } from "@/lib/cause-core";
+import { causeText, healthRisk, knownPlaces, LOOK_MESSAGES, pareto, percent, placeCluster, causeTopicDefault, placeShapeOk, suburbOf, type CauseRow, type LookOutcome } from "@/lib/cause-core";
 import { groupedQuotes, spoken, type Cause, type Church, type Voice } from "@/lib/domain";
 import { topicTitle } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
 import { topicById } from "@/lib/topics";
 import { causeWork } from "@/lib/voice-receipt";
+import { raisedBy } from "@/lib/seed-facts";
+import { ApiStatus, useApi } from "@/lib/client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /** How many possible causes show before "Show all". */
 const FIRST = 3;
 
-type CauseResponse = { church?: Church; outcome?: LookOutcome; causeId?: string; error?: string; code?: string };
-
-/** POST /api/cause; the steward gets the saved church back. */
-export async function causeOp(churchId: string, op: string, extra: Record<string, unknown>): Promise<{ ok: boolean; status: number; data: CauseResponse | null }> {
-  const response = await fetch("/api/cause", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ churchId, op, ...extra }),
-  }).catch(() => null);
-  const data = response ? ((await response.json().catch(() => null)) as CauseResponse | null) : null;
-  return { ok: Boolean(response?.ok), status: response?.status ?? 0, data };
-}
+/** What POST /api/cause answers; the steward gets the saved church back. Sent through lib/client useApi. */
+export type CauseResponse = { church?: Church; outcome?: LookOutcome; causeId?: string };
 
 /** The cause's name and how-to-check in the reader's language (catalogue drafts for sn and nd). */
 export function useCauseText() {
@@ -49,11 +41,14 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [marked, setMarked] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  /* The server's reason for a refused op, beside the card's status line; naming has its own beside the form. */
+  const api = useApi("pastor.causes.failed");
+  const createApi = useApi("pastor.causes.failed");
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [place, setPlace] = useState("");
-  const [nameError, setNameError] = useState("");
+  /* The topic is required; until the pastor picks one it follows the place's most-raised topic (round 4, H3). */
+  const [topicPick, setTopicPick] = useState("");
   const [focusTick, setFocusTick] = useState(0);
   const card = useRef<HTMLElement>(null);
   const now = Date.now();
@@ -77,11 +72,9 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
 
   async function run(key: string, op: string, extra: Record<string, unknown>) {
     setBusy(key);
-    setError(false);
-    const result = await causeOp(church.id, op, extra);
+    const result = await api.send<CauseResponse>("/api/cause", { churchId: church.id, op, ...extra });
     setBusy(null);
-    if (result.data?.church) setChurch(result.data.church);
-    else setError(true);
+    if (result.ok && result.data?.church) setChurch(result.data.church);
     return result;
   }
 
@@ -125,25 +118,27 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
   }
 
   async function create() {
-    setNameError("");
-    const result = await causeOp(church.id, "create", { name, place });
-    if (result.data?.church) {
+    const result = await createApi.send<CauseResponse>("/api/cause", { churchId: church.id, op: "create", name, place, topicId: topic });
+    if (result.ok && result.data?.church) {
       setChurch(result.data.church);
       setName("");
       setPlace("");
+      setTopicPick("");
       setNaming(false);
       const id = result.data.causeId ?? "";
+      const made = result.data.church.causes?.find((item) => item.id === id);
       setMarked(id);
-      say({ text: t("pastor.causes.confirmed", { name: result.data.church.causes?.find((item) => item.id === id)?.name ?? name }), focus: `cause-${id}`, undo: { op: "undo", extra: { causeId: id } } });
-      return;
+      say({ text: t("pastor.causes.confirmed", { name: made ? text(made).name : name }), focus: `cause-${id}`, undo: { op: "undo", extra: { causeId: id } } });
     }
-    /* The server says why, in the reader's language (errors.causeBlame, errors.causePlace…). */
-    setNameError(result.status === 400 && result.data?.error ? result.data.error : t("pastor.causes.failed"));
+    /* Otherwise the server's reason, in the reader's language (errors.causeBlame, errors.causePlace…), shows beside the form. */
   }
+
+  const placeDefault = placeShapeOk(place) ? causeTopicDefault(church, name, suburbOf(place)) : undefined;
+  const topic = topicPick || placeDefault || "";
 
   /* Places with at least two reports in the last 30 days: the brain can look across their topics. */
   const places = knownPlaces(church)
-    .map((at) => ({ at, count: placeCluster(church, at, now).length }))
+    .map((at) => ({ at, count: raisedBy(placeCluster(church, at, now)) }))
     .filter((item) => item.count >= 2)
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
@@ -244,11 +239,7 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
           </ul>
         </div>
       ) : null}
-      {error ? (
-        <p className="mt-3 text-base" role="status">
-          {t("pastor.causes.failed")}
-        </p>
-      ) : null}
+      <ApiStatus api={api} className="mt-3 text-base" />
 
       {church.simulated ? <p className="mt-4 text-sm text-ink/60">{t("pastor.causes.simulated")}</p> : null}
       <div className="mt-4">
@@ -262,9 +253,22 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
               {t("pastor.causes.placeLabel")}
               <input className="mt-1 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg font-normal" value={place} onChange={(event) => setPlace(event.target.value)} />
             </label>
-            {nameError ? <p className="mt-2 text-base" role="alert">{nameError}</p> : null}
+            <label className="mt-3 block text-sm font-semibold">
+              {t("pastor.causes.topicLabel")}
+              <select className="mt-1 min-h-12 w-full rounded-2xl border border-line bg-white px-4 py-3 text-lg font-normal" value={topic} onChange={(event) => setTopicPick(event.target.value)}>
+                <option value="" disabled>
+                  {t("pastor.causes.topicPick")}
+                </option>
+                {church.topics.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {topicTitle(item, t)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ApiStatus api={createApi} role="alert" className="mt-2 text-base" />
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button type="button" disabled={!name.trim() || !place.trim()} className="min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40" onClick={() => void create()}>
+              <button type="button" disabled={!name.trim() || !place.trim() || !topic} className="min-h-12 rounded-full bg-leaf px-5 font-semibold text-white disabled:opacity-40" onClick={() => void create()}>
                 {t("pastor.causes.save")}
               </button>
               <button type="button" className="tap text-sm font-semibold text-leaf" onClick={() => setNaming(false)}>

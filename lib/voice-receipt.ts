@@ -1,4 +1,5 @@
-import { isClosed, spoken, type Cause, type Church, type Seed, type Voice } from "./domain";
+import { isClosed, type Cause, type Church, type Seed, type Voice } from "./domain";
+import { othersAmong } from "./seed-facts";
 import { topicById } from "./topics";
 import type { VoiceResponseInit } from "./voice-wire";
 
@@ -25,22 +26,7 @@ export function seedPlace(seed: Pick<Seed, "summary">): string | null {
   return head ? head[1] : null;
 }
 
-/**
- * Who sent a voice, for counting people rather than sends: the phone's hashed key when it sent one,
- * otherwise the C10 unit (the same sentence on the same day counts once), so an older voice with no
- * key is never merged with a different one.
- */
-export function senderOf(voice: Pick<Voice, "sender" | "text" | "createdAt">): string {
-  return voice.sender ? `phone:${voice.sender}` : `said:${spoken(voice.text).trim().toLowerCase()}|${new Date(voice.createdAt).toISOString().slice(0, 10)}`;
-}
-
-/** How many other people raised these voices: distinct senders, the sender's own phone left out. Repeat sends add 0. */
-export function othersAmong(voices: readonly Pick<Voice, "sender" | "text" | "createdAt">[], sender?: string): number {
-  const mine = sender ? `phone:${sender}` : null;
-  const people = new Set(voices.map(senderOf));
-  if (mine) people.delete(mine);
-  return Math.max(0, people.size - (mine ? 0 : 1));
-}
+export { othersAmong, senderOf } from "./seed-facts";
 
 const sameSuburb = (a: string | null | undefined, b: string | null | undefined) =>
   Boolean(a && b && a.trim().replace(/\s+\d{1,2}[A-Za-z]?$/, "").toLowerCase() === b.trim().replace(/\s+\d{1,2}[A-Za-z]?$/, "").toLowerCase());
@@ -67,14 +53,14 @@ export function seedsFor(church: Pick<Church, "seeds">, query: SeedQuery, now = 
 
 /**
  * A voice that can speak to whether this seed is finished: one that joined it, or one on its topic
- * from its place (a seed with no place: its topic). "Recent voices to check" uses this, so Hatfield's
- * harvest never lists Waterfalls quotes (round 3, L9).
+ * from its place. A seed with no recorded place has only its own voices: no fallback to the topic,
+ * so "Kuwadzana 2 road washed out" never lists Kambuzuma quotes (round 3, L9; round 4, L5).
  */
 export function harvestVoice(seed: Pick<Seed, "id" | "topicId" | "summary">, voice: Pick<Voice, "seedId" | "topicId" | "text" | "where">): boolean {
   if (voice.seedId === seed.id) return true;
   if (voice.seedId || voice.topicId !== seed.topicId) return false;
   const place = seedPlace(seed);
-  return place ? namesPlace(`${voice.text} ${voice.where ?? ""}`, place) : true;
+  return place ? namesPlace(`${voice.text} ${voice.where ?? ""}`, place) : false;
 }
 
 /** The topic most of a cause's linked voices are on: the topic a seed planted from it gets. */
@@ -120,9 +106,19 @@ export function namesPlace(said: string, place: string): boolean {
  * when it is the one growing seed on that topic. Anything else is heard, not attached: a wrong
  * seed named back to the neighbour as fact is worse than no seed.
  */
-export function attachSeed(church: Church, topicId: string, confident: boolean, said: string, now = Date.now(), causeId?: string): Seed | undefined {
+export function attachSeed(church: Church, topicId: string, confident: boolean, said: string, now = Date.now(), causeId?: string, wordless = false): Seed | undefined {
   const byTopic = confident ? attachByTopic(church, topicId, said, now) : undefined;
-  return byTopic ?? (causeId ? attachByCause(church, causeId, said, now) : undefined);
+  return byTopic ?? (causeId ? attachByCause(church, causeId, said, now) : undefined) ?? (wordless && !confident ? attachByPlace(church, said, now) : undefined);
+}
+
+/**
+ * A photo with only Where ("Budiriro 5, pedyo ne Chitubu market") has no words to give a topic. It
+ * joins the growing seed at the place it names when there is exactly one, on any topic; with two or
+ * none it is heard (round 4, L4). A photo with words goes by its words.
+ */
+function attachByPlace(church: Church, where: string, now: number): Seed | undefined {
+  const named = church.seeds.filter((seed) => growing(seed, now) && Boolean(seedPlace(seed) && namesPlace(where, seedPlace(seed)!)));
+  return named.length === 1 ? named[0] : undefined;
 }
 
 /**

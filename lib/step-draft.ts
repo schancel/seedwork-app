@@ -1,5 +1,6 @@
 import type { Church, Seed } from "./domain";
-import { spoken, voiceCount } from "./domain";
+import { spoken } from "./domain";
+import { voiceCount } from "./seed-facts";
 import { toolboxFor } from "./facts";
 import { topicById } from "./topics";
 

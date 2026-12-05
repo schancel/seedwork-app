@@ -1,4 +1,6 @@
-import { placeLabel, spoken, type Cause, type Church, type Voice } from "./domain";
+import { placeLabel, type Cause, type Church, type Voice } from "./domain";
+import { raisedBy, voicesByTopic } from "./seed-facts";
+import { guessTopic } from "./topics";
 import { namesPlace, seedPlace } from "./voice-receipt";
 
 /**
@@ -104,23 +106,14 @@ export function healthRisk(cause: Pick<Cause, "typeId">): boolean {
 /** The cause in the reader's language: catalogue text (DRAFT) when there is one, otherwise the stored name. */
 export function causeText(cause: Pick<Cause, "name" | "place" | "howToCheck" | "local">, locale: string, nameFor: (vars: { thing: string; state: string; place: string }) => string): { name: string; howToCheck?: string } {
   const local = locale === "sn" || locale === "nd" ? cause.local?.[locale] : undefined;
-  if (!local?.thing || !local.state) return { name: cause.name, howToCheck: cause.howToCheck };
+  /* A name the pastor wrote is shown with its suburb when it does not say it (round 4, L2), so the same name in two places reads apart. */
+  const named = namesPlace(cause.name, cause.place) ? cause.name : `${cause.name} · ${cause.place}`;
+  if (!local?.thing || !local.state) return { name: named, howToCheck: cause.howToCheck };
   return { name: nameFor({ thing: local.thing, state: local.state, place: cause.place }), howToCheck: local.howToCheck || cause.howToCheck };
 }
 
 /** Whole cities, never a place for a cause: a city-wide "place" would merge voices 20 km apart (R1). */
 export const CITY_NAMES = new Set(["harare", "bulawayo", "chitungwiza", "mutare", "gweru", "kwekwe", "masvingo", "zimbabwe"]);
-
-/** The C10 key: the same sentence on the same calendar day counts once. */
-export function unitKey(voice: Pick<Voice, "text" | "createdAt">): string {
-  const day = new Date(voice.createdAt).toISOString().slice(0, 10);
-  return `${spoken(voice.text).trim().toLowerCase()}|${day}`;
-}
-
-/** Voices counted in the C10 unit. */
-export function countUnit(voices: Pick<Voice, "text" | "createdAt">[]): number {
-  return new Set(voices.map(unitKey)).size;
-}
 
 export function liveCauses(church: Pick<Church, "causes">): Cause[] {
   return (church.causes ?? []).filter((cause) => cause.status !== "rejected");
@@ -135,7 +128,7 @@ export const CAUSE_WINDOW_DAYS = 30;
 
 export type CauseRow = {
   cause: Cause;
-  /** C10 unit, in the window: the same number for a proposed and a confirmed row. */
+  /** People (lib/seed-facts raisedBy), in the window: the same number for a proposed and a confirmed row. */
   count: number;
   /** Voices per topic, same window as count, largest first. */
   byTopic: { topicId: string; count: number }[];
@@ -147,16 +140,16 @@ export type Pareto = {
   /** Confirmed causes with at least one report in the window: the headline's "likely causes". */
   likely: number;
   proposed: CauseRow[];
-  /** C10 unit, in the window: voices linked to a confirmed cause. */
+  /** People (lib/seed-facts raisedBy), in the window: voices linked to a confirmed cause. */
   explained: number;
-  /** C10 unit, in the window: every voice on every topic. */
+  /** People (lib/seed-facts raisedBy), in the window: every voice on every topic. */
   total: number;
   /** explained / total, 0 when there are no voices. */
   share: number;
 };
 
 /**
- * How many reports a cause has in the window (C10 unit), per topic, and the voices. The one count
+ * How many reports a cause has in the window (people: lib/seed-facts raisedBy), per topic, and the voices. The one count
  * for a cause on every surface: the proposed row, the confirmed row, the headline and the mentor line.
  */
 export function causeCounts(church: Pick<Church, "voices">, cause: Cause, now = Date.now(), days = CAUSE_WINDOW_DAYS): CauseRow {
@@ -172,8 +165,8 @@ function row(cause: Cause, voices: Voice[]): CauseRow {
   for (const voice of voices) topics.set(voice.topicId, [...(topics.get(voice.topicId) ?? []), voice]);
   return {
     cause,
-    count: countUnit(voices),
-    byTopic: [...topics.entries()].map(([topicId, rows]) => ({ topicId, count: countUnit(rows) })).sort((a, b) => b.count - a.count),
+    count: raisedBy(voices),
+    byTopic: [...topics.entries()].map(([topicId, rows]) => ({ topicId, count: raisedBy(rows) })).sort((a, b) => b.count - a.count),
     voices,
   };
 }
@@ -197,8 +190,8 @@ export function pareto(church: Pick<Church, "voices" | "causes">, now = Date.now
     /* "Shared" means at least two reports in the window; a single linked voice waits for a second. A reasoned one was asked for. */
     .filter((item) => item.count >= 2 || item.cause.origin === "reasoned")
     .sort((a, b) => b.count - a.count || b.cause.createdAt - a.cause.createdAt);
-  const explained = countUnit(window.filter((voice) => voice.causeId && confirmedIds.has(voice.causeId)));
-  const total = countUnit(window);
+  const explained = raisedBy(window.filter((voice) => voice.causeId && confirmedIds.has(voice.causeId)));
+  const total = raisedBy(window);
   /* A confirmed cause with no report in the window is listed, but is not "likely" in the headline (round 3, L12). */
   const likely = confirmed.filter((item) => item.count > 0).length;
   return { confirmed, likely, proposed, explained, total, share: total ? explained / total : 0 };
@@ -258,6 +251,22 @@ export function namedPlace(said: string, places: string[]): string | null {
 /** What the voice route's words look like: the text and Where together. */
 export function voiceSaid(voice: Pick<Voice, "text" | "where">): string {
   return `${voice.text} ${voice.where ?? ""}`.trim();
+}
+
+/** The topic most people raised about this place, in the whole record. Undefined when no voice names the place. */
+export function placeTopic(church: Pick<Church, "voices">, place: string): string | undefined {
+  const counts = voicesByTopic(church.voices.filter((voice) => namesPlace(voiceSaid(voice), place)));
+  return Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+}
+
+/**
+ * The topic the card offers when the pastor names a cause (round 4, H3): the name read by the same
+ * classifier a neighbour's voice goes through, when it is sure; otherwise the place's most-raised topic.
+ * The pastor can change it; the create op requires one.
+ */
+export function causeTopicDefault(church: Pick<Church, "voices">, name: string, place: string): string | undefined {
+  const guess = guessTopic(name);
+  return guess.confident ? guess.topicId : placeTopic(church, place);
 }
 
 /** Voices in the last `days` that name this place in their words or Where. */

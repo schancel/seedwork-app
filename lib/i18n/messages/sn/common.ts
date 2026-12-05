@@ -94,7 +94,7 @@ export const common = {
   "story.check": "Kuongorora: {measure}",
   "story.voices": "Manzwi",
   "story.sameExtra": "+{count} vataura zvimwe chete",
-  "story.raised": "{count, plural, =0 {Hapana muvakidzani ati ataura izvi pano.} one {Vavakidzani vakataura izvi kamwe chete.} other {Vavakidzani vakataura izvi kanokwana #.}}",
+  "story.raised": "{count, plural, =0 {Hapana muvakidzani ati ataura izvi pano.} one {Muvakidzani mumwe ataura izvi.} other {Vavakidzani # vataura izvi.}}",
   "story.planted": "Rakatangwa",
   "story.plantedLine": "{date}. Tichati zvagadziriswa kana: {goal}",
   "story.replanted": "Rakatangwa patsva",
@@ -144,6 +144,7 @@ export const common = {
   /* r1-stewards: added keys */
   "common.loading": "Kurodha…",
   "milestone.progressNext": "{done} pa{total} zvaitwa. Zvinotevera: {next}",
+  "milestone.progressProposed": "{done} pa{total} zvaitwa. Zvinokurudzirwa kuti zvitevere, zvisati zvabvumirwa: {next}",
   "scripture.inEnglish": "(muChirungu)",
   "enter.pastor": "Ndini mufundisi",
 } satisfies Partial<Record<keyof typeof en, string>>;

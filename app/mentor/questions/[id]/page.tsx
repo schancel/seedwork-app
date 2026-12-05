@@ -3,7 +3,8 @@
 import { Loading } from "@/components/Loading";
 import { Folded } from "@/components/Folded";
 import { MentorFrame, useShortDate } from "@/components/MentorFrame";
-import { apiErrorText, useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client";
+import { ApiStatus, useApi } from "@/lib/client";
 import { distinctTexts, type QuestionContext } from "@/lib/mentor";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -36,8 +37,9 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [title, setTitle] = useState("");
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
+  /* Every op's refusal (a blaming answer, a title that quotes the question) in the reader's language. */
+  const api = useApi("common.didntSave");
+  const busy = api.busy;
   const [showSeed, setShowSeed] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const confirmBox = useRef<HTMLDivElement>(null);
@@ -67,27 +69,10 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
 
   async function send(body: Record<string, unknown>): Promise<boolean> {
     if (busy) return false;
-    setBusy(true);
-    setNote("");
-    try {
-      const response = await fetch(`/api/mentor/questions/${encodeURIComponent(params.id)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = (await response.json().catch(() => ({}))) as View & { error?: string; code?: string };
-      if (!response.ok) {
-        setNote(apiErrorText(t, data, "common.didntSave"));
-        return false;
-      }
-      setView(data);
-      return true;
-    } catch {
-      setNote(t("common.cantReach"));
-      return false;
-    } finally {
-      setBusy(false);
-    }
+    const reply = await api.send<View>(`/api/mentor/questions/${encodeURIComponent(params.id)}`, body);
+    if (!reply.ok || !reply.data) return false;
+    setView(reply.data);
+    return true;
   }
 
   if (missing) {
@@ -247,7 +232,7 @@ function Question({ reloadOverview }: { reloadOverview: () => Promise<void> }) {
           ) : null}
         </section>
       )}
-      {note ? <p className="mt-3 text-base text-ink/80">{note}</p> : null}
+      <ApiStatus api={api} className="mt-3 text-base text-ink/80" />
     </main>
   );
 }

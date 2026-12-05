@@ -8,6 +8,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { DemoCodes } from "./DemoCodes";
 import { useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n";
+import { ApiStatus, useApi } from "@/lib/client";
 
 const NAV_ITEM =
   "text-sm font-semibold text-leaf [&>*]:inline-flex [&>*]:min-h-11 [&>*]:min-w-11 [&>*]:shrink-0 [&>*]:items-center [&>*]:justify-center [&>*]:px-1";
@@ -111,32 +112,16 @@ function Strip({ churchId }: { churchId: string }) {
 function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
   const [code, setCode] = useState("hills");
   const [passphrase, setPassphrase] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const api = useApi();
+  const busy = api.busy;
   const t = useT();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ churchId: code.trim().toLowerCase(), passphrase }),
-      });
-      if (!response.ok) {
-        setError(response.status === 429 ? t("common.tooManyTries") : t("pastor.signIn.wrong"));
-        return;
-      }
-      const data = (await response.json()) as { churchId: string };
-      onSignedIn(data.churchId);
-    } catch {
-      setError(t("common.cantReach"));
-    } finally {
-      setBusy(false);
-    }
+    const reply = await api.send<{ churchId: string }>("/api/auth/login", { churchId: code.trim().toLowerCase(), passphrase });
+    if (reply.ok && reply.data?.churchId) return onSignedIn(reply.data.churchId);
+    if (reply.status !== 0) api.setError(reply.status === 429 ? t("common.tooManyTries") : t("pastor.signIn.wrong"));
   }
 
   return (
@@ -165,7 +150,7 @@ function SignIn({ onSignedIn }: { onSignedIn: (churchId: string) => void }) {
             onChange={(event) => setPassphrase(event.target.value)}
           />
         </label>
-        {error ? <p className="text-base text-ink/80" role="alert">{error}</p> : null}
+        <ApiStatus api={api} role="alert" className="text-base text-ink/80" />
         <button type="submit" disabled={busy || !passphrase} className="mt-2 min-h-16 w-full rounded-full bg-leaf text-lg font-semibold text-white disabled:opacity-60">
           {busy ? t("common.signingIn") : t("common.signIn")}
         </button>

@@ -3,6 +3,7 @@
 import { Loading } from "@/components/Loading";
 import { MentorFrame, useShortDate } from "@/components/MentorFrame";
 import { useT } from "@/lib/i18n/client";
+import { localSeeds } from "@/lib/stored-text";
 import { entryText } from "@/lib/domain";
 import type { MentorSeed } from "@/lib/mentor";
 import Link from "next/link";
@@ -50,7 +51,7 @@ function Seeds() {
       <h1 className="mt-4 text-4xl font-semibold tracking-tight">{data.name}</h1>
       <p className="mt-2 text-lg text-ink/80">{t("mentor.church.shared")}</p>
       <ul className="mt-6 grid gap-3">
-        {data.seeds.map((seed) => (
+        {localSeeds(data, t.locale ?? "en").seeds.map((seed) => (
           <li key={seed.id} className="rounded-3xl bg-white p-5 shadow-card">
             <p className="text-sm text-ink/60">
               {seed.topic} · {seed.status === "growing" ? t(`stage.${seed.stage === "harvest" ? "plant" : seed.stage}`) : t(`mentor.status.${seed.status}`)}

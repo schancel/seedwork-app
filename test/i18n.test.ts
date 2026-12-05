@@ -109,8 +109,8 @@ describe("formatMessage", () => {
   });
 
   it("translates the plurals the neighbour sees", () => {
-    expect(tEn("story.raised", { count: 1 })).toBe("Neighbours raised this once.");
-    expect(tEn("story.raised", { count: 25 })).toBe("Neighbours raised this 25 times.");
+    expect(tEn("story.raised", { count: 1 })).toBe("Raised by one neighbour.");
+    expect(tEn("story.raised", { count: 25 })).toBe("Raised by 25 neighbours.");
     expect(tEn("receipt.youAndOthers", { count: 25 })).toBe("You and 25 others raised this.");
     expect(makeT("sn")("story.raised", { count: 25 })).toContain("25");
   });

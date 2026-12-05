@@ -1,7 +1,7 @@
 import { visibleTo } from "./voice-receipt";
 import { handsOn, handsRaised, harvestAt, isClosed, isResting, milestonesReached, type Church, type Effort, type HistoryKind, type MilestoneStatus, type Outcome, type Seed, type Stage } from "./domain";
 import { workSplit } from "./milestones";
-import { milestoneLabel as neighbourLabel, voicesBySeed } from "./seed-facts";
+import { milestoneLabel as neighbourLabel, raisedBy, voicesBySeed, voicesByTopic } from "./seed-facts";
 
 /**
  * What anyone with the church link may see (GET /api/church/[id] without the
@@ -59,7 +59,7 @@ export type NeighbourSeed = {
   story?: string;
   milestones: NeighbourMilestone[];
   history: NeighbourHistory[];
-  /** Voices on this seed's topic. */
+  /** Neighbours (distinct senders) whose voices joined this seed. */
   voices: number;
   hands: number;
   /** Opaque ids of the hands lent here, so a phone can find the one it lent. Never who. */
@@ -114,16 +114,16 @@ function stepMilestone(seed: Seed, entry: Seed["history"][number]) {
 
 export function neighbourView(source: Church, now = Date.now(), options: { visitorPlants?: boolean } = {}): NeighbourView {
   const church = visibleTo(source, options.visitorPlants === true);
-  const voicesByTopic: Record<string, number> = {};
-  for (const voice of church.voices) voicesByTopic[voice.topicId] = (voicesByTopic[voice.topicId] ?? 0) + 1;
+  /* Every count is people (lib/seed-facts): one phone sending three times is one neighbour. */
+  const byTopic = voicesByTopic(church.voices);
   // A seed's count is the voices that joined that seed (lib/seed-facts), the same number the pastor sees.
   const bySeed = voicesBySeed(church.voices);
   return {
     id: church.id,
     name: church.name,
     since: typeof church.since === "number" ? dayOf(church.since) : undefined,
-    voiceTotal: church.voices.length,
-    voicesByTopic,
+    voiceTotal: raisedBy(church.voices),
+    voicesByTopic: byTopic,
     hands: handsRaised(church),
     milestonesDone: milestonesReached(church),
     seeds: church.seeds.map((seed) => neighbourSeed(seed, bySeed[seed.id] ?? 0, now)),

@@ -1,5 +1,6 @@
+import { stewardSession } from "./auth";
 import { secret } from "./cf";
-import { DEMO_CHURCH_ID } from "./store";
+import { BASE_SCOPE, DEMO_CHURCH_ID, type ChurchScope } from "./store";
 
 /**
  * The shared demo: its sign-in codes are printed on the sign-in pages (SHOW_DEMO_CREDENTIALS=1),
@@ -19,3 +20,15 @@ export function isSharedDemoMentor(mentorId: string): boolean {
 }
 
 export const DEMO_LOCKED = "Not in the shared demo: everyone uses these codes at once.";
+
+/**
+ * Which copy of a church this request reads and writes (round 4, C). In the shared demo, a demo pastor
+ * session has its own copy, made on its first write; its plants, renames, goals, notes, joins, causes
+ * and voices stay there. Anyone else (an anonymous visitor, a mentor, another session) reads the demo
+ * as built. Every route passes this to loadChurch and mutateChurch.
+ */
+export async function churchScope(request: Request): Promise<ChurchScope> {
+  if (!sharedDemo()) return BASE_SCOPE;
+  const session = await stewardSession(request);
+  return session?.churchId === DEMO_CHURCH_ID ? { demoSession: session.sessionId } : BASE_SCOPE;
+}

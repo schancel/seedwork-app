@@ -11,7 +11,7 @@ export const neighbour = {
   "voice.together": "Together we fix what troubles us.",
   "voice.raise": "Raise what's wrong, see it grow, and help fix it.",
   "voice.anonymous": "Your voice is anonymous, and the Steward listens.",
-  "voice.spoken": "{count, plural, one {Neighbours have spoken once.} other {Neighbours have spoken # times.}}",
+  "voice.spoken": "{count, plural, one {One neighbour has spoken.} other {# neighbours have spoken.}}",
   "voice.ask": "What needs fixing?",
   "voice.sinceYouSpoke": "Since you spoke",
   "voice.grew": "The seed you raised just grew.",
@@ -58,7 +58,7 @@ export const neighbour = {
   "garden.wins": "Wins",
 
   "seed.missing": "That seed isn't here.",
-  "seed.visitorPlant": "Planted in the shared demo by a visitor. Only pastor sessions of the demo see it.",
+  "seed.visitorPlant": "Planted in your demo session. Nobody else sees it.",
   "seed.renamed": "It may have been renamed.",
   "seed.toGarden": "Go to the Garden",
   "seed.signedUpIn": "{count} signed up. You're in.",

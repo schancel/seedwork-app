@@ -1,4 +1,5 @@
 import { growingSeeds, spoken, type Church } from "./domain";
+import { seedVoiceCount, voicesByTopic } from "./seed-facts";
 
 /** Steward map data: voices with a rough area, and a marker per growing seed at its voices' centroid. */
 
@@ -36,16 +37,19 @@ export function mapData(church: Church, now = Date.now()): MapData {
     if (!point) continue;
     voices.push({ id: voice.id, text: spoken(voice.text), topicId: voice.topicId, seedId: voice.seedId, ...point, createdAt: voice.createdAt });
   }
+  /* Counts are people (lib/seed-facts), over the voices that have a pin. */
+  const placed = church.voices.filter((voice) => parseArea(voice.area));
+  const byTopic = voicesByTopic(placed);
   const seeds: MapSeed[] = [];
   for (const seed of growingSeeds(church, now)) {
     const mine = voices.filter((voice) => voice.seedId === seed.id);
-    if (!mine.length) continue;
+    if (mine.length === 0) continue;
     const lat = mine.reduce((sum, voice) => sum + voice.lat, 0) / mine.length;
     const lng = mine.reduce((sum, voice) => sum + voice.lng, 0) / mine.length;
-    seeds.push({ id: seed.id, name: seed.name, topicId: seed.topicId, lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100, voices: mine.length });
+    seeds.push({ id: seed.id, name: seed.name, topicId: seed.topicId, lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100, voices: seedVoiceCount(placed, seed.id) });
   }
   const topics = church.topics
-    .map((topic) => ({ id: topic.id, title: topic.title, colour: topicColour(topic.id), count: voices.filter((voice) => voice.topicId === topic.id).length }))
+    .map((topic) => ({ id: topic.id, title: topic.title, colour: topicColour(topic.id), count: byTopic[topic.id] ?? 0 }))
     .filter((topic) => topic.count > 0);
   return { simulated: church.simulated === true, topics, voices, seeds };
 }

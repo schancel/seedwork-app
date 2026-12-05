@@ -2,18 +2,29 @@
 
 import type { Church } from "./domain";
 import type { NeighbourView } from "./neighbour";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useI18n } from "./i18n/client";
+import { localSeeds } from "./stored-text";
+
+/*
+ * Both hooks hand screens the seeds' stored text (demo names, goals, notes) in the reader's
+ * language (lib/stored-text, round 4 L8). The stored doc stays English; only the view changes.
+ */
 
 /** The full church. Only its signed-in steward gets it; the pastor pages use this. */
 export function useChurch(id: string | null) {
   const { doc, ready, reload, setDoc } = useDoc<Church>(id ? `/api/church/${id}` : null);
-  return { church: doc, ready, reload, setChurch: setDoc };
+  const { locale } = useI18n();
+  const church = useMemo(() => (doc ? localSeeds(doc, locale) : doc), [doc, locale]);
+  return { church, ready, reload, setChurch: setDoc };
 }
 
 /** What every neighbour sees (lib/neighbour.ts). The /c pages use this, also for a signed-in steward. */
 export function useNeighbourView(id: string | null) {
   const { doc, ready, reload } = useDoc<NeighbourView>(id ? `/api/church/${id}?view=neighbour` : null);
-  return { church: doc, ready, reload };
+  const { locale } = useI18n();
+  const church = useMemo(() => (doc ? localSeeds(doc, locale) : doc), [doc, locale]);
+  return { church, ready, reload };
 }
 
 /*

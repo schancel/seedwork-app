@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BANNED, countUnit, knownPlaces, lintName, namedPlace, pareto, placeShapeOk } from "@/lib/cause-core";
+import { BANNED, knownPlaces, lintName, namedPlace, pareto, placeShapeOk } from "@/lib/cause-core";
+import { raisedBy } from "@/lib/seed-facts";
 import { CAUSE_OPS } from "@/lib/cause-ops";
 import { applyReasoned, reasonCause, validateReasoned } from "@/lib/cause-reason";
 import { keywordType, loadCauseTypes, nameFor, proposeCause, voiceSaid } from "@/lib/causes";
@@ -103,7 +104,7 @@ describe("places", () => {
     for (const name of ["Vandalised cable", "Council officials stole the pump money", "ZANU-PF councillor neglect"]) {
       expect(() => CAUSE_OPS.create(target, { name, place: "Mbare" }, NOW), name).toThrow();
     }
-    expect(CAUSE_OPS.create(target, { name: "Cable cut", place: "Mbare" }, NOW).warn).toBeUndefined();
+    expect(CAUSE_OPS.create(target, { name: "Cable cut", place: "Mbare", topicId: "power" }, NOW).warn).toBeUndefined();
     expect(target.causes?.map((cause) => cause.status)).toEqual(["confirmed"]);
   });
 });
@@ -153,7 +154,7 @@ describe("proposing causes (C5)", () => {
     expect(target.voices[0].causeId).toBeUndefined();
     expect(arrive(target, voice("Pump is off again", "water", "Kambuzuma"))).toBeUndefined();
     expect(target.causes).toHaveLength(1);
-    const pastor = CAUSE_OPS.create(target, { name: "Pump house fuse", place: "Kambuzuma" }, NOW);
+    const pastor = CAUSE_OPS.create(target, { name: "Pump house fuse", place: "Kambuzuma", topicId: "water" }, NOW);
     CAUSE_OPS.link(target, { voiceId: target.voices[0].id, causeId: pastor.causeId }, NOW);
     expect(target.voices[0].causeId).toBe(pastor.causeId);
   });
@@ -171,20 +172,22 @@ describe("proposing causes (C5)", () => {
 });
 
 describe("the Pareto view (C9, C10)", () => {
-  it("C10: the same sentence twice on one day counts 1, on two days counts 2", () => {
-    const a = voice("SAMPLE SIMULATED: Sewage again.", "sewage", "Mbare", NOW - DAY);
-    const b = voice("sewage again.", "sewage", "Mbare", NOW - DAY + 1000);
-    const c = voice("Sewage again.", "sewage", "Mbare", NOW - 3 * DAY);
-    expect(countUnit([a, b])).toBe(1);
-    expect(countUnit([a, b, c])).toBe(2);
+  it("C10, round 4: counts are people: one phone sending again counts 1; demo voices (no phone key) each count", () => {
+    const a = { ...voice("Sewage again.", "sewage", "Mbare", NOW - DAY), sender: "phone-a" };
+    const b = { ...voice("sewage again.", "sewage", "Mbare", NOW - 3 * DAY), sender: "phone-a" };
+    const c = voice("SAMPLE SIMULATED: Sewage again.", "sewage", "Mbare", NOW - DAY);
+    const d = voice("SAMPLE SIMULATED: Sewage again.", "sewage", "Mbare", NOW - DAY);
+    expect(raisedBy([a, b])).toBe(1);
+    expect(raisedBy([a, b, c])).toBe(2);
+    expect(raisedBy([c, d])).toBe(2);
   });
 
   it("C9: X% uses confirmed causes only, in the same unit as the denominator", () => {
     const target = church();
     const pump = arrive(target, voice("The pump stopped when the power stopped.", "power", "Kambuzuma", NOW - 2 * DAY))!;
     arrive(target, voice("No pressure at the taps", "water", "Kambuzuma", NOW - DAY));
-    arrive(target, voice("Trucks skipped our bags", "refuse", "Mbare", NOW - DAY));
-    arrive(target, voice("Trucks skipped our bags", "refuse", "Mbare", NOW - DAY));
+    arrive(target, { ...voice("Trucks skipped our bags", "refuse", "Mbare", NOW - DAY), sender: "phone-b" });
+    arrive(target, { ...voice("Trucks skipped our bags", "refuse", "Mbare", NOW - DAY), sender: "phone-b" });
     arrive(target, voice("A learner was sent home", "school-fees", undefined, NOW - DAY));
     let view = pareto(target, NOW);
     expect(view.total).toBe(4);
