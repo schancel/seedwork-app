@@ -13,6 +13,8 @@ import { GUIDE_FIELDS, publicLesson } from "@/lib/public-text";
 import { seedVoiceCount, voiceCount } from "@/lib/seed-facts";
 import { SEED_OPS } from "@/lib/seed-ops";
 import { guessTopic } from "@/lib/topics";
+import { progressLine } from "@/lib/milestones";
+import { preview } from "@/lib/format";
 import { attachSeed, causeWork, harvestVoice, receiptFields } from "@/lib/voice-receipt";
 
 const NOW = Date.UTC(2026, 11, 4, 12);
@@ -220,6 +222,40 @@ describe("H2: every field the shared guide publishes passes the public-text gate
     const context = { question: "How do we get a patient to hospital at night?", places: ["Glen View"] };
     expect(() => publicLesson({ title: "Night transfers without a car", body: "The council officials stole the ambulance money. Call the newspaper and name the ZANU-PF councillor." }, context)).toThrow(OpError);
     expect(publicLesson({ title: "Night transfers without a car", body: "Agree two drivers in the congregation and a phone tree." }, context).body).toContain("phone tree");
+  });
+});
+
+describe("E: the one-line lows", () => {
+  it("L4: a Where-only photo joins the one growing seed at the place it names, and only then", () => {
+    const church = demo();
+    const where = "Budiriro 5, pedyo ne Chitubu market";
+    const { topicId, confident } = guessTopic(where);
+    expect(confident).toBe(false);
+    const joined = attachSeed(church, topicId, confident, where, NOW, undefined, true);
+    const atBudiriro = church.seeds.filter((seed) => seed.summary.startsWith("Budiriro.") && !seed.closed && seed.stage !== "harvest");
+    expect(atBudiriro.length).toBe(1);
+    expect(joined?.name).toBe("Budiriro sewer burst");
+    if (atBudiriro.length === 1) expect(joined?.id).toBe(atBudiriro[0].id);
+    else expect(joined).toBeUndefined();
+    /* The same words typed as a message (not a photo) are still only heard. */
+    expect(attachSeed(church, topicId, confident, where, NOW)).toBeUndefined();
+    /* A place with no growing seed: heard. */
+    expect(attachSeed(church, topicId, confident, "Borrowdale", NOW, undefined, true)).toBeUndefined();
+  });
+
+  it("L6: a suggested next step is said as a suggestion, so Approve's new total is explained", () => {
+    const line = progressLine({ milestones: [{ status: "done", title: "Gather evidence" }, { status: "done", title: "Meet" }, { status: "proposed", title: "Gather evidence" }] });
+    expect(line).toMatch(/^2 of 2 done\. Suggested next, not yet approved: /);
+    expect(progressLine({ milestones: [{ status: "done", title: "Gather evidence" }, { status: "now", title: "Meet" }] })).toBe("1 of 2 done. Next: Meet");
+  });
+
+  it("L9: a question preview is short whatever its length", () => {
+    const long = "We have asked the council many times. ".repeat(40);
+    expect(preview(long).length).toBeLessThanOrEqual(201);
+    expect(preview(long).endsWith("…")).toBe(true);
+    expect(preview("Short one.")).toBe("Short one.");
+    const mentorHome = readFileSync(join(ROOT, "app/mentor/page.tsx"), "utf8");
+    expect(mentorHome).not.toMatch(/\{question\.body\}/);
   });
 });
 

@@ -145,6 +145,7 @@ export const common = {
   /* r1-stewards: added keys */
   "common.loading": "Loading…",
   "milestone.progressNext": "{done} of {total} done. Next: {next}",
+  "milestone.progressProposed": "{done} of {total} done. Suggested next, not yet approved: {next}",
   "enter.pastor": "I’m the pastor",
   "scripture.inEnglish": "(English)",
 };

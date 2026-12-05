@@ -106,9 +106,19 @@ export function namesPlace(said: string, place: string): boolean {
  * when it is the one growing seed on that topic. Anything else is heard, not attached: a wrong
  * seed named back to the neighbour as fact is worse than no seed.
  */
-export function attachSeed(church: Church, topicId: string, confident: boolean, said: string, now = Date.now(), causeId?: string): Seed | undefined {
+export function attachSeed(church: Church, topicId: string, confident: boolean, said: string, now = Date.now(), causeId?: string, wordless = false): Seed | undefined {
   const byTopic = confident ? attachByTopic(church, topicId, said, now) : undefined;
-  return byTopic ?? (causeId ? attachByCause(church, causeId, said, now) : undefined);
+  return byTopic ?? (causeId ? attachByCause(church, causeId, said, now) : undefined) ?? (wordless && !confident ? attachByPlace(church, said, now) : undefined);
+}
+
+/**
+ * A photo with only Where ("Budiriro 5, pedyo ne Chitubu market") has no words to give a topic. It
+ * joins the growing seed at the place it names when there is exactly one, on any topic; with two or
+ * none it is heard (round 4, L4). A photo with words goes by its words.
+ */
+function attachByPlace(church: Church, where: string, now: number): Seed | undefined {
+  const named = church.seeds.filter((seed) => growing(seed, now) && Boolean(seedPlace(seed) && namesPlace(where, seedPlace(seed)!)));
+  return named.length === 1 ? named[0] : undefined;
 }
 
 /**

@@ -179,7 +179,8 @@ export function progressLine(seed: { milestones?: { status: MilestoneStatus; tit
   const next = milestones.find((item) => item.status === "now") ?? milestones.find((item) => item.status === "proposed");
   /* A proposal is not yet part of the path, so the count is the same before and after harvest drops it (round 3, L10). */
   const total = Math.max(milestones.filter((item) => item.status !== "proposed").length, done.length);
-  if (next) return t("milestone.progressNext", { done: done.length, total, next: milestoneLabel(next.title, t.locale) });
+  /* A suggestion is said as one, so "2 of 2 done" turning into "2 of 3" on Approve is explained (round 4, L6). */
+  if (next) return t(next.status === "proposed" ? "milestone.progressProposed" : "milestone.progressNext", { done: done.length, total, next: milestoneLabel(next.title, t.locale) });
   const latest = done[done.length - 1];
   const detail = latest ? milestoneLabel(latest.title, t.locale) : t("milestone.moving");
   return t("milestone.progress", { done: done.length, total, detail });

@@ -49,7 +49,17 @@ function Search({ churchId }: { churchId: string }) {
   }, [q, churchId]);
 
   if (!ready) return <Loading />;
-  const empty = q.trim() && !voices.length && !seeds.length && !playbook.length;
+  const voiceRows = voices
+    .map((row) => ({
+      id: row.id,
+      title: spoken(row.text ?? ""),
+      meta: [topicTitle(topicById(row.topicId || "water"), t), placeLabel(row.where), prettyWhen(row.when, locale)].filter(Boolean).join(" · "),
+    }))
+    .filter((row) => hits(row.title, q));
+  const seedRows = seeds.map((row) => ({ id: row.id, title: row.name ?? "", meta: row.summary, href: `/pastor/seed/${row.id}` })).filter((row) => hits(`${row.title} ${row.meta ?? ""}`, q));
+  const playbookRows = playbook.map((row) => ({ id: row.id, title: row.title ?? "", meta: row.text })).filter((row) => hits(`${row.title} ${row.meta ?? ""}`, q) && !/^id:/i.test(row.title));
+  /* Empty is judged on the rows shown, not on what the server sent (round 4, L3: every hit was filtered out and nothing was said). */
+  const empty = q.trim() && !voiceRows.length && !seedRows.length && !playbookRows.length;
   return (
     <main className="mx-auto max-w-[45rem] px-5 py-8 md:px-8">
       <h1 className="break-words text-5xl font-semibold tracking-tight">{t("pastor.nav.search")}</h1>
@@ -61,32 +71,14 @@ function Search({ churchId }: { churchId: string }) {
         onChange={(event) => setQ(event.target.value)}
         aria-label={t("pastor.nav.search")}
       />
-      {empty ? <p className="mt-8 text-lg">{t("pastor.search.empty")}</p> : null}
-      <Group
-        title={t("pastor.search.voices")}
-        query={q}
-        rows={voices
-          .map((row) => ({
-            id: row.id,
-            title: spoken(row.text ?? ""),
-            meta: [topicTitle(topicById(row.topicId || "water"), t), placeLabel(row.where), prettyWhen(row.when, locale)].filter(Boolean).join(" · "),
-          }))
-          .filter((row) => hits(row.title, q))}
-      />
-      <Group
-        title={t("pastor.search.seeds")}
-        query={q}
-        rows={seeds
-          .map((row) => ({ id: row.id, title: row.name ?? "", meta: row.summary, href: `/pastor/seed/${row.id}` }))
-          .filter((row) => hits(`${row.title} ${row.meta ?? ""}`, q))}
-      />
-      <Group
-        title={t("pastor.search.playbook")}
-        query={q}
-        rows={playbook
-          .map((row) => ({ id: row.id, title: row.title ?? "", meta: row.text }))
-          .filter((row) => hits(`${row.title} ${row.meta ?? ""}`, q) && !/^id:/i.test(row.title))}
-      />
+      {empty ? (
+        <p className="mt-8 text-lg" role="status">
+          {t("pastor.search.empty")}
+        </p>
+      ) : null}
+      <Group title={t("pastor.search.voices")} query={q} rows={voiceRows} />
+      <Group title={t("pastor.search.seeds")} query={q} rows={seedRows} />
+      <Group title={t("pastor.search.playbook")} query={q} rows={playbookRows} />
     </main>
   );
 }

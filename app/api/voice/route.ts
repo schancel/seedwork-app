@@ -189,7 +189,10 @@ export async function POST(request: Request) {
       delete voice.causeId;
       proposeCause(fresh, voice, causeType);
       /* A visitor's demo plant takes a voice only from a demo pastor session (lib/voice-receipt visibleTo). */
-      voice.seedId = attachSeed(visibleTo(fresh, steward), topicId, confident, said, Date.now(), voice.causeId)?.id;
+      const seed = attachSeed(visibleTo(fresh, steward), topicId, confident, said, Date.now(), voice.causeId, text === PHOTO_ONLY);
+      voice.seedId = seed?.id;
+      /* A Where-only photo takes the topic of the work it joined (L4). */
+      if (seed && !confident && text === PHOTO_ONLY) voice.topicId = seed.topicId;
       fresh.voices.unshift(voice);
       /* The first voice on a seed finishes "Neighbours tell the pastor" (lib/milestones syncHeard). */
       const joined = voice.seedId ? fresh.seeds.find((item) => item.id === voice.seedId) : undefined;
@@ -207,5 +210,5 @@ export async function POST(request: Request) {
   }
 
   // Nothing about a voice goes to a relay: not its text, photo, area or time.
-  return receipt(saved.church, topicId, voice.seedId, voice.causeId, sender);
+  return receipt(saved.church, voice.topicId, voice.seedId, voice.causeId, sender);
 }

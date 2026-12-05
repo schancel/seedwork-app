@@ -7,6 +7,7 @@ import { ApiStatus, useApi } from "@/lib/client";
 import type { MessageKey } from "@/lib/i18n";
 import Link from "next/link";
 import { percent } from "@/lib/cause-core";
+import { preview } from "@/lib/format";
 import { useState } from "react";
 
 export default function MentorPage() {
@@ -58,7 +59,7 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
                     {question.churchName} · {question.seed} · {shortDate(question.createdAt)}
                   </span>
                   {/* line-clamp needs its own display (-webkit-box): a `block` class here undid the clamp. */}
-                  <span className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-lg">{question.body}</span>
+                  <span className="mt-1 line-clamp-3 break-words text-lg">{preview(question.body)}</span>
                   <span className="mt-2 block text-sm font-semibold text-leaf">{t("mentor.home.answer")}</span>
                 </Link>
               </li>
@@ -129,7 +130,7 @@ function Home({ overview, reload }: { overview: MentorOverview; reload: () => Pr
             {answered.map((question) => (
               <li key={question.id}>
                 <Link href={`/mentor/questions/${question.id}`} className="text-lg underline decoration-line underline-offset-4">
-                  {question.body.length > 90 ? `${question.body.slice(0, 90)}…` : question.body}
+                  {preview(question.body, 90)}
                 </Link>
                 <span className="ml-2 text-sm text-ink/60">{question.churchName}</span>
               </li>
