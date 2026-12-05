@@ -1,7 +1,7 @@
 import { hashPassphrase, sessionCookie, stewardRow, validChurchId, verifyPassphrase, cookieFor } from "@/lib/auth";
 import { cf, secret } from "@/lib/cf";
 import { allow, clientIp, tooMany, refuse } from "@/lib/rate-limit";
-import { DEMO_CHURCH_ID, loadChurch } from "@/lib/store";
+import { DEMO_CHURCH_ID, loadChurch, BASE_SCOPE } from "@/lib/store";
 import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   if (!(await allow("LOGIN_ID_LIMIT", churchId))) return tooMany(request);
 
   /* Seeds the demo row on first use. */
-  const church = await loadChurch(churchId);
+  const church = await loadChurch(churchId, BASE_SCOPE);
   if (!church) return WRONG(request);
   let row = await stewardRow(churchId);
   if (row && !row.steward_hash && churchId === DEMO_CHURCH_ID) {

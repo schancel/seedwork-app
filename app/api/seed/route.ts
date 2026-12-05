@@ -6,7 +6,7 @@ import { allow, clientIp, tooMany, refuse } from "@/lib/rate-limit";
 import { followUp, OpError, outcomeOf, PUBLIC_OPS, SEED_OPS, type OpResult, type SeedBody } from "@/lib/seed-ops";
 import { ConflictError, loadChurch, mutateChurch } from "@/lib/store";
 import { json } from "@/lib/http";
-import { isSharedDemoChurch } from "@/lib/demo";
+import { churchScope, isSharedDemoChurch } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +28,9 @@ export async function POST(request: Request) {
     steward = true;
   }
 
+  const scope = await churchScope(request);
   if (op === "question") {
-    const church = await loadChurch(churchId);
+    const church = await loadChurch(churchId, scope);
     const seed = church?.seeds.find((item) => item.id === body.seedId);
     if (!seed) return refuse(request, 404, "seed", { error: "seed" });
     const outcome = outcomeOf(body.outcome);
@@ -41,9 +42,10 @@ export async function POST(request: Request) {
   let saved: { church: Church; result: OpResult } | null;
   try {
     const visitor = op === "plant" && isSharedDemoChurch(churchId);
-    saved = await mutateChurch(churchId, (church) => {
+    /* In a demo pastor session every op writes to that session's own copy (round 4, C). */
+    saved = await mutateChurch(churchId, scope, (church) => {
       const result = SEED_OPS[op](church, body);
-      /* In the shared demo a plant is a visitor's test: kept out of other visitors' neighbour pages (round 3, M8). */
+      /* In the shared demo a plant is a visitor's test, labelled as one (round 3, M8). */
       const planted = visitor ? church.seeds.find((seed) => seed.id === result.fields.seedId) : undefined;
       if (planted) planted.visitorPlant = true;
       return result;
@@ -57,7 +59,8 @@ export async function POST(request: Request) {
   if (!saved) return refuse(request, 404, "unknown", { error: "unknown" });
 
   const { church, result } = saved;
-  if (result.note) publish(church.id, result.note.tag, result.note.text);
+  /* A demo session's copy is a test: nothing from it is published in the church's name. */
+  if (result.note && !scope.demoSession) publish(church.id, result.note.tag, result.note.text);
   /* Only the steward gets the church back; a neighbour gets the op fields alone. */
   return json(steward ? { church, ...result.fields } : result.fields);
 }

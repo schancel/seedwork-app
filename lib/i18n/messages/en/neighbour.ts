@@ -58,7 +58,7 @@ export const neighbour = {
   "garden.wins": "Wins",
 
   "seed.missing": "That seed isn't here.",
-  "seed.visitorPlant": "Planted in the shared demo by a visitor. Only pastor sessions of the demo see it.",
+  "seed.visitorPlant": "Planted in your demo session. Nobody else sees it.",
   "seed.renamed": "It may have been renamed.",
   "seed.toGarden": "Go to the Garden",
   "seed.signedUpIn": "{count} signed up. You're in.",

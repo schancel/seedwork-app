@@ -4,6 +4,7 @@ import { createQuestion, recentAnswers, seedQuestions, stewardLinks } from "@/li
 import { allow, tooMany, refuse } from "@/lib/rate-limit";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { seedId?: unknown; body?: unknown; includeVoices?: unknown; mentorId?: unknown } | null;
   const text = typeof body?.body === "string" ? body.body.trim().slice(0, MAX_QUESTION) : "";
   if (!text) return refuse(request, 400, "writeQuestion");
-  const church = await loadChurch(churchId);
+  const church = await loadChurch(churchId, await churchScope(request));
   const seed = church?.seeds.find((item) => item.id === body?.seedId);
   if (!church || !seed) return refuse(request, 404, "seed", { error: "seed" });
   const mentors = (await stewardLinks(churchId)).filter((link) => link.status === "active" && link.mentorId);

@@ -3,6 +3,7 @@ import { mentorNeed, mentorTotals } from "@/lib/mentor";
 import { activeLinks, mentorQuestions } from "@/lib/mentor-store";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   const churches = [];
   const names = new Map<string, string>();
   for (const link of links) {
-    const church = await loadChurch(link.churchId);
+    const church = await loadChurch(link.churchId, await churchScope(request));
     if (!church) continue;
     names.set(church.id, church.name);
     churches.push({ ...mentorTotals(church), shareDetail: link.shareDetail, need: mentorNeed(church, link.shareDetail), waiting: 0 });

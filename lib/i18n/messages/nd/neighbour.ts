@@ -61,7 +61,7 @@ export const neighbour = {
   "garden.wins": "Okuphumeleleyo",
 
   "seed.missing": "Lowo msebenzi kawukho lapha.",
-  "seed.visitorPlant": "Luqalwe esibonisweni esabelwana ngumvakatshi. Ngabangena njengomfundisi esibonisweni kuphela abalubonayo.",
+  "seed.visitorPlant": "Luqalwe esibonisweni sakho. Akulamuntu omunye olubonayo.",
   "seed.renamed": "Kungenzeka unikwe elinye ibizo.",
   "seed.toGarden": "Yana eNsimini",
   "seed.signedUpIn": "Abangu-{count} sebebhalisile. Ungaphakathi.",

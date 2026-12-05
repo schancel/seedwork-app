@@ -3,6 +3,7 @@ import { requireSteward, stewardOf, validChurchId } from "@/lib/auth";
 import { neighbourView } from "@/lib/neighbour";
 import { DEMO_CHURCH_ID, loadChurch, resetDemo } from "@/lib/store";
 import { json } from "@/lib/http";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -12,11 +13,11 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const church = validChurchId(id) ? await loadChurch(id) : null;
+  const church = validChurchId(id) ? await loadChurch(id, await churchScope(request)) : null;
   if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
   const asNeighbour = new URL(request.url).searchParams.get("view") === "neighbour";
   const steward = (await stewardOf(request)) === church.id;
-  /* A visitor's demo plants reach only a pastor session (lib/voice-receipt visibleTo). */
+  /* A demo session's own plants (lib/store ChurchScope) show in its neighbour view only labelled, and only to its pastor (lib/voice-receipt visibleTo). */
   return json(steward && !asNeighbour ? church : neighbourView(church, Date.now(), { visitorPlants: steward }));
 }
 
@@ -27,8 +28,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const denied = await requireSteward(request, id);
   if (denied) return denied;
   const body = (await request.json().catch(() => null)) as { reset?: boolean } | null;
-  if (id === DEMO_CHURCH_ID && body?.reset) return json(await resetDemo());
-  const church = await loadChurch(id);
+  const scope = await churchScope(request);
+  if (id === DEMO_CHURCH_ID && body?.reset) return json(await resetDemo(scope));
+  const church = await loadChurch(id, scope);
   if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
   return json(church);
 }

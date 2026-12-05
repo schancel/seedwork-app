@@ -145,8 +145,8 @@ export type Seed = {
   /** The confirmed cause this work was started from. */
   causeId?: string;
   /**
-   * Planted in the shared demo by a visitor (round 3, M8). Shown only to demo pastor sessions, with a
-   * label; never in the neighbour view other visitors get, and no other visitor's voice joins it.
+   * Planted in the shared demo by a visitor (round 3, M8). It lives in that demo session's own copy
+   * (lib/store ChurchScope, round 4), shown there with a label; never in the neighbour view anyone gets.
    */
   visitorPlant?: boolean;
   createdAt: number;

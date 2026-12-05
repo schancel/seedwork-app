@@ -5,6 +5,7 @@ import { chooseTopic } from "@/lib/guidance";
 import { completeJson } from "@/lib/llm";
 import { json } from "@/lib/http";
 import { voiceCount } from "@/lib/seed-facts";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
   if (!validChurchId(body?.churchId)) return refuse(request, 400, "missing", { error: "missing" });
   const denied = await requireSteward(request, body.churchId);
   if (denied) return denied;
-  const church = await loadChurch(body.churchId);
+  const church = await loadChurch(body.churchId, await churchScope(request));
   if (!church) return refuse(request, 400, "missing", { error: "missing" });
   const cached = chooseTopic(church);
   const live = await completeJson(

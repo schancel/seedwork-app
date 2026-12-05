@@ -3,6 +3,7 @@ import { requireSteward, validChurchId } from "@/lib/auth";
 import { mapData } from "@/lib/map";
 import { loadChurch } from "@/lib/store";
 import { json } from "@/lib/http";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
   if (!validChurchId(churchId)) return refuse(request, 404, "unknown", { error: "unknown" });
   const denied = await requireSteward(request, churchId);
   if (denied) return denied;
-  const church = await loadChurch(churchId);
+  const church = await loadChurch(churchId, await churchScope(request));
   if (!church) return refuse(request, 404, "unknown", { error: "unknown" });
   return json(mapData(church));
 }

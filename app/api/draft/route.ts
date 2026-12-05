@@ -4,6 +4,7 @@ import { loadChurch } from "@/lib/store";
 import { draftContext, fallbackDraft } from "@/lib/step-draft";
 import { completeJson } from "@/lib/llm";
 import { json } from "@/lib/http";
+import { churchScope } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   if (!validChurchId(body?.churchId)) return refuse(request, 400, "missing", { error: "missing" });
   const denied = await requireSteward(request, body.churchId);
   if (denied) return denied;
-  const church = await loadChurch(body.churchId);
+  const church = await loadChurch(body.churchId, await churchScope(request));
   const seed = church?.seeds.find((item) => item.id === body?.seedId);
   const step = body?.step?.trim() ?? "";
   if (!church || !seed || !step) return refuse(request, 400, "missing", { error: "missing" });

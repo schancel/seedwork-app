@@ -1,7 +1,7 @@
 import { cf, secret } from "./cf";
 import { namesAll, tokens } from "./tokens";
 import { refuse } from "./rate-limit";
-import { constantTimeEqual, fromB64, fromB64Url, hmacSha256, pbkdf2, PBKDF2_ITERATIONS, randomBytes, toB64, toB64Url } from "./crypto";
+import { constantTimeEqual, fromB64, fromB64Url, hmacSha256, pbkdf2, PBKDF2_ITERATIONS, randomBytes, sha256Hex, toB64, toB64Url } from "./crypto";
 
 /**
  * Steward auth. One passphrase per church (PBKDF2-SHA256), one signed session cookie.
@@ -110,7 +110,7 @@ function readCookie(request: Request, name: string): string | null {
 }
 
 /** Subject and epoch of a well-signed, unexpired cookie, or null. The caller checks the epoch against D1. */
-async function readSigned(request: Request, name: string, purpose: string): Promise<{ subject: string; epoch: number } | null> {
+async function readSigned(request: Request, name: string, purpose: string): Promise<{ subject: string; epoch: number; signature: string } | null> {
   const value = readCookie(request, name);
   if (!value) return null;
   const parts = value.split(".");
@@ -129,7 +129,7 @@ async function readSigned(request: Request, name: string, purpose: string): Prom
     return null;
   }
   if (!constantTimeEqual(expected, given)) return null;
-  return { subject, epoch };
+  return { subject, epoch, signature };
 }
 
 /** The church this request's steward session is for, or null. Checks signature, expiry and the current epoch. */
@@ -139,6 +139,19 @@ export async function stewardOf(request: Request): Promise<string | null> {
   const row = await stewardRow(session.subject);
   if (!row || row.steward_epoch !== session.epoch) return null;
   return session.subject;
+}
+
+/**
+ * This steward session: its church and an id for the session itself (a hash of the cookie's
+ * signature, so the cookie cannot be rebuilt from it). The shared demo keeps each session's writes
+ * apart by this id (lib/store ChurchScope).
+ */
+export async function stewardSession(request: Request): Promise<{ churchId: string; sessionId: string } | null> {
+  const session = await readSigned(request, SESSION_COOKIE, "");
+  if (!session) return null;
+  const row = await stewardRow(session.subject);
+  if (!row || row.steward_epoch !== session.epoch) return null;
+  return { churchId: session.subject, sessionId: (await sha256Hex(`session\u0000${session.signature}`)).slice(0, 32) };
 }
 
 /* Mentors: a separate sign-in. Mentor ids follow the church id pattern. */

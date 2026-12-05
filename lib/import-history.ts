@@ -41,7 +41,7 @@ function presentGarden(seeds: Seed[], voices: Voice[]): void {
 type Loose = Record<string, unknown>;
 
 /** Bump when export.json or the demo shape changes, so a stored demo church reseeds. */
-export const HISTORY_STAMP = "vendored:v16";
+export const HISTORY_STAMP = "vendored:v17";
 
 export function historyStamp(): string {
   return HISTORY_STAMP;

@@ -4,7 +4,7 @@ import { allow, tooMany, refuse } from "@/lib/rate-limit";
 import { json } from "@/lib/http";
 import { DEMO_LOCKED, isSharedDemoChurch } from "@/lib/demo";
 import { rotateChurchKey } from "@/lib/nostr";
-import { mutateChurch } from "@/lib/store";
+import { mutateChurch, BASE_SCOPE } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
         .run();
   if ((result.meta.changes ?? 0) !== 1) return refuse(request, 409, "busy", { error: "busy" });
   if (key) {
-    await mutateChurch(churchId, (church) => {
+    await mutateChurch(churchId, BASE_SCOPE, (church) => {
       const retired = new Set(church.retiredKeys ?? []);
       if (key.oldPubkey) retired.add(key.oldPubkey);
       if (church.pubkey && church.pubkey !== key.pubkey) retired.add(church.pubkey);

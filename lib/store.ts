@@ -7,9 +7,31 @@ import { newChurchKey } from "./nostr";
 /**
  * Church state lives in D1, one row per church, the whole Church as JSON in `doc`.
  * Every write is compare-and-swap on `version`, so two requests never overwrite each other.
+ *
+ * The shared demo (round 4, C): many visitors sign in with the same printed codes, so a write made in
+ * one demo pastor session goes to that session's own copy, row `hills#<session>`, copied from the
+ * demo on its first write. Reads in that session see the copy; anonymous visitors and every other
+ * session see the demo as built. Every read and write names its scope (lib/demo churchScope), so no
+ * route can forget which row it means.
  */
 export const DEMO_CHURCH_ID = "hills";
 const MAX_ATTEMPTS = 5;
+
+/** Which copy of a church a request reads and writes. Made per request by lib/demo churchScope. */
+export type ChurchScope = { readonly demoSession: string | null };
+
+/** The church row itself: every church but the shared demo, and the demo for anyone outside a demo pastor session. */
+export const BASE_SCOPE: ChurchScope = { demoSession: null };
+
+/** A session's own copy of the demo is dropped after this long without a write. */
+export const OVERLAY_DAYS = 7;
+
+const OVERLAY_ID = /^[a-f0-9]{16,64}$/;
+
+/** The row a scope reads for this church: the session's copy of the demo, or the church row. */
+export function rowId(id: string, scope: ChurchScope): string {
+  return id === DEMO_CHURCH_ID && scope.demoSession && OVERLAY_ID.test(scope.demoSession) ? `${id}#${scope.demoSession}` : id;
+}
 
 /** Thrown by mutateChurch when every attempt lost the race. Routes answer 409. */
 export class ConflictError extends Error {
@@ -58,10 +80,31 @@ async function seedDemo(): Promise<void> {
     .run();
 }
 
-type Row = { church: Church; version: number; dirty: boolean };
+type Row = { church: Church; version: number; dirty: boolean; row: string; copy: boolean };
 
-/** Read a church, seeding the demo on first access and applying due wake-ups in memory. */
-async function readRow(id: string): Promise<Row | null> {
+/**
+ * Read a church as this scope sees it, seeding the demo on first access and applying due wake-ups in
+ * memory. `row` is the row a write goes to; `copy` is true when that row does not exist yet (a demo
+ * session's first write inserts its copy).
+ */
+async function readRow(id: string, scope: ChurchScope): Promise<Row | null> {
+  const target = rowId(id, scope);
+  if (target !== id) {
+    const own = await db().prepare("SELECT doc, version FROM churches WHERE id = ?").bind(target).first<{ doc: string; version: number }>();
+    const church = own ? (JSON.parse(own.doc) as Church) : null;
+    /* A copy made from an older build of the demo is dropped: the session starts again from the demo. */
+    if (own && church && church.historyStamp === HISTORY_STAMP) {
+      const dirty = wakeDue(church);
+      return { church, version: own.version, dirty, row: target, copy: false };
+    }
+    const base = await readBase(id);
+    return base && { ...base, dirty: false, row: target, copy: true };
+  }
+  const base = await readBase(id);
+  return base && { ...base, row: id, copy: false };
+}
+
+async function readBase(id: string): Promise<{ church: Church; version: number; dirty: boolean } | null> {
   let row = await db().prepare("SELECT doc, version FROM churches WHERE id = ?").bind(id).first<{ doc: string; version: number }>();
   if (!row && id === DEMO_CHURCH_ID) {
     await seedDemo();
@@ -78,20 +121,33 @@ async function readRow(id: string): Promise<Row | null> {
   return { church, version: row.version, dirty };
 }
 
-/** Compare-and-swap write. True when this write won. */
-async function write(id: string, church: Church, version: number): Promise<boolean> {
+/** Compare-and-swap write to the row this read came from. True when this write won. */
+async function write(row: Pick<Row, "row" | "copy" | "version">, church: Church): Promise<boolean> {
+  const now = Date.now();
+  if (row.copy) {
+    /* A demo session's first write: its own copy. Copies idle for OVERLAY_DAYS go at the same time. */
+    await db()
+      .prepare("DELETE FROM churches WHERE id LIKE ? AND updated_at < ?")
+      .bind(`${DEMO_CHURCH_ID}#%`, now - OVERLAY_DAYS * 86400000)
+      .run();
+    const result = await db()
+      .prepare("INSERT OR IGNORE INTO churches (id, name, doc, version, steward_epoch, nostr_enabled, created_at, updated_at) VALUES (?, ?, ?, 1, 0, 0, ?, ?)")
+      .bind(row.row, church.name, JSON.stringify(church), now, now)
+      .run();
+    return (result.meta.changes ?? 0) === 1;
+  }
   const result = await db()
     .prepare("UPDATE churches SET doc = ?, name = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ?")
-    .bind(JSON.stringify(church), church.name, Date.now(), id, version)
+    .bind(JSON.stringify(church), church.name, now, row.row, row.version)
     .run();
   return (result.meta.changes ?? 0) === 1;
 }
 
-export async function loadChurch(id: string): Promise<Church | null> {
-  const row = await readRow(id);
+export async function loadChurch(id: string, scope: ChurchScope): Promise<Church | null> {
+  const row = await readRow(id, scope);
   if (!row) return null;
-  /* A lost race here is harmless: the winner saved the same wake-up, or the next read retries it. */
-  if (row.dirty) await write(id, row.church, row.version);
+  /* A lost race here is harmless: the winner saved the same wake-up, or the next read retries it. A session's copy is never made by a read. */
+  if (row.dirty && !row.copy) await write(row, row.church);
   return row.church;
 }
 
@@ -100,12 +156,12 @@ export async function loadChurch(id: string): Promise<Church | null> {
  * `fn` may run more than once, so keep side effects (Nostr, mail) outside it.
  * Throwing from `fn` aborts without writing. Null when the church does not exist.
  */
-export async function mutateChurch<T>(id: string, fn: (church: Church) => T | Promise<T>): Promise<{ church: Church; result: T } | null> {
+export async function mutateChurch<T>(id: string, scope: ChurchScope, fn: (church: Church) => T | Promise<T>): Promise<{ church: Church; result: T } | null> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const row = await readRow(id);
+    const row = await readRow(id, scope);
     if (!row) return null;
     const result = await fn(row.church);
-    if (await write(id, row.church, row.version)) return { church: row.church, result };
+    if (await write(row, row.church)) return { church: row.church, result };
   }
   throw new ConflictError();
 }
@@ -129,9 +185,14 @@ export async function capVoices(church: Church): Promise<void> {
   church.voices.length = MAX_VOICES;
 }
 
-/** Rebuild the hills demo from the vendored history. Keeps the steward passphrase and church key. */
-export async function resetDemo(): Promise<Church> {
-  const current = await readRow(DEMO_CHURCH_ID);
+/**
+ * Rebuild the hills demo from the vendored history. Keeps the steward passphrase and church key.
+ * A demo session's own copy goes too, so the session sees the demo as built again.
+ */
+export async function resetDemo(scope: ChurchScope): Promise<Church> {
+  const own = rowId(DEMO_CHURCH_ID, scope);
+  if (own !== DEMO_CHURCH_ID) await db().prepare("DELETE FROM churches WHERE id = ?").bind(own).run();
+  const current = await readBase(DEMO_CHURCH_ID);
   if (!current) throw new Error("Demo church is unavailable");
   const church = freshDemo(current.church.pubkey);
   await db()

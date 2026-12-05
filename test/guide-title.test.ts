@@ -16,6 +16,7 @@ let answer = CLEAN_ANSWER;
 vi.mock("@/lib/cf", () => ({ cf: () => ({ env: {} }), secret: () => undefined, background: () => undefined }));
 vi.mock("@/lib/auth", () => ({ mentorOf: async () => ({ id: "m-1", name: "Ruth" }) }));
 vi.mock("@/lib/store", () => ({ loadChurch: async () => buildDemoChurch(Date.UTC(2026, 11, 4)) }));
+vi.mock("@/lib/demo", () => ({ churchScope: async () => ({ demoSession: null }) }));
 vi.mock("@/lib/mentor-store", () => ({
   mentorQuestion: async () => ({
     id: "q-1",
