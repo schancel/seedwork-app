@@ -240,11 +240,11 @@ for (const viewport of [
       await shot(page, "shona");
       await page.goto("/c/hills");
       await page.getByRole("button", { name: "What needs fixing?" }).click();
-      const before = await voiceCount(request);
+      const before = await voiceCount();
       await page.locator("textarea").fill("A second call, and still no ambulance.");
       await page.getByRole("button", { name: "Send" }).dblclick();
       await expect(page.getByRole("heading", { name: /Your voice was/ })).toBeVisible();
-      expect(await voiceCount(request)).toBe(before + 1);
+      expect(await voiceCount()).toBe(before + 1);
       await shot(page, "double-tap");
       await page.goto("/c/hills/garden");
       await shot(page, "garden");
@@ -847,9 +847,13 @@ async function postPhoto(page: Page) {
   await expect(page.getByRole("heading", { name: "Your voice was heard." })).toBeVisible();
 }
 
-async function voiceCount(request: APIRequestContext) {
-  const body = (await (await request.get("/api/church/hills")).json()) as { voiceTotal: number };
-  return body.voiceTotal;
+/**
+ * Stored voices (sends), read as the steward. The neighbour view's voiceTotal counts people, so a
+ * second send from the same phone does not move it (round 4, B); a double tap must still store one.
+ */
+async function voiceCount() {
+  const body = (await (await steward.get("/api/church/hills")).json()) as { voices: unknown[] };
+  return body.voices.length;
 }
 
 /** Wait until the map has drawn what it was told to (after load or a filter change). */

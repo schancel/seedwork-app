@@ -59,7 +59,9 @@ test.describe("android deck", () => {
     await expect(page.getByRole("list", { name: "Milestones" })).toBeVisible();
     await shot("seed-story");
 
+    /* The approval is made in the steward's demo session, so the page reads it in that session (round 4, C). */
     await steward.post("/api/seed", { data: { churchId: "hills", op: "approve", seedId: "hcc-2026-38-refuse" } });
+    await pastor(page);
     await page.goto("/c/hills/seed/hcc-2026-38-refuse");
     await expect(page.getByRole("button", { name: "I'm in" }).first()).toBeVisible();
     await shot("im-in");
