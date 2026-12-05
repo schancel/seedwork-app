@@ -12,6 +12,7 @@ import { isHeardMilestone, plainWords, proposeNext, stageFromMilestones, syncHea
 import { TOPICS, canonicalTopic, matchTopic } from "./topics";
 import { offTone } from "./tone";
 import { adoptVoices, liveSeeds, namesPlace, seedPlace } from "./voice-receipt";
+import { seedVoiceCount } from "./seed-facts";
 
 /** The demo shows one year: 1 Dec 2025 through 3 Dec 2026. */
 const WINDOW_START = Date.UTC(2025, 11, 1);
@@ -145,6 +146,7 @@ function fromBrainBundle(root: Loose, now: number): Church | null {
 function replayLiveRules(church: Church, now: number): void {
   const growing = new Set(church.topics.flatMap((topic) => liveSeeds(church, topic.id, now)).map((seed) => seed.id));
   for (const seed of [...church.seeds].sort((a, b) => a.createdAt - b.createdAt)) if (growing.has(seed.id)) adoptVoices(church, seed, now);
+  for (const seed of church.seeds) if (seed.milestones.some((item) => item.status === "done")) lendVoices(church, seed);
   for (const seed of church.seeds) {
     if (church.voices.some((voice) => voice.seedId === seed.id)) syncHeard(seed, church.voices, seed.createdAt);
     else {
@@ -157,6 +159,31 @@ function replayLiveRules(church: Church, now: number): void {
       });
     }
     if (seed.stage !== "harvest" && !seed.closed) proposeNext(seed);
+  }
+}
+
+/** A demo seed with work done has at least this many neighbours behind it (round 4, M4). */
+export const DEMO_SEED_VOICES = 3;
+
+/**
+ * Round 4, M4: a demo seed with milestones done but no voices told the next neighbour "You are the
+ * first to raise this here" on work planted months ago. The export gave its voices a random Where, so
+ * such a seed takes the nearest-in-time voices on its topic that are in no seed and no cause, whose
+ * words name no other place, and they take its place as their Where (as obeyLiveVoiceRules does).
+ */
+function lendVoices(church: Church, seed: Seed): void {
+  const place = seedPlace(seed);
+  if (!place) return;
+  const need = DEMO_SEED_VOICES - seedVoiceCount(church.voices, seed.id);
+  if (need <= 0) return;
+  const free = church.voices
+    .filter((voice) => !voice.seedId && !voice.causeId && voice.topicId === seed.topicId && !KNOWN_PLACES.some((other) => other !== place && namesPlace(spoken(voice.text), other)))
+    .sort((a, b) => Math.abs(a.createdAt - seed.createdAt) - Math.abs(b.createdAt - seed.createdAt))
+    .slice(0, need);
+  for (const voice of free) {
+    voice.where = place;
+    if (voice.area) voice.area = simulatedArea(voice.id, place);
+    voice.seedId = seed.id;
   }
 }
 
