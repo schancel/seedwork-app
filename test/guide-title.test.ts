@@ -9,7 +9,9 @@ import { guidePlaces, guideTitleProblem } from "@/lib/mentor";
  */
 
 const QUESTION = "The councillor promised the sewer would be fixed by Friday in Budiriro. What should we do next?";
-const shared: { id: string; title: string }[] = [];
+const shared: { id: string; title: string; body?: string }[] = [];
+const CLEAN_ANSWER = "Write down the date he promised and ask again on Monday.";
+let answer = CLEAN_ANSWER;
 
 vi.mock("@/lib/cf", () => ({ cf: () => ({ env: {} }), secret: () => undefined, background: () => undefined }));
 vi.mock("@/lib/auth", () => ({ mentorOf: async () => ({ id: "m-1", name: "Ruth" }) }));
@@ -23,15 +25,15 @@ vi.mock("@/lib/mentor-store", () => ({
     body: QUESTION,
     context: { seed: "Sewer", harvestGoal: "", milestone: "", notes: [] },
     status: "answered",
-    answer: "Write down the date he promised and ask again on Monday.",
+    answer,
     keep: true,
     shared: false,
     createdAt: 1,
     answeredAt: 2,
     editedAt: null,
   }),
-  shareLesson: async (id: string, title: string) => {
-    shared.push({ id, title });
+  shareLesson: async (id: string, lesson: { title: string; body: string }) => {
+    shared.push({ id, title: lesson.title, ...(lesson.body === CLEAN_ANSWER ? {} : { body: lesson.body }) });
   },
   answerQuestion: async () => undefined,
   keepAnswer: async () => undefined,
@@ -52,6 +54,17 @@ function share(title: string) {
 describe("shared-guide title (route)", () => {
   beforeEach(() => {
     shared.length = 0;
+    answer = CLEAN_ANSWER;
+  });
+
+  it("round 4, H2: refuses an answer body that blames or names a party, even under a clean title", async () => {
+    for (const body of ["The council officials stole the ambulance money. Call the newspaper and name the ZANU-PF councillor.", "It is corrupt from top to bottom."]) {
+      answer = body;
+      const response = await share("Night transfers without a car");
+      expect(response.status, body).toBe(400);
+      expect(((await response.json()) as { code: string }).code, body).toBe("publicBlame");
+    }
+    expect(shared).toEqual([]);
   });
 
   it("refuses a title that repeats four or more words of the question", async () => {

@@ -9,6 +9,7 @@ import { buildDemoChurch, DEMO_SEED_VOICES } from "@/lib/import-history";
 import { mentorTotals } from "@/lib/mentor";
 import { neighbourView } from "@/lib/neighbour";
 import { OpError } from "@/lib/op-error";
+import { GUIDE_FIELDS, publicLesson } from "@/lib/public-text";
 import { seedVoiceCount, voiceCount } from "@/lib/seed-facts";
 import { SEED_OPS } from "@/lib/seed-ops";
 import { guessTopic } from "@/lib/topics";
@@ -188,5 +189,36 @@ describe("B (L5): harvest voices never fall back outside the seed's place", () =
     const seed = { id: "s-new", topicId: "roads", summary: "The Kuwadzana 2 road is graded." };
     expect(harvestVoice(seed, { topicId: "roads", text: "They graded the shop road, not ours.", where: "Kambuzuma" })).toBe(false);
     expect(harvestVoice(seed, { seedId: "s-new", topicId: "roads", text: "Still washed out.", where: "Kuwadzana" })).toBe(true);
+  });
+});
+
+describe("H2: every field the shared guide publishes passes the public-text gate", () => {
+  const migrations = readdirSync(join(ROOT, "migrations"))
+    .map((name) => readFileSync(join(ROOT, "migrations", name), "utf8"))
+    .join("\n");
+
+  it("GUIDE_FIELDS lists every text column of shared_lessons except the ids", () => {
+    const table = /CREATE TABLE IF NOT EXISTS shared_lessons \(([^;]*?)\);/.exec(migrations)?.[1] ?? "";
+    const altered = [...migrations.matchAll(/ALTER TABLE shared_lessons ADD COLUMN (\w+) TEXT/g)].map((match) => match[1]);
+    const text = [...table.matchAll(/^\s*(\w+) TEXT/gm)].map((match) => match[1]).concat(altered);
+    expect(text.filter((column) => column !== "id" && column !== "question_id").sort()).toEqual(Object.keys(GUIDE_FIELDS).sort());
+  });
+
+  it("shareLesson takes only a screened lesson, writes exactly those fields, and is the only write to shared_lessons", () => {
+    const store = readFileSync(join(ROOT, "lib/mentor-store.ts"), "utf8");
+    expect(store).toMatch(/export async function shareLesson\(questionId: string, lesson: PublicLesson\)/);
+    const insert = /INSERT INTO shared_lessons \(([^)]*)\)/.exec(store)?.[1].split(",").map((column) => column.trim());
+    expect(insert).toEqual(["id", "question_id", ...Object.keys(GUIDE_FIELDS), "created_at"]);
+    expect(lines((line) => /(INSERT INTO|UPDATE|REPLACE INTO) shared_lessons/.test(line), () => false)).toHaveLength(1);
+    const callers = lines((line) => /\bshareLesson\(/.test(line) && !/function shareLesson/.test(line), () => false);
+    expect(callers.length).toBeGreaterThan(0);
+    for (const caller of callers) expect(caller, "share a lesson built by publicLesson").toMatch(/shareLesson\(\w+, lesson\)/);
+    expect(readFileSync(join(ROOT, "app/api/mentor/questions/[id]/route.ts"), "utf8")).toMatch(/lesson = publicLesson\(\{ title, body: question\.answer \}/);
+  });
+
+  it("publicLesson refuses the round-4 answer under a clean title, and passes a plain one", () => {
+    const context = { question: "How do we get a patient to hospital at night?", places: ["Glen View"] };
+    expect(() => publicLesson({ title: "Night transfers without a car", body: "The council officials stole the ambulance money. Call the newspaper and name the ZANU-PF councillor." }, context)).toThrow(OpError);
+    expect(publicLesson({ title: "Night transfers without a car", body: "Agree two drivers in the congregation and a phone tree." }, context).body).toContain("phone tree");
   });
 });

@@ -175,7 +175,7 @@ describe("the demo itself passes the gate", () => {
 const SAVING_ROUTES: Record<string, { gate: RegExp; why: string }> = {
   "app/api/seed/route.ts": { gate: /SEED_OPS\[op\]/, why: "every op runs through SEED_OPS (gateOps)" },
   "app/api/cause/route.ts": { gate: /CAUSE_OPS\[op\]/, why: "every op runs through CAUSE_OPS (gateOps); `reason` names come from validateReasoned" },
-  "app/api/mentor/questions/[id]/route.ts": { gate: /publicTextProblem\("guideTitle"/, why: "the shared-guide title" },
+  "app/api/mentor/questions/[id]/route.ts": { gate: /publicLesson\(\{ title, body: question\.answer \}/, why: "every field of the shared-guide lesson" },
   "app/api/voice/route.ts": { gate: /attachSeed/, why: "a neighbour's own words: kept private, never in the neighbour view or a note" },
   "app/api/steward/key/route.ts": { gate: /./, why: "a key, no words" },
   "app/api/steward/passphrase/route.ts": { gate: /./, why: "a passphrase, no words" },

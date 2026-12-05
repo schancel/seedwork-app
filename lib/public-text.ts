@@ -6,7 +6,7 @@ import { namesPlace } from "./voice-receipt";
  * The one gate for text that can reach a public surface: the neighbour pages, the WhatsApp share
  * text, Nostr notes and the shared guide (round 3, root cause A). Every write op runs its body
  * through `screenBody` before it changes anything (lib/seed-ops.ts and lib/cause-ops.ts build their
- * op maps with `gateOps`), and the guide route calls `publicText("guideTitle", …)`. A new op, or a
+ * op maps with `gateOps`), and the guide route builds its lesson with `publicLesson` (every field). A new op, or a
  * new free-text field on an old one, is screened by default: only the id-like fields below skip it.
  * test/public-text.test.ts sends a refusal corpus through every op in both maps.
  */
@@ -25,6 +25,7 @@ export const PUBLIC_KINDS = [
   "shareText",
   "nickname",
   "guideTitle",
+  "guideBody",
   "storyLine",
   "publicText",
 ] as const;
@@ -91,6 +92,25 @@ export function publicText(kind: PublicKind, text: string, context?: PublicConte
   const problem = publicTextProblem(kind, text, context);
   if (problem) throw new OpError(400, kind, problem);
   return text;
+}
+
+/**
+ * What a shared-guide lesson publishes to every church's companion: one entry per text column of
+ * shared_lessons (migrations/0003). test/r4-guards.test.ts holds this list to the table, so a new
+ * column cannot be published unscreened (round 4, H2: only the title was screened, not the answer).
+ */
+export const GUIDE_FIELDS = { title: "guideTitle", body: "guideBody" } as const satisfies Record<string, PublicKind>;
+export type GuideField = keyof typeof GUIDE_FIELDS;
+
+declare const screenedLesson: unique symbol;
+/** A lesson whose every field passed the gate. Only `publicLesson` makes one, so `shareLesson` cannot take raw text. */
+export type PublicLesson = Readonly<Record<GuideField, string>> & { readonly [screenedLesson]: true };
+
+/** Screen every field of a lesson for the shared guide, each as its own kind. Throws OpError(400) on the first refusal. */
+export function publicLesson(fields: Record<GuideField, string>, context: PublicContext): PublicLesson {
+  const out = {} as Record<GuideField, string>;
+  for (const field of Object.keys(GUIDE_FIELDS) as GuideField[]) out[field] = publicText(GUIDE_FIELDS[field], fields[field], context);
+  return out as PublicLesson;
 }
 
 /** Body fields that are ids, enums or numbers: never shown as words, so never screened. */
