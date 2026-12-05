@@ -16,7 +16,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { goalClause, topicTitle } from "@/lib/format";
-import { milestoneLabel } from "@/lib/seed-facts";
+import { milestoneLabel, raisedBy } from "@/lib/seed-facts";
 import { DAY_ZONE } from "@/lib/calendar";
 import { looksLikeActivity } from "@/lib/harvest-goal";
 import type { Church } from "@/lib/domain";
@@ -290,7 +290,7 @@ function SeedView({ churchId }: { churchId: string }) {
             {joined.map((group) => (
               <li key={group.topicId}>
                 <p className="font-semibold">
-                  {topicTitle(topicById(group.topicId), t)} <span className="font-normal text-ink/60">{group.voices.length}</span>
+                  {topicTitle(topicById(group.topicId), t)} <span className="font-normal text-ink/60">{raisedBy(group.voices)}</span>
                 </p>
                 <ul className="mt-1 space-y-1 text-base">
                   {groupedQuotes(group.voices, 2).map(({ voice, extra }) => (

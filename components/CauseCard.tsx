@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
 import { topicById } from "@/lib/topics";
 import { causeWork } from "@/lib/voice-receipt";
+import { raisedBy } from "@/lib/seed-facts";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -143,7 +144,7 @@ export function CauseCard({ church, setChurch }: { church: Church; setChurch: (c
 
   /* Places with at least two reports in the last 30 days: the brain can look across their topics. */
   const places = knownPlaces(church)
-    .map((at) => ({ at, count: placeCluster(church, at, now).length }))
+    .map((at) => ({ at, count: raisedBy(placeCluster(church, at, now)) }))
     .filter((item) => item.count >= 2)
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);

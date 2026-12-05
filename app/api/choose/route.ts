@@ -4,6 +4,7 @@ import { loadChurch } from "@/lib/store";
 import { chooseTopic } from "@/lib/guidance";
 import { completeJson } from "@/lib/llm";
 import { json } from "@/lib/http";
+import { voiceCount } from "@/lib/seed-facts";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
       task: "Name the strongest topic that does not already have a growing seed. One sentence why. JSON: { topicId, sentence }",
       topics: church.topics.map((topic) => ({
         id: topic.id,
-        voices: church.voices.filter((voice) => voice.topicId === topic.id).length,
+        voices: voiceCount(church, topic.id),
       })),
       growing: church.seeds.filter((seed) => seed.stage !== "harvest").map((seed) => seed.topicId),
     }),

@@ -77,7 +77,7 @@ export const pastor = {
   "pastor.closed.failed": "Hazvina kubata",
   "pastor.closed.abandoned": "Zvakasiyiwa",
   "pastor.voices.line": "Nyaya inova basa chete kana imi maritanga.",
-  "pastor.voices.count": "{count, plural, one {izwi #} other {manzwi #}}",
+  "pastor.voices.count": "{count, plural, one {muvakidzani #} other {vavakidzani #}}",
   "pastor.voices.spark": "Manzwi pamwedzi, {from} kusvika {to}",
   "pastor.voices.planted": "Rakatangwa",
   "pastor.voices.fewer": "Zvishoma",

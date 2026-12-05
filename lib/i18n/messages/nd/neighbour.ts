@@ -14,7 +14,7 @@ export const neighbour = {
   "voice.together": "Ndawonye silungisa okusikhathazayo.",
   "voice.raise": "Khuluma okonakeleyo, ubone umsebenzi ukhula, usize ukukulungisa.",
   "voice.anonymous": "Ilizwi lakho kalilalo ibizo lakho, njalo umfundisi uyalalela.",
-  "voice.spoken": "{count, plural, one {Omakhelwane sebekhulume kanye.} other {Omakhelwane sebekhulume izikhathi ezingu-#.}}",
+  "voice.spoken": "{count, plural, one {Umakhelwane oyedwa usekhulumile.} other {Omakhelwane abangu-# sebekhulumile.}}",
   "voice.ask": "Kuyini okudinga ukulungiswa?",
   "voice.sinceYouSpoke": "Selokhu wakhuluma",
   "voice.grew": "Umsebenzi owakhuluma ngawo ukhulile.",

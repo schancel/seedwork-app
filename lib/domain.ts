@@ -238,10 +238,6 @@ export function nextStage(stage: Stage): Stage {
   return STAGES[Math.min(STAGES.length - 1, index + 1)] ?? "harvest";
 }
 
-export function voiceCount(church: Church, topicId: string): number {
-  return church.voices.filter((voice) => voice.topicId === topicId).length;
-}
-
 export function isResting(seed: Seed, now = Date.now()): boolean {
   return typeof seed.fallowUntil === "number" && seed.fallowUntil > now && !isClosed(seed);
 }
@@ -336,12 +332,6 @@ export function weekKey(at: number): string {
   const start = new Date(date.getFullYear(), 0, 1);
   const week = Math.ceil(((date.getTime() - start.getTime()) / 86400000 + start.getDay() + 1) / 7);
   return `${date.getFullYear()}-${week}`;
-}
-
-export function readiness(church: Church, topicId: string): { count: number; weeks: number; ready: boolean } {
-  const rows = church.voices.filter((voice) => voice.topicId === topicId);
-  const weeks = new Set(rows.map((voice) => weekKey(voice.createdAt))).size;
-  return { count: rows.length, weeks, ready: rows.length >= VOICE_GOAL && weeks >= WEEK_GOAL };
 }
 
 export function meterLabel(topic: { count: number; weeks: number; ready: boolean }, t: T = tEn): string {

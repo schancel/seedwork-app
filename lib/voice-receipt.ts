@@ -1,4 +1,5 @@
-import { isClosed, spoken, type Cause, type Church, type Seed, type Voice } from "./domain";
+import { isClosed, type Cause, type Church, type Seed, type Voice } from "./domain";
+import { othersAmong } from "./seed-facts";
 import { topicById } from "./topics";
 import type { VoiceResponseInit } from "./voice-wire";
 
@@ -25,22 +26,7 @@ export function seedPlace(seed: Pick<Seed, "summary">): string | null {
   return head ? head[1] : null;
 }
 
-/**
- * Who sent a voice, for counting people rather than sends: the phone's hashed key when it sent one,
- * otherwise the C10 unit (the same sentence on the same day counts once), so an older voice with no
- * key is never merged with a different one.
- */
-export function senderOf(voice: Pick<Voice, "sender" | "text" | "createdAt">): string {
-  return voice.sender ? `phone:${voice.sender}` : `said:${spoken(voice.text).trim().toLowerCase()}|${new Date(voice.createdAt).toISOString().slice(0, 10)}`;
-}
-
-/** How many other people raised these voices: distinct senders, the sender's own phone left out. Repeat sends add 0. */
-export function othersAmong(voices: readonly Pick<Voice, "sender" | "text" | "createdAt">[], sender?: string): number {
-  const mine = sender ? `phone:${sender}` : null;
-  const people = new Set(voices.map(senderOf));
-  if (mine) people.delete(mine);
-  return Math.max(0, people.size - (mine ? 0 : 1));
-}
+export { othersAmong, senderOf } from "./seed-facts";
 
 const sameSuburb = (a: string | null | undefined, b: string | null | undefined) =>
   Boolean(a && b && a.trim().replace(/\s+\d{1,2}[A-Za-z]?$/, "").toLowerCase() === b.trim().replace(/\s+\d{1,2}[A-Za-z]?$/, "").toLowerCase());

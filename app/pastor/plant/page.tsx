@@ -4,7 +4,7 @@ import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
 import { Seedling } from "@/components/Seedling";
 import type { Church, HarvestGoal } from "@/lib/domain";
-import { voiceCount } from "@/lib/domain";
+import { voiceCount } from "@/lib/seed-facts";
 import type { GoalSuggestion } from "@/lib/harvest-goal";
 import { useChurch, waLink } from "@/lib/use-church";
 import { looksLikeActivity } from "@/lib/harvest-goal";

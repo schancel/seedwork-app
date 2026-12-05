@@ -1,4 +1,5 @@
-import { placeLabel, spoken, type Cause, type Church, type Voice } from "./domain";
+import { placeLabel, type Cause, type Church, type Voice } from "./domain";
+import { raisedBy } from "./seed-facts";
 import { namesPlace, seedPlace } from "./voice-receipt";
 
 /**
@@ -111,17 +112,6 @@ export function causeText(cause: Pick<Cause, "name" | "place" | "howToCheck" | "
 /** Whole cities, never a place for a cause: a city-wide "place" would merge voices 20 km apart (R1). */
 export const CITY_NAMES = new Set(["harare", "bulawayo", "chitungwiza", "mutare", "gweru", "kwekwe", "masvingo", "zimbabwe"]);
 
-/** The C10 key: the same sentence on the same calendar day counts once. */
-export function unitKey(voice: Pick<Voice, "text" | "createdAt">): string {
-  const day = new Date(voice.createdAt).toISOString().slice(0, 10);
-  return `${spoken(voice.text).trim().toLowerCase()}|${day}`;
-}
-
-/** Voices counted in the C10 unit. */
-export function countUnit(voices: Pick<Voice, "text" | "createdAt">[]): number {
-  return new Set(voices.map(unitKey)).size;
-}
-
 export function liveCauses(church: Pick<Church, "causes">): Cause[] {
   return (church.causes ?? []).filter((cause) => cause.status !== "rejected");
 }
@@ -135,7 +125,7 @@ export const CAUSE_WINDOW_DAYS = 30;
 
 export type CauseRow = {
   cause: Cause;
-  /** C10 unit, in the window: the same number for a proposed and a confirmed row. */
+  /** People (lib/seed-facts raisedBy), in the window: the same number for a proposed and a confirmed row. */
   count: number;
   /** Voices per topic, same window as count, largest first. */
   byTopic: { topicId: string; count: number }[];
@@ -147,16 +137,16 @@ export type Pareto = {
   /** Confirmed causes with at least one report in the window: the headline's "likely causes". */
   likely: number;
   proposed: CauseRow[];
-  /** C10 unit, in the window: voices linked to a confirmed cause. */
+  /** People (lib/seed-facts raisedBy), in the window: voices linked to a confirmed cause. */
   explained: number;
-  /** C10 unit, in the window: every voice on every topic. */
+  /** People (lib/seed-facts raisedBy), in the window: every voice on every topic. */
   total: number;
   /** explained / total, 0 when there are no voices. */
   share: number;
 };
 
 /**
- * How many reports a cause has in the window (C10 unit), per topic, and the voices. The one count
+ * How many reports a cause has in the window (people: lib/seed-facts raisedBy), per topic, and the voices. The one count
  * for a cause on every surface: the proposed row, the confirmed row, the headline and the mentor line.
  */
 export function causeCounts(church: Pick<Church, "voices">, cause: Cause, now = Date.now(), days = CAUSE_WINDOW_DAYS): CauseRow {
@@ -172,8 +162,8 @@ function row(cause: Cause, voices: Voice[]): CauseRow {
   for (const voice of voices) topics.set(voice.topicId, [...(topics.get(voice.topicId) ?? []), voice]);
   return {
     cause,
-    count: countUnit(voices),
-    byTopic: [...topics.entries()].map(([topicId, rows]) => ({ topicId, count: countUnit(rows) })).sort((a, b) => b.count - a.count),
+    count: raisedBy(voices),
+    byTopic: [...topics.entries()].map(([topicId, rows]) => ({ topicId, count: raisedBy(rows) })).sort((a, b) => b.count - a.count),
     voices,
   };
 }
@@ -197,8 +187,8 @@ export function pareto(church: Pick<Church, "voices" | "causes">, now = Date.now
     /* "Shared" means at least two reports in the window; a single linked voice waits for a second. A reasoned one was asked for. */
     .filter((item) => item.count >= 2 || item.cause.origin === "reasoned")
     .sort((a, b) => b.count - a.count || b.cause.createdAt - a.cause.createdAt);
-  const explained = countUnit(window.filter((voice) => voice.causeId && confirmedIds.has(voice.causeId)));
-  const total = countUnit(window);
+  const explained = raisedBy(window.filter((voice) => voice.causeId && confirmedIds.has(voice.causeId)));
+  const total = raisedBy(window);
   /* A confirmed cause with no report in the window is listed, but is not "likely" in the headline (round 3, L12). */
   const likely = confirmed.filter((item) => item.count > 0).length;
   return { confirmed, likely, proposed, explained, total, share: total ? explained / total : 0 };

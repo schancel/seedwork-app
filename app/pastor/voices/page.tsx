@@ -2,7 +2,8 @@
 
 import { Loading } from "@/components/Loading";
 import { PastorFrame } from "@/components/PastorFrame";
-import { groupedQuotes, meterLabel, monthlySeries, placeLabel, prettyWhen, readiness, recordStart, spoken, voiceCount } from "@/lib/domain";
+import { groupedQuotes, meterLabel, monthlySeries, placeLabel, prettyWhen, recordStart, spoken } from "@/lib/domain";
+import { readiness, voiceCount, voicesByTopic } from "@/lib/seed-facts";
 import { Spark } from "@/components/Progress";
 import { topicScore } from "@/lib/topics";
 import { useChurch } from "@/lib/use-church";
@@ -34,10 +35,7 @@ function Voices({ id }: { id: string }) {
   const sparkLabel = t("pastor.voices.spark", { from: monthName(start), to: monthName(now) });
   /* What was raised most lately comes first: the last 30 days, then all time. */
   const since = now - RECENT_DAYS * 86400000;
-  const recent = new Map<string, number>();
-  for (const voice of church.voices) {
-    if (voice.createdAt >= since && voice.createdAt <= now) recent.set(voice.topicId, (recent.get(voice.topicId) ?? 0) + 1);
-  }
+  const recent = new Map(Object.entries(voicesByTopic(church.voices.filter((voice) => voice.createdAt >= since && voice.createdAt <= now))));
   /* Ready to plant comes first (the next action stays above the fold), then most raised in the last 30 days. */
   const actionable = (topicId: string) =>
     readiness(church, topicId).ready && !church.seeds.some((seed) => seed.topicId === topicId && seed.stage !== "harvest" && !seed.closed) ? 1 : 0;

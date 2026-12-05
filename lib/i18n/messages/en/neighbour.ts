@@ -11,7 +11,7 @@ export const neighbour = {
   "voice.together": "Together we fix what troubles us.",
   "voice.raise": "Raise what's wrong, see it grow, and help fix it.",
   "voice.anonymous": "Your voice is anonymous, and the Steward listens.",
-  "voice.spoken": "{count, plural, one {Neighbours have spoken once.} other {Neighbours have spoken # times.}}",
+  "voice.spoken": "{count, plural, one {One neighbour has spoken.} other {# neighbours have spoken.}}",
   "voice.ask": "What needs fixing?",
   "voice.sinceYouSpoke": "Since you spoke",
   "voice.grew": "The seed you raised just grew.",

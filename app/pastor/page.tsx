@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
 import { topicTitle } from "@/lib/format";
-import { milestoneLabel } from "@/lib/seed-facts";
+import { milestoneLabel, voiceCount, voicesByTopic } from "@/lib/seed-facts";
 import type { Church } from "@/lib/domain";
 
 /** The next-step card in the reader's language. pastorNext picks the step; its href says which one. */
@@ -26,7 +26,7 @@ function nextCard(church: Church, t: T): { title: string; sentence: string; href
   if (step.href.startsWith("/pastor/plant")) {
     const topicId = new URLSearchParams(step.href.split("?")[1] ?? "").get("topic") ?? "";
     const topic = church.topics.find((item) => item.id === topicId);
-    const count = church.voices.filter((voice) => voice.topicId === topicId).length;
+    const count = voiceCount(church, topicId);
     return { ...step, title: t("pastor.next.plant.title", { topic: topic ? topicTitle(topic, t) : topicId }), sentence: t("pastor.next.plant.sentence", { count }) };
   }
   if (step.href === "/pastor/seeds") return { ...step, title: t("pastor.next.wins.title"), sentence: t("pastor.next.wins.sentence") };
@@ -65,11 +65,7 @@ function Home({ id }: { id: string }) {
   const { t } = useI18n();
   if (!ready || !church) return <Loading />;
   const step = nextCard(church, t);
-  const week = new Map<string, number>();
-  for (const voice of church.voices) {
-    if (voice.createdAt < WEEK_START || voice.createdAt > WEEK_END) continue;
-    week.set(voice.topicId, (week.get(voice.topicId) ?? 0) + 1);
-  }
+  const week = new Map(Object.entries(voicesByTopic(church.voices.filter((voice) => voice.createdAt >= WEEK_START && voice.createdAt <= WEEK_END))));
   const loudest = [...week.entries()].sort((a, b) => b[1] - a[1])[0];
   const celebrated = church.seeds
     .flatMap((seed) => seed.history.map((entry) => ({ seed, entry })))

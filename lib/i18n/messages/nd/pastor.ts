@@ -77,7 +77,7 @@ export const pastor = {
   "pastor.closed.failed": "Kakuqinanga",
   "pastor.closed.abandoned": "Kutshiyiwe",
   "pastor.voices.line": "Udaba luba ngumsebenzi kuphela nxa uluqala.",
-  "pastor.voices.count": "{count, plural, one {ilizwi #} other {amazwi angu-#}}",
+  "pastor.voices.count": "{count, plural, one {umakhelwane #} other {omakhelwane abangu-#}}",
   "pastor.voices.spark": "Amazwi ngenyanga, {from} kuya ku-{to}",
   "pastor.voices.planted": "Uqalisiwe",
   "pastor.voices.fewer": "Okumbalwa",

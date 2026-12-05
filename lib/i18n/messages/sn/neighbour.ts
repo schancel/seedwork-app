@@ -14,7 +14,7 @@ export const neighbour = {
   "voice.together": "Pamwe chete tinogadzirisa zvinotinetsa.",
   "voice.raise": "Taura chakaipa, uone basa richikura, ubatsire kuchigadzirisa.",
   "voice.anonymous": "Izwi rako harina zita rako, uye mufundisi anoteerera.",
-  "voice.spoken": "{count, plural, one {Vavakidzani vataura kamwe chete.} other {Vavakidzani vataura kanokwana #.}}",
+  "voice.spoken": "{count, plural, one {Muvakidzani mumwe ataura.} other {Vavakidzani # vataura.}}",
   "voice.ask": "Chii chinoda kugadziriswa?",
   "voice.sinceYouSpoke": "Kubva pawakataura",
   "voice.grew": "Basa rawakataura rakura.",

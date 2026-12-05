@@ -2,7 +2,7 @@ import { isClosed, isResting, spoken, type Church, type HistoryKind, type Seed, 
 import { currentMilestone, proposedMilestone } from "./milestones";
 import { topicById } from "./topics";
 import { pareto } from "./cause-core";
-import { milestoneLabel } from "./seed-facts";
+import { milestoneLabel, raisedBy, voicesByTopic } from "./seed-facts";
 import { namesPlace, seedPlace } from "./voice-receipt";
 import { KNOWN_PLACES } from "./demo-areas";
 
@@ -33,15 +33,12 @@ export type MentorTotals = {
 
 export function mentorTotals(church: Church, now = Date.now()): MentorTotals {
   const since = now - MENTOR_WINDOW_DAYS * DAY;
-  const counts = new Map<string, number>();
-  let voices90 = 0;
   let lastActivity = 0;
-  for (const voice of church.voices) {
-    lastActivity = Math.max(lastActivity, voice.createdAt);
-    if (voice.createdAt < since || voice.createdAt > now) continue;
-    voices90 += 1;
-    counts.set(voice.topicId, (counts.get(voice.topicId) ?? 0) + 1);
-  }
+  for (const voice of church.voices) lastActivity = Math.max(lastActivity, voice.createdAt);
+  /* People, not sends (lib/seed-facts): the same count the pastor and the neighbours see. */
+  const recent = church.voices.filter((voice) => voice.createdAt >= since && voice.createdAt <= now);
+  const voices90 = raisedBy(recent);
+  const counts = new Map(Object.entries(voicesByTopic(recent)));
   const seedsByStage: MentorTotals["seedsByStage"] = { seed: 0, sprout: 0, plant: 0, harvest: 0, resting: 0, closed: 0 };
   let harvests = 0;
   for (const seed of church.seeds) {

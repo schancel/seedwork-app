@@ -1,24 +1,81 @@
-import type { MilestoneStatus } from "./domain";
+import { VOICE_GOAL, WEEK_GOAL, weekKey, type Church, type MilestoneStatus, type Voice } from "./domain";
 
 /**
  * Facts about one seed that more than one audience shows: the pastor, the neighbours and a
  * mentor. Each is computed here once, so the three screens cannot disagree (round 2, H1 and M2:
  * the pastor counted voices topic-wide while neighbours counted the seed's own, and the two
  * sides used different names for the same milestones).
+ *
+ * Every count of voices shown to anyone is a count of people (distinct senders), made here and
+ * nowhere else (round 4, M2: the receipt counted phones while the seed page counted sends).
+ * test/r4-guards.test.ts fails on a voice count made outside this module.
  */
 
-/** How many neighbours raised this seed: the voices joined to it, never every voice on its topic. */
-export function seedVoiceCount(voices: readonly { seedId?: string }[], seedId: string): number {
-  let count = 0;
-  for (const voice of voices) if (voice.seedId === seedId) count += 1;
-  return count;
+/** The fields a count reads. */
+export type Countable = Pick<Voice, "id" | "sender">;
+
+/**
+ * Who sent a voice, for counting people rather than sends: the phone's hashed key. Every phone that
+ * sends through the app has one (lib/neighbour-memory phoneKey). Demo and older voices have none, and
+ * each counts as its own sender, so a simulated neighbour is never merged with another or with the
+ * reader's phone (round 4, M4).
+ */
+export function senderOf(voice: Countable): string {
+  return voice.sender ? `phone:${voice.sender}` : `voice:${voice.id}`;
 }
 
-/** Voice counts for every seed at once. */
-export function voicesBySeed(voices: readonly { seedId?: string }[]): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const voice of voices) if (voice.seedId) counts[voice.seedId] = (counts[voice.seedId] ?? 0) + 1;
-  return counts;
+/** How many people raised these voices. A phone sending three times is one. */
+export function raisedBy(voices: readonly Countable[]): number {
+  return new Set(voices.map(senderOf)).size;
+}
+
+/** How many other people raised these voices: distinct senders, the sender's own phone left out. Repeat sends add 0. */
+export function othersAmong(voices: readonly Countable[], sender?: string): number {
+  const mine = sender ? `phone:${sender}` : null;
+  const people = new Set(voices.map(senderOf));
+  if (mine) people.delete(mine);
+  return Math.max(0, people.size - (mine ? 0 : 1));
+}
+
+/** People per key (a seed, a topic): `key` returns undefined for a voice that is in no group. */
+export function raisedByGroup<V extends Countable>(voices: readonly V[], key: (voice: V) => string | undefined): Record<string, number> {
+  const people = new Map<string, Set<string>>();
+  for (const voice of voices) {
+    const group = key(voice);
+    if (!group) continue;
+    const set = people.get(group) ?? new Set<string>();
+    set.add(senderOf(voice));
+    people.set(group, set);
+  }
+  return Object.fromEntries([...people.entries()].map(([group, set]) => [group, set.size]));
+}
+
+/** How many neighbours raised this seed: the people whose voices joined it, never every voice on its topic. */
+export function seedVoiceCount(voices: readonly (Countable & { seedId?: string })[], seedId: string): number {
+  return raisedBy(voices.filter((voice) => voice.seedId === seedId));
+}
+
+/** People per seed, for every seed at once. */
+export function voicesBySeed(voices: readonly (Countable & { seedId?: string })[]): Record<string, number> {
+  return raisedByGroup(voices, (voice) => voice.seedId);
+}
+
+/** How many people raised this topic, in the whole record. */
+export function voiceCount(church: Pick<Church, "voices">, topicId: string): number {
+  return raisedBy(church.voices.filter((voice) => voice.topicId === topicId));
+}
+
+/** Whether a topic is ready to plant: enough people, over enough weeks. */
+export function readiness(church: Pick<Church, "voices">, topicId: string): { count: number; weeks: number; ready: boolean } {
+  const rows = church.voices.filter((voice) => voice.topicId === topicId);
+  const count = raisedBy(rows);
+  const weeks = new Set(rows.map((voice) => weekKey(voice.createdAt))).size;
+  return { count, weeks, ready: count >= VOICE_GOAL && weeks >= WEEK_GOAL };
+}
+
+/** People per topic. */
+export function voicesByTopic(voices: readonly (Countable & { topicId: string })[]): Record<string, number> {
+  return raisedByGroup(voices, (voice) => voice.topicId);
 }
 
 /**

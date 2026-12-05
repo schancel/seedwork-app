@@ -1,7 +1,7 @@
 import type { Church, Seed } from "./domain";
-import { growingSeeds, readiness, voiceCount } from "./domain";
+import { growingSeeds } from "./domain";
 import { topicById } from "./topics";
-import { milestoneLabel } from "./seed-facts";
+import { milestoneLabel, readiness, voiceCount } from "./seed-facts";
 
 export type Offer = { tacticId: string; text: string };
 

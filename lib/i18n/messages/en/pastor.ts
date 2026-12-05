@@ -81,7 +81,7 @@ export const pastor = {
   "pastor.closed.abandoned": "Set aside",
 
   "pastor.voices.line": "A topic becomes a seed only when you plant it.",
-  "pastor.voices.count": "{count, plural, one {# voice} other {# voices}}",
+  "pastor.voices.count": "{count, plural, one {# neighbour} other {# neighbours}}",
   "pastor.voices.spark": "Voices each month, {from} to {to}",
   "pastor.voices.planted": "Planted",
   "pastor.voices.fewer": "Fewer",

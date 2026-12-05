@@ -3,7 +3,7 @@
 import { PATH, handsRaised, milestonesReached, pathIndex, type Church, type MilestoneStatus, type Seed } from "@/lib/domain";
 import type { NeighbourView } from "@/lib/neighbour";
 import { useT } from "@/lib/i18n/client";
-import { milestoneLabel } from "@/lib/seed-facts";
+import { milestoneLabel, raisedBy } from "@/lib/seed-facts";
 
 export function Path({ seed }: { seed: Seed }) {
   const current = pathIndex(seed);
@@ -25,7 +25,7 @@ export function Contribution({ church, flash }: { church: Church | NeighbourView
   const totals =
     "voiceTotal" in church
       ? { voices: church.voiceTotal, hands: church.hands, milestones: church.milestonesDone, wins: church.seeds.filter((seed) => seed.stage === "harvest").length }
-      : { voices: church.voices.length, hands: handsRaised(church), milestones: milestonesReached(church), wins: church.seeds.filter((seed) => seed.stage === "harvest").length };
+      : { voices: raisedBy(church.voices), hands: handsRaised(church), milestones: milestonesReached(church), wins: church.seeds.filter((seed) => seed.stage === "harvest").length };
   const year = new Date(church.since ?? Date.UTC(2024, 0, 1)).getUTCFullYear();
   return (
     <p className="text-[0.9375rem] font-medium text-ink/80">
