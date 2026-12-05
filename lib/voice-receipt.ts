@@ -53,14 +53,14 @@ export function seedsFor(church: Pick<Church, "seeds">, query: SeedQuery, now = 
 
 /**
  * A voice that can speak to whether this seed is finished: one that joined it, or one on its topic
- * from its place (a seed with no place: its topic). "Recent voices to check" uses this, so Hatfield's
- * harvest never lists Waterfalls quotes (round 3, L9).
+ * from its place. A seed with no recorded place has only its own voices: no fallback to the topic,
+ * so "Kuwadzana 2 road washed out" never lists Kambuzuma quotes (round 3, L9; round 4, L5).
  */
 export function harvestVoice(seed: Pick<Seed, "id" | "topicId" | "summary">, voice: Pick<Voice, "seedId" | "topicId" | "text" | "where">): boolean {
   if (voice.seedId === seed.id) return true;
   if (voice.seedId || voice.topicId !== seed.topicId) return false;
   const place = seedPlace(seed);
-  return place ? namesPlace(`${voice.text} ${voice.where ?? ""}`, place) : true;
+  return place ? namesPlace(`${voice.text} ${voice.where ?? ""}`, place) : false;
 }
 
 /** The topic most of a cause's linked voices are on: the topic a seed planted from it gets. */

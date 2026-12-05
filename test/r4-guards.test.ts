@@ -12,7 +12,7 @@ import { OpError } from "@/lib/op-error";
 import { seedVoiceCount, voiceCount } from "@/lib/seed-facts";
 import { SEED_OPS } from "@/lib/seed-ops";
 import { guessTopic } from "@/lib/topics";
-import { attachSeed, causeWork, receiptFields } from "@/lib/voice-receipt";
+import { attachSeed, causeWork, harvestVoice, receiptFields } from "@/lib/voice-receipt";
 
 const NOW = Date.UTC(2026, 11, 4, 12);
 const demo = (): Church => buildDemoChurch(NOW);
@@ -180,5 +180,13 @@ describe("B (M4): a demo seed with work done has neighbours behind it", () => {
     const church = demo();
     const seed = church.seeds.find((item) => item.name === "Glen View tap days")!;
     expect(receiptFields(church, seed.topicId, seed.id, undefined, "phone-moyo").others).toBeGreaterThanOrEqual(DEMO_SEED_VOICES);
+  });
+});
+
+describe("B (L5): harvest voices never fall back outside the seed's place", () => {
+  it("a seed with no recorded place lists only its own voices", () => {
+    const seed = { id: "s-new", topicId: "roads", summary: "The Kuwadzana 2 road is graded." };
+    expect(harvestVoice(seed, { topicId: "roads", text: "They graded the shop road, not ours.", where: "Kambuzuma" })).toBe(false);
+    expect(harvestVoice(seed, { seedId: "s-new", topicId: "roads", text: "Still washed out.", where: "Kuwadzana" })).toBe(true);
   });
 });
